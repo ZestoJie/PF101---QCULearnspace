@@ -8,21 +8,57 @@
         Title="MainWindow" Height="450" Width="800">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="9*"/>
-            <ColumnDefinition Width="0*"/>
-            <ColumnDefinition Width="91*"/>
+            <ColumnDefinition Width="200" />
+            <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <Button x:Name="ConnectDB_btn" Content="ConnectDB" HorizontalAlignment="Center" Margin="0,20,0,0" VerticalAlignment="Top" Click="ConnectDB"/>
-        <Button x:Name="MakeDB_btn" Content="MakeDB" HorizontalAlignment="Left" Margin="1,20,0,0" VerticalAlignment="Top" Click="MakeDB" Grid.Column="2"/>
-        <Button x:Name="TestQuery_btn" Content="TestQuery" HorizontalAlignment="Left" Margin="54,20,0,0" VerticalAlignment="Top" Click="TestQuery" Grid.Column="2"/>
-        <TextBlock x:Name="DbNameLabel" Text="Database name:" HorizontalAlignment="Left" Margin="1,100,0,0" VerticalAlignment="Top" Grid.Column="2" Visibility="Collapsed" />
-        <TextBox x:Name="DbNameTextBox" Text="VBNetDBtest" HorizontalAlignment="Left" Margin="1,120,0,0" VerticalAlignment="Top" Width="200" Grid.Column="2" Visibility="Collapsed" />
-        <ComboBox x:Name="DbActionCombo" SelectedIndex="0" HorizontalAlignment="Left" Margin="1,150,0,0" VerticalAlignment="Top" Width="120" Grid.Column="2" Visibility="Collapsed">
-            <ComboBoxItem Content="Create" />
-            <ComboBoxItem Content="Delete" />
-        </ComboBox>
-        <Button x:Name="Confirm_btn" Content="Confirm" HorizontalAlignment="Left" Margin="126,150,0,0" VerticalAlignment="Top" Click="ConfirmAction" Grid.Column="2" Visibility="Collapsed" Height="22" Width="47"/>
-        <Button x:Name="DeleteDB_btn" Content="DeleteDB" HorizontalAlignment="Left" Margin="0,45,0,0" VerticalAlignment="Top" Click="DeleteDB" Grid.Column="2"/>
 
+        <!-- Left: action buttons -->
+        <StackPanel Grid.Column="0" Margin="8" VerticalAlignment="Top">
+            <Button x:Name="ConnectDB_btn" Content="Connect DB" Margin="0,4,0,0" Click="ConnectDB" />
+            <Button x:Name="MakeDB_btn" Content="Make DB" Margin="0,4,0,0" Click="MakeDB" />
+            <Button x:Name="DeleteDB_btn" Content="Delete DB" Margin="0,4,0,0" Click="DeleteDB" />
+            <Separator Margin="0,8,0,8" />
+            <Button x:Name="TestQuery_btn" Content="Test Query" Margin="0,4,0,0" Click="TestQuery" />
+            <Button x:Name="TableTest_btn" Content="Table Test" Margin="0,4,0,0" Click="TableTest" />
+            <Separator Margin="0,8,0,8" />
+            <Button x:Name="InsertRow_btn" Content="Insert Row" Margin="0,4,0,0" Click="InsertRow" Visibility="Collapsed" />
+            <Button x:Name="ReadRows_btn" Content="Read Rows" Margin="0,4,0,0" Click="ReadRows" Visibility="Collapsed" />
+            <Button x:Name="UpdateRow_btn" Content="Update Row" Margin="0,4,0,0" Click="UpdateRow" Visibility="Collapsed" />
+            <Button x:Name="DeleteRow_btn" Content="Delete Row" Margin="0,4,0,0" Click="DeleteRowData" Visibility="Collapsed" />
+        </StackPanel>
+
+        <!-- Right: inputs and results -->
+        <StackPanel Grid.Column="1" Margin="12">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                <TextBlock x:Name="DbNameLabel" Text="Database:" VerticalAlignment="Center" Visibility="Collapsed" />
+                <TextBox x:Name="DbNameTextBox" Text="VBNetDBtest" Width="200" Margin="8,0,0,0" Visibility="Collapsed" />
+                <ComboBox x:Name="DbActionCombo" SelectedIndex="0" Width="120" Margin="8,0,0,0" Visibility="Collapsed">
+                    <ComboBoxItem Content="Create" />
+                    <ComboBoxItem Content="Delete" />
+                </ComboBox>
+                <Button x:Name="Confirm_btn" Content="Confirm" Margin="8,0,0,0" Click="ConfirmAction" Visibility="Collapsed" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <TextBlock x:Name="TableNameLabel" Text="Table:" VerticalAlignment="Center" Visibility="Collapsed" />
+                <TextBox x:Name="TableNameTextBox" Text="test_table" Width="200" Margin="8,0,0,0" Visibility="Collapsed" />
+                <ComboBox x:Name="TableActionCombo" SelectedIndex="0" Width="120" Margin="8,0,0,0" Visibility="Collapsed">
+                    <ComboBoxItem Content="Create" />
+                    <ComboBoxItem Content="Delete" />
+                </ComboBox>
+                <Button x:Name="ConfirmTable_btn" Content="Confirm Table" Margin="8,0,0,0" Click="ConfirmTableAction" Visibility="Collapsed" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <TextBlock x:Name="DataIdLabel" Text="Row ID:" VerticalAlignment="Center" Visibility="Collapsed" />
+                <TextBox x:Name="DataIdTextBox" Width="80" Margin="8,0,0,0" Visibility="Collapsed" />
+                <TextBlock x:Name="DataNameLabel" Text="Name:" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                <TextBox x:Name="DataNameTextBox" Width="200" Margin="8,0,0,0" Visibility="Collapsed" />
+            </StackPanel>
+
+            <Button x:Name="ConfirmTable_btn2" Content="Confirm Table Action" Visibility="Collapsed" />
+
+            <DataGrid x:Name="ResultsGrid" Margin="0,12,0,0" Height="220" Visibility="Collapsed" />
+        </StackPanel>
     </Grid>
 </Window>
