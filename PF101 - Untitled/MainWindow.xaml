@@ -14,7 +14,15 @@
         </Grid.ColumnDefinitions>
         <Button x:Name="ConnectDB_btn" Content="ConnectDB" HorizontalAlignment="Center" Margin="0,20,0,0" VerticalAlignment="Top" Click="ConnectDB"/>
         <Button x:Name="MakeDB_btn" Content="MakeDB" HorizontalAlignment="Left" Margin="1,20,0,0" VerticalAlignment="Top" Click="MakeDB" Grid.Column="2"/>
-        <Button x:Name="TestQuery_btn" Content="TestQuery" HorizontalAlignment="Left" Margin="1,60,0,0" VerticalAlignment="Top" Click="TestQuery" Grid.Column="2"/>
+        <Button x:Name="TestQuery_btn" Content="TestQuery" HorizontalAlignment="Left" Margin="54,20,0,0" VerticalAlignment="Top" Click="TestQuery" Grid.Column="2"/>
+        <TextBlock x:Name="DbNameLabel" Text="Database name:" HorizontalAlignment="Left" Margin="1,100,0,0" VerticalAlignment="Top" Grid.Column="2" Visibility="Collapsed" />
+        <TextBox x:Name="DbNameTextBox" Text="VBNetDBtest" HorizontalAlignment="Left" Margin="1,120,0,0" VerticalAlignment="Top" Width="200" Grid.Column="2" Visibility="Collapsed" />
+        <ComboBox x:Name="DbActionCombo" SelectedIndex="0" HorizontalAlignment="Left" Margin="1,150,0,0" VerticalAlignment="Top" Width="120" Grid.Column="2" Visibility="Collapsed">
+            <ComboBoxItem Content="Create" />
+            <ComboBoxItem Content="Delete" />
+        </ComboBox>
+        <Button x:Name="Confirm_btn" Content="Confirm" HorizontalAlignment="Left" Margin="126,150,0,0" VerticalAlignment="Top" Click="ConfirmAction" Grid.Column="2" Visibility="Collapsed" Height="22" Width="47"/>
+        <Button x:Name="DeleteDB_btn" Content="DeleteDB" HorizontalAlignment="Left" Margin="0,45,0,0" VerticalAlignment="Top" Click="DeleteDB" Grid.Column="2"/>
 
     </Grid>
 </Window>
