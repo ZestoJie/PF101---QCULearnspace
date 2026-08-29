@@ -1,64 +1,11 @@
 ﻿<Window x:Class="MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:PF101___Untitled"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="Main Menu" Height="300" Width="400">
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="200" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-
-        <!-- Left: action buttons -->
-        <StackPanel Grid.Column="0" Margin="8" VerticalAlignment="Top">
-            <Button x:Name="ConnectDB_btn" Content="Connect DB" Margin="0,4,0,0" Click="ConnectDB" />
-            <Button x:Name="MakeDB_btn" Content="Make DB" Margin="0,4,0,0" Click="MakeDB" />
-            <Button x:Name="DeleteDB_btn" Content="Delete DB" Margin="0,4,0,0" Click="DeleteDB" />
-            <Separator Margin="0,8,0,8" />
-            <Button x:Name="TestQuery_btn" Content="Test Query" Margin="0,4,0,0" Click="TestQuery" />
-            <Button x:Name="TableTest_btn" Content="Table Test" Margin="0,4,0,0" Click="TableTest" />
-            <Separator Margin="0,8,0,8" />
-            <Button x:Name="InsertRow_btn" Content="Insert Row" Margin="0,4,0,0" Click="InsertRow" Visibility="Collapsed" />
-            <Button x:Name="ReadRows_btn" Content="Read Rows" Margin="0,4,0,0" Click="ReadRows" Visibility="Collapsed" />
-            <Button x:Name="UpdateRow_btn" Content="Update Row" Margin="0,4,0,0" Click="UpdateRow" Visibility="Collapsed" />
-            <Button x:Name="DeleteRow_btn" Content="Delete Row" Margin="0,4,0,0" Click="DeleteRowData" Visibility="Collapsed" />
-        </StackPanel>
-
-        <!-- Right: inputs and results -->
-        <StackPanel Grid.Column="1" Margin="12">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-                <TextBlock x:Name="DbNameLabel" Text="Database:" VerticalAlignment="Center" Visibility="Collapsed" />
-                <TextBox x:Name="DbNameTextBox" Text="VBNetDBtest" Width="200" Margin="8,0,0,0" Visibility="Collapsed" />
-                <ComboBox x:Name="DbActionCombo" SelectedIndex="0" Width="120" Margin="8,0,0,0" Visibility="Collapsed">
-                    <ComboBoxItem Content="Create" />
-                    <ComboBoxItem Content="Delete" />
-                </ComboBox>
-                <Button x:Name="Confirm_btn" Content="Confirm" Margin="8,0,0,0" Click="ConfirmAction" Visibility="Collapsed" />
-            </StackPanel>
-
-            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                <TextBlock x:Name="TableNameLabel" Text="Table:" VerticalAlignment="Center" Visibility="Collapsed" />
-                <TextBox x:Name="TableNameTextBox" Text="test_table" Width="200" Margin="8,0,0,0" Visibility="Collapsed" />
-                <ComboBox x:Name="TableActionCombo" SelectedIndex="0" Width="120" Margin="8,0,0,0" Visibility="Collapsed">
-                    <ComboBoxItem Content="Create" />
-                    <ComboBoxItem Content="Delete" />
-                </ComboBox>
-                <Button x:Name="ConfirmTable_btn" Content="Confirm Table" Margin="8,0,0,0" Click="ConfirmTableAction" Visibility="Collapsed" />
-            </StackPanel>
-
-            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                <TextBlock x:Name="DataIdLabel" Text="Row ID:" VerticalAlignment="Center" Visibility="Collapsed" />
-                <TextBox x:Name="DataIdTextBox" Width="80" Margin="8,0,0,0" Visibility="Collapsed" />
-                <TextBlock x:Name="DataNameLabel" Text="Name:" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
-                <TextBox x:Name="DataNameTextBox" Width="200" Margin="8,0,0,0" Visibility="Collapsed" />
-            </StackPanel>
-
-            <Button x:Name="ConfirmTable_btn2" Content="Confirm Table Action" Visibility="Collapsed" />
-
-            <DataGrid x:Name="ResultsGrid" Margin="0,12,0,0" Height="220" Visibility="Collapsed" />
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Text="Main Menu" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,12" />
+            <Button x:Name="OpenDbTest_btn" Content="Database Testing" Width="200" Height="40" Click="OpenDbTest" />
         </StackPanel>
     </Grid>
 </Window>
