@@ -9,7 +9,6 @@ Imports System.Windows.Media
 
 Class DatabaseTesting
 
-#Region "Fields"
     Private ReadOnly Columns As New List(Of ColumnDef)()
 
     Private Shared ReadOnly IdentifierRegex As New Regex("^[A-Za-z0-9_]+$", RegexOptions.Compiled)
@@ -19,7 +18,6 @@ Class DatabaseTesting
         "ColRefTableTextBox", "ColRefColTextBox", "DataIdTextBox"
     }
 
-    ' Cached control lookups
     Private _addColBtn, _remColBtn, _readColsBtn, _insertBtn, _readBtn, _updateBtn, _deleteBtn As Button
     Private _colName As TextBox
     Private _colType As ComboBox
@@ -30,17 +28,10 @@ Class DatabaseTesting
     Private _txtId As TextBox
     Private _grid As DataGrid
 
-    ' NOTE: named "_rowFieldsWrap", NOT "_rowFieldsPanel" — VB auto-generates a
-    ' WithEvents backing field named "_RowFieldsPanel" for the XAML control
-    ' x:Name="RowFieldsPanel" (case-insensitive collision). Do not rename this
-    ' back to "_rowFieldsPanel" or BC31061/BC31429 errors will return.
     Private _rowFieldsWrap As WrapPanel
 
-    ' Dynamic row-data input fields, keyed by column name
     Private ReadOnly _dynamicFields As New Dictionary(Of String, TextBox)()
-#End Region
 
-#Region "Init"
     Public Sub New()
         InitializeComponent()
         If DesignerProperties.GetIsInDesignMode(Me) Then Return
@@ -71,6 +62,41 @@ Class DatabaseTesting
         _txtId = FindControl(Of TextBox)("DataIdTextBox")
         _rowFieldsWrap = FindControl(Of WrapPanel)("RowFieldsPanel")
         _grid = FindControl(Of DataGrid)("ResultsGrid")
+        If _grid IsNot Nothing Then
+            AddHandler _grid.SelectionChanged, AddressOf OnResultsGridSelectionChanged
+        End If
+    End Sub
+
+    Private Sub OnResultsGridSelectionChanged(sender As Object, e As SelectionChangedEventArgs)
+        If _grid Is Nothing Then Return
+        Dim drv = TryCast(_grid.SelectedItem, System.Data.DataRowView)
+        If drv Is Nothing Then Return
+
+        If Columns.Count = 0 AndAlso drv.Row IsNot Nothing Then
+            Dim cols As New List(Of ColumnDef)()
+            For Each dc As System.Data.DataColumn In drv.Row.Table.Columns
+                cols.Add(New ColumnDef With {.Name = dc.ColumnName, .Type = "VARCHAR(255)", .IsAI = False, .IsPK = String.Equals(dc.ColumnName, "id", StringComparison.OrdinalIgnoreCase)})
+            Next
+            BuildRowInputFields(cols)
+        End If
+
+        For Each kvp In _dynamicFields
+            Dim colName = kvp.Key
+            Dim tb = kvp.Value
+            If drv.Row.Table.Columns.Contains(colName) Then
+                tb.Text = If(drv.Row(colName) Is DBNull.Value, String.Empty, Convert.ToString(drv.Row(colName)))
+            Else
+                tb.Text = String.Empty
+            End If
+        Next
+
+        Dim pkCol = Columns.FirstOrDefault(Function(c) c.IsPK)?.Name
+        If String.IsNullOrEmpty(pkCol) Then
+            pkCol = If(drv.Row.Table.Columns.Contains("id"), "id", drv.Row.Table.Columns.Cast(Of System.Data.DataColumn)().FirstOrDefault()?.ColumnName)
+        End If
+        If _txtId IsNot Nothing AndAlso Not String.IsNullOrEmpty(pkCol) AndAlso drv.Row.Table.Columns.Contains(pkCol) Then
+            _txtId.Text = If(drv.Row(pkCol) Is DBNull.Value, String.Empty, Convert.ToString(drv.Row(pkCol)))
+        End If
     End Sub
 
     Private Sub SetupPlaceholders()
@@ -99,47 +125,19 @@ Class DatabaseTesting
                                      If String.IsNullOrWhiteSpace(tb.Text) Then setPlaceholder()
                                  End Sub
     End Sub
-#End Region
 
-#Region "Window"
     Private Sub ReturnToMainMenu(sender As Object, e As RoutedEventArgs)
         Close()
     End Sub
-#End Region
 
-#Region "Column Definition"
-    Private Class ColumnDef
-        Public Property Name As String
-        Public Property Type As String
-        Public Property IsPK As Boolean
-        Public Property IsAI As Boolean
-        Public Property IsFK As Boolean
-        Public Property IsNullable As Boolean
-        Public Property DefaultValue As String
-        Public Property RefTable As String
-        Public Property RefColumn As String
-
-        Public Overrides Function ToString() As String
-            Dim s = $"{Name} {Type}"
-            If IsPK Then s &= " PRIMARY KEY"
-            If IsAI Then s &= " AUTO_INCREMENT"
-            If IsFK Then s &= $" FK->{RefTable}({RefColumn})"
-            If IsNullable Then s &= " NULL"
-            If Not String.IsNullOrEmpty(DefaultValue) Then s &= $" DEFAULT('{DefaultValue}')"
-            Return s
-        End Function
-    End Class
-#End Region
-
-#Region "Connection / Test"
     Private Sub ConnectDB(sender As Object, e As RoutedEventArgs)
-        WithConnection(
+        DbRunner.WithConnection(
             Sub(conn) MessageBox.Show("Connected to database.", "Connection", MessageBoxButton.OK, MessageBoxImage.Information),
             "Failed to connect to database")
     End Sub
 
     Private Sub TestQuery(sender As Object, e As RoutedEventArgs)
-        WithConnection(
+        DbRunner.WithConnection(
             Sub(conn)
                 Using cmd As New MySqlCommand("SELECT VERSION();", conn)
                     Dim version = cmd.ExecuteScalar()
@@ -150,9 +148,7 @@ Class DatabaseTesting
             End Sub,
             "Test query failed")
     End Sub
-#End Region
 
-#Region "Database UI / Actions"
     Private Sub MakeDB(sender As Object, e As RoutedEventArgs)
         ShowDatabaseControls(defaultIndex:=0)
     End Sub
@@ -176,7 +172,7 @@ Class DatabaseTesting
 
         Dim action = GetComboBoxAction(DbActionCombo)
 
-        WithConnection(
+        DbRunner.WithConnection(
             Sub(conn)
                 Select Case action
                     Case "Create"
@@ -196,9 +192,7 @@ Class DatabaseTesting
             "Database action failed",
             finallyAction:=Sub() SetVisible(False, DbNameLabel, DbNameTextBox, DbActionCombo, Confirm_btn))
     End Sub
-#End Region
 
-#Region "Table UI"
     Private Sub TableTest(sender As Object, e As RoutedEventArgs)
         SetVisible(True, DbNameLabel, DbNameTextBox, TableNameLabel, TableNameTextBox,
                    TableActionCombo, ConfirmTable_btn,
@@ -214,6 +208,14 @@ Class DatabaseTesting
             DbNameTextBox.Focus()
             DbNameTextBox.SelectAll()
         End If
+
+        ' If user already filled DB and Table names, attempt to read the actual schema
+        ' so the row-input fields reflect all columns (not just id/name).
+        Dim dbName = GetInput()
+        Dim tableName = GetTableInput()
+        If Not String.IsNullOrEmpty(dbName) AndAlso Not String.IsNullOrEmpty(tableName) Then
+            ReadColumns(Nothing, Nothing)
+        End If
     End Sub
 
     Private Sub HideTableControls()
@@ -227,9 +229,7 @@ Class DatabaseTesting
         _rowFieldsWrap?.Children.Clear()
         _dynamicFields.Clear()
     End Sub
-#End Region
 
-#Region "Table Create / Delete"
     Private Sub ConfirmTableAction(sender As Object, e As RoutedEventArgs)
         Dim dbName = GetInput()
         Dim tableName = GetTableInput()
@@ -237,13 +237,13 @@ Class DatabaseTesting
 
         Dim action = GetComboBoxAction(TableActionCombo)
 
-        WithConnection(
+        DbRunner.WithConnection(
             Sub(conn)
                 Select Case action
                     Case "Create"
                         CreateTable(dbName, tableName, conn)
                         MessageBox.Show($"Table '{tableName}' created in database '{dbName}'.", "Table", MessageBoxButton.OK, MessageBoxImage.Information)
-                        BuildRowInputFields(Columns) ' reflect newly created schema immediately
+                        BuildRowInputFields(Columns)
 
                     Case "Delete"
                         If Not Confirm($"Are you sure you want to drop table '{tableName}' in database '{dbName}'?", "Confirm drop") Then Return
@@ -289,15 +289,13 @@ Class DatabaseTesting
             cmd.ExecuteNonQuery()
         End Using
     End Sub
-#End Region
 
-#Region "Column Reading"
     Private Sub ReadColumns(sender As Object, e As RoutedEventArgs)
         Dim dbName = GetInput()
         Dim tableName = GetTableInput()
         If String.IsNullOrEmpty(dbName) OrElse String.IsNullOrEmpty(tableName) Then Return
 
-        WithConnection(
+        DbRunner.WithConnection(
             Sub(conn)
                 Const sql As String =
                     "SELECT column_name, column_type, is_nullable, column_key, column_default, extra " &
@@ -342,9 +340,7 @@ Class DatabaseTesting
             _colsList.Items.Add(column.ToString())
         Next
     End Sub
-#End Region
 
-#Region "Column Builder"
     Private Sub AddColumn(sender As Object, e As RoutedEventArgs)
         If _colName Is Nothing OrElse _colType Is Nothing OrElse _colsList Is Nothing Then Return
 
@@ -372,7 +368,7 @@ Class DatabaseTesting
 
         Columns.Add(column)
         _colsList.Items.Add(column.ToString())
-        BuildRowInputFields(Columns) ' keep row-data fields in sync with the builder
+        BuildRowInputFields(Columns)
         ClearColumnInputs()
     End Sub
 
@@ -400,11 +396,7 @@ Class DatabaseTesting
             BuildRowInputFields(Columns)
         End If
     End Sub
-#End Region
 
-#Region "Dynamic Row Fields"
-    ''' <summary>Rebuilds the row-input fields to match the current table's columns.
-    ''' Falls back to a single "name" field if no schema has been loaded/defined yet.</summary>
     Private Sub BuildRowInputFields(columns As List(Of ColumnDef))
         If _rowFieldsWrap Is Nothing Then Return
 
@@ -417,8 +409,6 @@ Class DatabaseTesting
         End If
 
         For Each c In columns
-            ' Skip auto-increment columns (typically the PK) — the DB assigns these;
-            ' the user identifies rows for update/delete via DataIdTextBox instead.
             If c.IsAI Then Continue For
             AddRowField(c.Name, c.Name)
         Next
@@ -443,9 +433,7 @@ Class DatabaseTesting
         _rowFieldsWrap.Children.Add(wrapper)
         _dynamicFields(columnName) = input
     End Sub
-#End Region
 
-#Region "Default Table Structure"
     Private Sub EnsureTableHasDefaultColumns(dbName As String, tableName As String, conn As MySqlConnection)
         Const existsSql As String = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=@schema AND table_name=@tname;"
         Using existsCmd As New MySqlCommand(existsSql, conn)
@@ -493,15 +481,13 @@ Class DatabaseTesting
             End Using
         End If
     End Sub
-#End Region
 
-#Region "Row CRUD"
     Private Sub ReadRows(sender As Object, e As RoutedEventArgs)
         Dim dbName = GetInput()
         Dim tableName = GetTableInput()
         If String.IsNullOrEmpty(dbName) OrElse String.IsNullOrEmpty(tableName) Then Return
 
-        WithConnection(
+        DbRunner.WithConnection(
             Sub(conn)
                 Using adapter As New MySqlDataAdapter($"SELECT * FROM `{dbName}`.`{tableName}`;", conn)
                     Dim dt As New DataTable()
@@ -516,6 +502,10 @@ Class DatabaseTesting
         Dim dbName = GetInput()
         Dim tableName = GetTableInput()
         If String.IsNullOrEmpty(dbName) OrElse String.IsNullOrEmpty(tableName) Then Return
+
+        ' Ensure we have the latest column list from the database so the dynamic
+        ' input fields match the real schema (not just id/name fallback).
+        If Columns.Count = 0 Then ReadColumns(Nothing, Nothing)
 
         Dim cols As New List(Of String)
         Dim values As New Dictionary(Of String, String)
@@ -533,9 +523,8 @@ Class DatabaseTesting
             Return
         End If
 
-        WithConnection(
+        DbRunner.WithConnection(
             Sub(conn)
-                ' Only force the legacy id/name schema when no custom columns were defined
                 If Columns.Count = 0 Then EnsureTableHasDefaultColumns(dbName, tableName, conn)
 
                 Dim colList = String.Join(", ", cols.Select(Function(c) $"`{c}`"))
@@ -559,6 +548,8 @@ Class DatabaseTesting
         Dim dbName = GetInput()
         Dim tableName = GetTableInput()
         If String.IsNullOrEmpty(dbName) OrElse String.IsNullOrEmpty(tableName) Then Return
+
+        If Columns.Count = 0 Then ReadColumns(Nothing, Nothing)
 
         Dim idValue = If(_txtId?.Text.Trim(), String.Empty)
         If String.IsNullOrEmpty(idValue) Then
@@ -588,7 +579,7 @@ Class DatabaseTesting
             Return
         End If
 
-        WithConnection(
+        DbRunner.WithConnection(
             Sub(conn)
                 If Columns.Count = 0 Then EnsureTableHasDefaultColumns(dbName, tableName, conn)
 
@@ -629,7 +620,7 @@ Class DatabaseTesting
 
         If Not Confirm($"Delete row id {id} from {tableName}?", "Confirm delete") Then Return
 
-        WithConnection(
+        DbRunner.WithConnection(
             Sub(conn)
                 Using cmd As New MySqlCommand($"DELETE FROM `{dbName}`.`{tableName}` WHERE `id`=@id;", conn)
                     cmd.Parameters.Add("@id", MySqlDbType.Int32).Value = id
@@ -640,9 +631,7 @@ Class DatabaseTesting
             End Sub,
             "Delete failed")
     End Sub
-#End Region
 
-#Region "Input Validation"
     Private Function GetInput() As String
         If DbNameTextBox Is Nothing Then Return String.Empty
         Return ValidateIdentifier(DbNameTextBox.Text, "database")
@@ -674,32 +663,10 @@ Class DatabaseTesting
     Private Function IsValidIdentifier(value As String) As Boolean
         Return Not String.IsNullOrWhiteSpace(value) AndAlso IdentifierRegex.IsMatch(value)
     End Function
-#End Region
 
-#Region "Helpers"
     Private Function FindControl(Of T As Class)(name As String) As T
         Return TryCast(Me.FindName(name), T)
     End Function
-
-    ''' <summary>Opens a connection, runs the action, always closes, and reports connection/errors uniformly.</summary>
-    Private Sub WithConnection(action As Action(Of MySqlConnection), errorPrefix As String, Optional finallyAction As Action = Nothing)
-        Dim db As New DbConnector()
-        Dim conn = db.GetConnection()
-
-        If conn Is Nothing Then
-            MessageBox.Show("Failed to connect to database.", "Database Error", MessageBoxButton.OK, MessageBoxImage.Error)
-            Return
-        End If
-
-        Try
-            action(conn)
-        Catch ex As Exception
-            MessageBox.Show($"{errorPrefix}: {ex.Message}", "Database Error", MessageBoxButton.OK, MessageBoxImage.Error)
-        Finally
-            db.CloseConnection()
-            finallyAction?.Invoke()
-        End Try
-    End Sub
 
     Private Function GetComboBoxAction(comboBox As ComboBox) As String
         If comboBox Is Nothing OrElse comboBox.SelectedItem Is Nothing Then Return "Create"
@@ -723,6 +690,4 @@ Class DatabaseTesting
         _grid.ItemsSource = dt.DefaultView
         _grid.Visibility = Visibility.Visible
     End Sub
-#End Region
-
 End Class
