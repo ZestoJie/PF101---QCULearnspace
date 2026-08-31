@@ -4,7 +4,6 @@ Imports System.Windows
 Class MainWindow
     Public Sub New()
         InitializeComponent()
-
         If DesignerProperties.GetIsInDesignMode(Me) Then
             Return
         End If
