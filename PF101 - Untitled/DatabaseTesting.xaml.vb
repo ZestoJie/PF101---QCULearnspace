@@ -4,8 +4,7 @@ Imports System.Windows
 
 Class DatabaseTesting
 
-    Private Const ConnString As String =
-        "Server=localhost;Uid=root;Pwd=;"
+    Private ReadOnly db As New DbConnector()
 
     Private Sub CreateDatabase(sender As Object, e As RoutedEventArgs)
 
@@ -23,13 +22,18 @@ Class DatabaseTesting
 
     End Sub
 
+
+    ' =========================
+    ' TABLE
+    ' =========================
+
     Private Sub CreateTable(sender As Object, e As RoutedEventArgs)
 
-        Dim db = DbNameTextBox.Text
+        Dim database = DbNameTextBox.Text
         Dim table = TableNameTextBox.Text
 
         ExecuteSQL(
-            $"CREATE TABLE IF NOT EXISTS `{db}`.`{table}` (
+            $"CREATE TABLE IF NOT EXISTS `{database}`.`{table}` (
                 id INT PRIMARY KEY AUTO_INCREMENT,
                 name VARCHAR(255),
                 value VARCHAR(255)
@@ -40,33 +44,33 @@ Class DatabaseTesting
 
     Private Sub DeleteTable(sender As Object, e As RoutedEventArgs)
 
-        Dim db = DbNameTextBox.Text
+        Dim database = DbNameTextBox.Text
         Dim table = TableNameTextBox.Text
 
         ExecuteSQL(
-            $"DROP TABLE IF EXISTS `{db}`.`{table}`;",
+            $"DROP TABLE IF EXISTS `{database}`.`{table}`;",
             "Table deleted.")
 
     End Sub
 
     Private Sub ReadData(sender As Object, e As RoutedEventArgs)
 
-        Dim db = DbNameTextBox.Text
+        Dim database = DbNameTextBox.Text
         Dim table = TableNameTextBox.Text
 
         Try
-            Using con As New MySqlConnection(ConnString)
-                con.Open()
+            Dim con = db.GetConnection()
 
-                Using adapter As New MySqlDataAdapter(
-                    $"SELECT * FROM `{db}`.`{table}`;", con)
+            If con Is Nothing Then Return
 
-                    Dim data As New DataTable()
-                    adapter.Fill(data)
+            Using adapter As New MySqlDataAdapter(
+                $"SELECT * FROM `{database}`.`{table}`;", con)
 
-                    ResultsGrid.ItemsSource = data.DefaultView
+                Dim data As New DataTable()
+                adapter.Fill(data)
 
-                End Using
+                ResultsGrid.ItemsSource = data.DefaultView
+
             End Using
 
         Catch ex As Exception
@@ -77,11 +81,11 @@ Class DatabaseTesting
 
     Private Sub WriteData(sender As Object, e As RoutedEventArgs)
 
-        Dim db = DbNameTextBox.Text
+        Dim database = DbNameTextBox.Text
         Dim table = TableNameTextBox.Text
 
         ExecuteSQL(
-            $"INSERT INTO `{db}`.`{table}` (name, value)
+            $"INSERT INTO `{database}`.`{table}` (name, value)
               VALUES (@name, @value);",
             "Data inserted.",
             New MySqlParameter("@name", NameTextBox.Text),
@@ -93,11 +97,11 @@ Class DatabaseTesting
 
     Private Sub UpdateData(sender As Object, e As RoutedEventArgs)
 
-        Dim db = DbNameTextBox.Text
+        Dim database = DbNameTextBox.Text
         Dim table = TableNameTextBox.Text
 
         ExecuteSQL(
-            $"UPDATE `{db}`.`{table}`
+            $"UPDATE `{database}`.`{table}`
               SET name = @name, value = @value
               WHERE id = @id;",
             "Data updated.",
@@ -115,15 +119,15 @@ Class DatabaseTesting
         ParamArray parameters() As MySqlParameter)
 
         Try
-            Using con As New MySqlConnection(ConnString)
-                con.Open()
+            Dim con = db.GetConnection()
 
-                Using cmd As New MySqlCommand(sql, con)
+            If con Is Nothing Then Return
 
-                    cmd.Parameters.AddRange(parameters)
-                    cmd.ExecuteNonQuery()
+            Using cmd As New MySqlCommand(sql, con)
 
-                End Using
+                cmd.Parameters.AddRange(parameters)
+                cmd.ExecuteNonQuery()
+
             End Using
 
             MessageBox.Show(message)
@@ -138,7 +142,9 @@ Class DatabaseTesting
         sender As Object,
         e As Controls.SelectionChangedEventArgs)
 
-        Dim row = TryCast(ResultsGrid.SelectedItem, DataRowView)
+        Dim row = TryCast(
+            ResultsGrid.SelectedItem,
+            DataRowView)
 
         If row Is Nothing Then Return
 
@@ -148,7 +154,9 @@ Class DatabaseTesting
 
     End Sub
 
-    Private Sub ClearFields(sender As Object, e As RoutedEventArgs)
+    Private Sub ClearFields(
+        sender As Object,
+        e As RoutedEventArgs)
 
         IdTextBox.Clear()
         NameTextBox.Clear()
