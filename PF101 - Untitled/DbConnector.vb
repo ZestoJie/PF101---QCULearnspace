@@ -12,7 +12,7 @@ Public Class DbConnector
 
         _conn = New MySqlConnection()
         Try
-            _conn.ConnectionString = "Server=localhost;User ID=root;Password=;Database=test"
+            _conn.ConnectionString = "Server=localhost;User ID=root;Password=;Database=QCULearnspace;SslMode=Disabled"
             _conn.Open()
             Console.WriteLine("Connected to MySQL")
             Return _conn

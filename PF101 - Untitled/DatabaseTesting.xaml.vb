@@ -147,10 +147,36 @@ Class DatabaseTesting
             DataRowView)
 
         If row Is Nothing Then Return
+        ' Attempt a safe mapping of columns to controls. Preserve previous behavior as a fallback.
+        If row.Row IsNot Nothing AndAlso row.Row.Table IsNot Nothing Then
+            Dim tbl As DataTable = row.Row.Table
 
-        IdTextBox.Text = row("id").ToString()
-        NameTextBox.Text = row("name").ToString()
-        ValueTextBox.Text = row("value").ToString()
+            ' Clear existing fields first
+            IdTextBox.Clear()
+            NameTextBox.Clear()
+            ValueTextBox.Clear()
+
+            For Each col As DataColumn In tbl.Columns
+                Dim colName = col.ColumnName.ToLowerInvariant()
+                Dim cellValue = row(col.ColumnName)
+                If IsDBNull(cellValue) Then Continue For
+
+                Select Case colName
+                    Case "id"
+                        IdTextBox.Text = cellValue.ToString()
+                    Case "name"
+                        NameTextBox.Text = cellValue.ToString()
+                    Case "value"
+                        ValueTextBox.Text = cellValue.ToString()
+                        ' Add additional column mappings here as needed
+                End Select
+            Next
+        Else
+            ' Fallback to original direct indexing if table info isn't available
+            IdTextBox.Text = row("id").ToString()
+            NameTextBox.Text = row("name").ToString()
+            ValueTextBox.Text = row("value").ToString()
+        End If
 
     End Sub
 
