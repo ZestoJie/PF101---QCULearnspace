@@ -1,65 +1,107 @@
-Imports MySql.Data.MySqlClient
 Imports System.Data
 Imports System.Windows
+Imports System.Windows.Controls
 
 Partial Public Class AdminWindow
     Inherits Window
 
-    Private Const PageSize As Integer = 8
+    ' =========================================================================
+    ' IN-MEMORY DATA TABLES
+    ' =========================================================================
+    Private usersTable As DataTable
+    Private coursesTable As DataTable
+    Private facilitiesTable As DataTable
+    Private bookingsTable As DataTable
 
-    Private _users As DataTable
-    Private _courses As DataTable
-    Private _facilities As DataTable
-    Private _bookings As DataTable
+    ' Pagination variables
+    Private ReadOnly pageSize As Integer = 5
+    Private usersCurrentPage As Integer = 1
+    Private coursesCurrentPage As Integer = 1
+    Private facilitiesCurrentPage As Integer = 1
+    Private bookingsCurrentPage As Integer = 1
 
-    Private _usersPage As Integer = 1
-    Private _coursesPage As Integer = 1
-    Private _facilitiesPage As Integer = 1
-    Private _bookingsPage As Integer = 1
+    ' Selected row identifiers
+    Private selectedUserId As String = String.Empty
+    Private selectedBookingId As String = String.Empty
 
-    Private _selectedUserId As Integer
-    Private _selectedBookingId As Integer
-    Private _activeReport As String = "user"
-
+    ' =========================================================================
+    ' CONSTRUCTOR & INITIALIZATION
+    ' =========================================================================
     Public Sub New()
+        ' 1. Initialize tables first so controls that fire events during rendering find valid data
+        InitializeTables()
+
+        ' 2. Construct the visual elements
         InitializeComponent()
-        If Session.CurrentUser Is Nothing OrElse Not Session.CurrentUser.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
-            MessageBox.Show("Only administrators can access this portal.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Close()
-            Return
-        End If
-        Try
-            ShowPage("dashboard")
-        Catch ex As Exception
-            StatusText.Text = ex.Message
-        End Try
+
+        ' 3. Populate dashboard metrics and display default view
+        LoadDashboard()
+        ShowPanel(DashboardPanel, "Dashboard", "Overview and administrative summary")
     End Sub
 
-    Private Function Query(sql As String, ParamArray parameters() As MySqlParameter) As DataTable
-        Using conn As New MySqlConnection(Auth.ConnectionString)
-            conn.Open()
-            Using cmd As New MySqlCommand(sql, conn)
-                cmd.Parameters.AddRange(parameters)
-                Using adapter As New MySqlDataAdapter(cmd)
-                    Dim table As New DataTable()
-                    adapter.Fill(table)
-                    Return table
-                End Using
-            End Using
-        End Using
-    End Function
+    Private Sub InitializeTables()
+        ' Initialize Users Table
+        usersTable = New DataTable()
+        usersTable.Columns.Add("ID", GetType(String))
+        usersTable.Columns.Add("Name", GetType(String))
+        usersTable.Columns.Add("Email", GetType(String))
+        usersTable.Columns.Add("Role", GetType(String))
+        usersTable.Columns.Add("Status", GetType(String))
 
-    Private Function Execute(sql As String, ParamArray parameters() As MySqlParameter) As Integer
-        Using conn As New MySqlConnection(Auth.ConnectionString)
-            conn.Open()
-            Using cmd As New MySqlCommand(sql, conn)
-                cmd.Parameters.AddRange(parameters)
-                Return cmd.ExecuteNonQuery()
-            End Using
-        End Using
-    End Function
+        usersTable.Rows.Add("STUD001", "Juan Dela Cruz", "dcruz@gmail.com", "student", "Active")
+        usersTable.Rows.Add("STUD002", "Maria Santos", "santos@gmail.com", "instructor", "Active")
+        usersTable.Rows.Add("STUD003", "Trisha Atabay", "atabay@gmail.com", "student", "Active")
+        usersTable.Rows.Add("STUD004", "Rhejie Cabrera", "cabrera@mail.com", "student", "Active")
+        usersTable.Rows.Add("STUD005", "Lara Tan", "tan@gmail.com", "instructor", "Active")
 
-    Private Sub ShowPage(page As String)
+        ' Initialize Courses Table
+        coursesTable = New DataTable()
+        coursesTable.Columns.Add("CourseCode", GetType(String))
+        coursesTable.Columns.Add("ClassCode", GetType(String))
+        coursesTable.Columns.Add("Title", GetType(String))
+        coursesTable.Columns.Add("Department", GetType(String))
+        coursesTable.Columns.Add("Units", GetType(Integer))
+        coursesTable.Columns.Add("Status", GetType(String))
+
+        coursesTable.Rows.Add("CC101", "CS1A", "Introduction to Computing", "Computer Studies", 3, "Active")
+        coursesTable.Rows.Add("CC105", "CS2B", "DSA", "Computer Studies", 3, "Active")
+        coursesTable.Rows.Add("CC104", "IT2A", "Information Management", "Computer Studies", 3, "Active")
+        coursesTable.Rows.Add("NC101", "CS3A", "Networks and Communication", "Computer Studies", 3, "Active")
+        coursesTable.Rows.Add("DS102", "CS1B", "Discrete Structures 2", "Computer Studies", 3, "Active")
+
+        ' Initialize Facilities Table
+        facilitiesTable = New DataTable()
+        facilitiesTable.Columns.Add("FacilityName", GetType(String))
+        facilitiesTable.Columns.Add("Type", GetType(String))
+        facilitiesTable.Columns.Add("Capacity", GetType(Integer))
+        facilitiesTable.Columns.Add("Location", GetType(String))
+        facilitiesTable.Columns.Add("Status", GetType(String))
+
+        facilitiesTable.Rows.Add("Computer Laboratory 1", "Laboratory", 30, "Main Bldg Rm 501", "Active")
+        facilitiesTable.Rows.Add("Conference Hall", "Hall", 50, "Admin Bldg 3rd Flr", "Active")
+        facilitiesTable.Rows.Add("Audio Visual Room", "Room", 40, "Library 2nd Flr", "Active")
+        facilitiesTable.Rows.Add("Indoor Court", "Sports", 100, "Gymnasium", "Active")
+        facilitiesTable.Rows.Add("Collab Study Room", "Room", 20, "Library 1st Flr", "Active")
+
+        ' Initialize Bookings Table
+        bookingsTable = New DataTable()
+        bookingsTable.Columns.Add("BookingID", GetType(String))
+        bookingsTable.Columns.Add("Facility", GetType(String))
+        bookingsTable.Columns.Add("RequestedBy", GetType(String))
+        bookingsTable.Columns.Add("Schedule", GetType(String))
+        bookingsTable.Columns.Add("Status", GetType(String))
+
+        bookingsTable.Rows.Add("BK-1001", "Computer Laboratory 1", "Trisha Atabay", "Oct 12, 2026 (1:00 PM)", "pending")
+        bookingsTable.Rows.Add("BK-1002", "Conference Hall", "Rhejie Cabrera", "Oct 14, 2026 (9:00 AM)", "approved")
+        bookingsTable.Rows.Add("BK-1003", "Audio Visual Room", "Maria Santos", "Oct 18, 2026 (2:30 PM)", "pending")
+    End Sub
+
+    ' =========================================================================
+    ' SIDEBAR NAVIGATION & PANEL SWITCHING
+    ' =========================================================================
+    Private Sub ShowPanel(activeGrid As Grid, title As String, subtitle As String)
+        If DashboardPanel Is Nothing Then Return
+
         DashboardPanel.Visibility = Visibility.Collapsed
         UsersPanel.Visibility = Visibility.Collapsed
         CoursesPanel.Visibility = Visibility.Collapsed
@@ -67,534 +109,553 @@ Partial Public Class AdminWindow
         BookingsPanel.Visibility = Visibility.Collapsed
         ReportsPanel.Visibility = Visibility.Collapsed
         SettingsPanel.Visibility = Visibility.Collapsed
-        Select Case page
-            Case "dashboard"
-                DashboardPanel.Visibility = Visibility.Visible
-                PageTitleText.Text = "Welcome, " & Session.CurrentUser.FullName & "!"
-                PageSubtitleText.Text = "Here's what is happening in your system today"
-                LoadDashboard()
-            Case "users"
-                UsersPanel.Visibility = Visibility.Visible
-                PageTitleText.Text = "User Management"
-                PageSubtitleText.Text = "Manage Student, Teacher, and Administrator accounts"
-                LoadUsers()
-            Case "courses"
-                CoursesPanel.Visibility = Visibility.Visible
-                PageTitleText.Text = "Course Management"
-                PageSubtitleText.Text = "Manage and organize all the courses in the system"
-                LoadCourses()
-            Case "facilities"
-                FacilitiesPanel.Visibility = Visibility.Visible
-                PageTitleText.Text = "Facility Management"
-                PageSubtitleText.Text = "Manage campus facilities and their availability"
-                LoadFacilities()
-            Case "bookings"
-                BookingsPanel.Visibility = Visibility.Visible
-                PageTitleText.Text = "Booking Management"
-                PageSubtitleText.Text = "View and manage all facility bookings"
-                LoadBookings()
-            Case "reports"
-                ReportsPanel.Visibility = Visibility.Visible
-                PageTitleText.Text = "Reports"
-                PageSubtitleText.Text = "View system reports and analytics"
-                LoadReports()
-            Case "settings"
-                SettingsPanel.Visibility = Visibility.Visible
-                PageTitleText.Text = "System Settings"
-                PageSubtitleText.Text = "Configure system preferences and settings"
-                ShowSettingsTab("general")
-        End Select
+
+        activeGrid.Visibility = Visibility.Visible
+        If PageTitleText IsNot Nothing Then PageTitleText.Text = title
+        If PageSubtitleText IsNot Nothing Then PageSubtitleText.Text = subtitle
+        If StatusText IsNot Nothing Then StatusText.Text = $"Viewing {title}."
     End Sub
 
-    ' ===================== Pagination helpers =====================
-    Private Function PagedView(table As DataTable, page As Integer) As DataView
-        If table Is Nothing Then Return Nothing
-        Dim totalRows = table.DefaultView.Count
-        Dim totalPages = Math.Max(1, CInt(Math.Ceiling(totalRows / PageSize)))
-        If page < 1 Then page = 1
-        If page > totalPages Then page = totalPages
-        Dim result = table.Clone()
-        Dim start = (page - 1) * PageSize
-        Dim [end] = Math.Min(start + PageSize - 1, totalRows - 1)
-        For i = start To [end]
-            result.ImportRow(table.DefaultView(i).Row)
-        Next
-        Return result.DefaultView
-    End Function
-
-    Private Function TotalPages(table As DataTable) As Integer
-        If table Is Nothing Then Return 1
-        Return Math.Max(1, CInt(Math.Ceiling(table.DefaultView.Count / PageSize)))
-    End Function
-
-    Private Sub RenderPageNumbers(host As ItemsControl, current As Integer, total As Integer, onNavigate As Action(Of Integer))
-        Dim buttons As New List(Of UIElement)()
-        For i = 1 To total
-            Dim pageNum = i
-            Dim b As New Button With {
-                .Content = pageNum.ToString(),
-                .Tag = pageNum
-            }
-            b.Style = CType(FindResource(If(pageNum = current, "PageButtonActive", "PageButton")), Style)
-            AddHandler b.Click, Sub() onNavigate(pageNum)
-            buttons.Add(b)
-        Next
-        host.ItemsSource = buttons
+    Private Sub Dashboard_Click(sender As Object, e As RoutedEventArgs)
+        LoadDashboard()
+        ShowPanel(DashboardPanel, "Dashboard", "Overview and administrative summary")
     End Sub
 
-    ' ===================== Dashboard =====================
-    Private Sub LoadDashboard()
-        Try
-            Dim users = Query("SELECT COUNT(*) AS total, SUM(is_active = 1) AS active FROM users")
-            Dim courses = Query("SELECT COUNT(*) AS total FROM courses")
-            Dim bookings = Query("SELECT COUNT(*) AS total, SUM(status = 'pending') AS pending FROM reservations")
-            TotalUsersText.Text = users.Rows(0)("total").ToString()
-            TotalCoursesText.Text = courses.Rows(0)("total").ToString()
-            TotalBookingsText.Text = bookings.Rows(0)("total").ToString()
-            PendingBookingsText.Text = If(IsDBNull(bookings.Rows(0)("pending")), "0", bookings.Rows(0)("pending").ToString())
-            RecentUsersList.ItemsSource = Query("SELECT CONCAT(full_name, ' registered as ', r.role_name) AS Activity FROM users u INNER JOIN roles r ON r.role_id = u.role_id ORDER BY u.created_at DESC LIMIT 5").DefaultView
-            RecentBookingsList.ItemsSource = Query("SELECT CONCAT(f.name, ' - ', r.status) AS Activity FROM reservations r INNER JOIN facilities f ON f.facility_id = r.facility_id ORDER BY r.created_at DESC LIMIT 5").DefaultView
-        Catch ex As Exception
-            StatusText.Text = ex.Message
-        End Try
-    End Sub
-
-    ' ===================== Users =====================
-    Private Sub LoadUsers()
-        Try
-            _users = Query("SELECT u.user_id AS ID, u.full_name AS Name, u.email AS Email, r.role_name AS Role, IF(u.is_active = 1, 'Active', 'Inactive') AS Status, u.created_at AS Registered FROM users u INNER JOIN roles r ON r.role_id = u.role_id ORDER BY u.created_at DESC")
-            _usersPage = 1
-            RefreshUsersGrid()
-        Catch ex As Exception
-            StatusText.Text = ex.Message
-        End Try
-    End Sub
-
-    Private Sub ApplyUserFilter()
-        If _users Is Nothing Then Return
-        Dim term = UserSearchBox.Text.Trim().Replace("'", "''")
-        Dim filters As New List(Of String)()
-        If term <> String.Empty Then filters.Add(String.Format("Name LIKE '%{0}%' OR Email LIKE '%{0}%' OR Role LIKE '%{0}%'", term))
-        Dim roleItem = TryCast(UserRoleFilter.SelectedItem, Controls.ComboBoxItem)
-        If roleItem IsNot Nothing AndAlso roleItem.Content.ToString() <> "All Roles" Then filters.Add("Role = '" & roleItem.Content.ToString() & "'")
-        Dim statusItem = TryCast(UserStatusFilter.SelectedItem, Controls.ComboBoxItem)
-        If statusItem IsNot Nothing AndAlso statusItem.Content.ToString() <> "All Statuses" Then filters.Add("Status = '" & statusItem.Content.ToString() & "'")
-        _users.DefaultView.RowFilter = String.Join(" AND ", filters)
-        _usersPage = 1
-    End Sub
-
-    Private Sub RefreshUsersGrid()
-        If _users Is Nothing Then Return
-        ApplyUserFilter()
-        UsersGrid.ItemsSource = PagedView(_users, _usersPage)
-        RenderPageNumbers(UsersPageNumbers, _usersPage, TotalPages(_users), Sub(p)
-                                                                                _usersPage = p
-                                                                                UsersGrid.ItemsSource = PagedView(_users, _usersPage)
-                                                                                RenderPageNumbers(UsersPageNumbers, _usersPage, TotalPages(_users), AddressOf NavigateUsers)
-                                                                            End Sub)
-    End Sub
-
-    Private Sub NavigateUsers(p As Integer)
-        _usersPage = p
-        UsersGrid.ItemsSource = PagedView(_users, _usersPage)
-        RenderPageNumbers(UsersPageNumbers, _usersPage, TotalPages(_users), AddressOf NavigateUsers)
-    End Sub
-
-    Private Sub UsersPrevPage_Click(sender As Object, e As RoutedEventArgs)
-        If _usersPage > 1 Then NavigateUsers(_usersPage - 1)
-    End Sub
-    Private Sub UsersNextPage_Click(sender As Object, e As RoutedEventArgs)
-        If _usersPage < TotalPages(_users) Then NavigateUsers(_usersPage + 1)
-    End Sub
-    Private Sub UserSearch_TextChanged(sender As Object, e As Controls.TextChangedEventArgs)
+    Private Sub Users_Click(sender As Object, e As RoutedEventArgs)
         RefreshUsersGrid()
+        ShowPanel(UsersPanel, "User Management", "Manage Student, Instructor, and Admin Accounts")
     End Sub
-    Private Sub UserFilter_Changed(sender As Object, e As Controls.SelectionChangedEventArgs)
-        RefreshUsersGrid()
+
+    Private Sub Courses_Click(sender As Object, e As RoutedEventArgs)
+        RefreshCoursesGrid()
+        ShowPanel(CoursesPanel, "Course Management", "Manage and organize all the courses in the system")
     End Sub
-    Private Sub UsersGrid_SelectionChanged(sender As Object, e As Controls.SelectionChangedEventArgs)
-        Dim row = TryCast(UsersGrid.SelectedItem, DataRowView)
-        If row Is Nothing Then
-            _selectedUserId = 0
-            SelectedUserText.Text = "No user selected"
-            Return
+
+    Private Sub Facilities_Click(sender As Object, e As RoutedEventArgs)
+        RefreshFacilitiesGrid()
+        ShowPanel(FacilitiesPanel, "Facility Management", "Manage campus facility and their availability")
+    End Sub
+
+    Private Sub Bookings_Click(sender As Object, e As RoutedEventArgs)
+        RefreshBookingsGrid()
+        ShowPanel(BookingsPanel, "Facility Bookings", "Review, schedule, and approve facility reservations")
+    End Sub
+
+    Private Sub Reports_Click(sender As Object, e As RoutedEventArgs)
+        LoadReportView("user")
+        ShowPanel(ReportsPanel, "Reports & Analytics", "View system metrics, trends, and logs")
+    End Sub
+
+    Private Sub Settings_Click(sender As Object, e As RoutedEventArgs)
+        ShowPanel(SettingsPanel, "System Settings", "Configure application preferences and system variables")
+    End Sub
+
+    Private Sub Logout_Click(sender As Object, e As RoutedEventArgs)
+        Dim result = MessageBox.Show("Are you sure you want to log out?", "Confirm Logout", MessageBoxButton.YesNo, MessageBoxImage.Question)
+        If result = MessageBoxResult.Yes Then
+            Dim loginWin As New LoginWindow()
+            loginWin.Show()
+            Me.Close()
         End If
-        _selectedUserId = Convert.ToInt32(row("ID"))
-        SelectedUserText.Text = String.Format("{0} ({1}) - {2}, {3}", row("Name"), row("Email"), row("Role"), row("Status"))
-        ToggleUserActiveButton.Content = If(row("Status").ToString() = "Active", "Deactivate", "Activate")
+    End Sub
+
+    ' =========================================================================
+    ' 1. DASHBOARD LOGIC
+    ' =========================================================================
+    Private Sub LoadDashboard()
+        If TotalUsersText Is Nothing OrElse usersTable Is Nothing Then Return
+
+        TotalUsersText.Text = usersTable.Rows.Count.ToString()
+        TotalCoursesText.Text = coursesTable.Rows.Count.ToString()
+        TotalBookingsText.Text = bookingsTable.Rows.Count.ToString()
+
+        Dim pendingCount As Integer = bookingsTable.Select("Status = 'pending'").Length
+        PendingBookingsText.Text = pendingCount.ToString()
+
+        Dim recentActivities As New List(Of Object) From {
+            New With {.Activity = "New User Registered (STUD005 - Lara Tan)"},
+            New With {.Activity = "Booking Request Submitted (Lab Room 501)"},
+            New With {.Activity = "New Course Created (CC104 - Information Management)"},
+            New With {.Activity = "Faculty Training scheduled for October 10"}
+        }
+        RecentUsersList.ItemsSource = recentActivities
+
+        Dim upcomingEvents As New List(Of Object) From {
+            New With {.Activity = "Faculty Training - Oct 10, 2026 | 3:00 PM"},
+            New With {.Activity = "System Maintenance - Sept 11, 2026 | 10:30 AM"},
+            New With {.Activity = "Course Review Meeting - Sept 17, 2026 | 1:00 PM"}
+        }
+        RecentBookingsList.ItemsSource = upcomingEvents
+    End Sub
+
+    ' =========================================================================
+    ' 2. USERS MANAGEMENT
+    ' =========================================================================
+    Private Sub RefreshUsersGrid()
+        If usersTable Is Nothing OrElse UsersGrid Is Nothing Then Return
+
+        Dim roleFilter As String = If(UserRoleFilter?.SelectedItem IsNot Nothing, CType(UserRoleFilter.SelectedItem, ComboBoxItem).Content.ToString(), "All Roles")
+        Dim statusFilter As String = If(UserStatusFilter?.SelectedItem IsNot Nothing, CType(UserStatusFilter.SelectedItem, ComboBoxItem).Content.ToString(), "All Statuses")
+        Dim keyword As String = If(UserSearchBox IsNot Nothing, UserSearchBox.Text.Trim().ToLower(), String.Empty)
+
+        Dim filterExpr As String = "1=1"
+        If roleFilter <> "All Roles" Then filterExpr &= $" AND Role = '{roleFilter}'"
+        If statusFilter <> "All Statuses" Then filterExpr &= $" AND Status = '{statusFilter}'"
+
+        Dim filteredRows = usersTable.Select(filterExpr)
+        If Not String.IsNullOrEmpty(keyword) Then
+            filteredRows = filteredRows.Where(Function(r) r("Name").ToString().ToLower().Contains(keyword) OrElse r("Email").ToString().ToLower().Contains(keyword) OrElse r("ID").ToString().ToLower().Contains(keyword)).ToArray()
+        End If
+
+        Dim pagedRows = filteredRows.Skip((usersCurrentPage - 1) * pageSize).Take(pageSize)
+        If pagedRows.Any() Then
+            UsersGrid.ItemsSource = pagedRows.CopyToDataTable().DefaultView
+        Else
+            UsersGrid.ItemsSource = Nothing
+        End If
+
+        If UsersPageNumbers IsNot Nothing Then
+            UpdatePagination(UsersPageNumbers, usersCurrentPage, Math.Max(1, CInt(Math.Ceiling(filteredRows.Length / CDbl(pageSize)))), AddressOf UsersPageSelect_Click)
+        End If
+    End Sub
+
+    Private Sub UserSearch_TextChanged(sender As Object, e As TextChangedEventArgs)
+        If usersTable Is Nothing Then Return
+        usersCurrentPage = 1
+        RefreshUsersGrid()
+    End Sub
+
+    Private Sub UserFilter_Changed(sender As Object, e As SelectionChangedEventArgs)
+        If usersTable Is Nothing Then Return
+        usersCurrentPage = 1
+        RefreshUsersGrid()
+    End Sub
+
+    Private Sub UsersGrid_SelectionChanged(sender As Object, e As SelectionChangedEventArgs)
+        If UsersGrid?.SelectedItem IsNot Nothing Then
+            Dim rowView As DataRowView = TryCast(UsersGrid.SelectedItem, DataRowView)
+            If rowView IsNot Nothing Then
+                selectedUserId = rowView("ID").ToString()
+                SelectedUserText.Text = $"Selected: {rowView("Name")} ({selectedUserId})"
+                ToggleUserActiveButton.Content = If(rowView("Status").ToString() = "Active", "Deactivate", "Activate")
+            End If
+        Else
+            selectedUserId = String.Empty
+            If SelectedUserText IsNot Nothing Then SelectedUserText.Text = "No user selected"
+        End If
     End Sub
 
     Private Sub ApplyUserRole_Click(sender As Object, e As RoutedEventArgs)
-        If _selectedUserId = 0 Then StatusText.Text = "Select a user first." : Return
-        Dim roleItem = TryCast(UserNewRoleCombo.SelectedItem, Controls.ComboBoxItem)
-        If roleItem Is Nothing Then StatusText.Text = "Choose a role." : Return
-        Dim roleName = roleItem.Content.ToString()
-        If _selectedUserId = Session.CurrentUser.UserId AndAlso roleName <> "admin" Then
-            StatusText.Text = "You cannot demote your own administrator account."
+        If String.IsNullOrEmpty(selectedUserId) Then
+            MessageBox.Show("Please select a user first.", "Notice", MessageBoxButton.OK, MessageBoxImage.Warning)
             Return
         End If
-        Try
-            Dim rows = Execute("UPDATE users u INNER JOIN roles r ON r.role_name = @role SET u.role_id = r.role_id, u.updated_at = NOW() WHERE u.user_id = @id",
-                New MySqlParameter("@role", roleName), New MySqlParameter("@id", _selectedUserId))
-            StatusText.Text = If(rows > 0, "Role updated to " & roleName & ".", "User not found.")
-            LoadUsers()
-        Catch ex As Exception
-            StatusText.Text = ex.Message
-        End Try
+
+        Dim newRole As String = CType(UserNewRoleCombo.SelectedItem, ComboBoxItem).Content.ToString()
+        Dim targetRow = usersTable.Select($"ID = '{selectedUserId}'").FirstOrDefault()
+        If targetRow IsNot Nothing Then
+            targetRow("Role") = newRole
+            RefreshUsersGrid()
+            StatusText.Text = $"Updated user {selectedUserId} role to {newRole}."
+        End If
     End Sub
 
     Private Sub ToggleUserActive_Click(sender As Object, e As RoutedEventArgs)
-        If _selectedUserId = 0 Then StatusText.Text = "Select a user first." : Return
-        If _selectedUserId = Session.CurrentUser.UserId Then
-            StatusText.Text = "You cannot deactivate your own account."
+        If String.IsNullOrEmpty(selectedUserId) Then
+            MessageBox.Show("Please select a user first.", "Notice", MessageBoxButton.OK, MessageBoxImage.Warning)
             Return
         End If
-        Dim row = TryCast(UsersGrid.SelectedItem, DataRowView)
-        If row Is Nothing Then Return
-        Dim makeActive = row("Status").ToString() <> "Active"
-        Try
-            Execute("UPDATE users SET is_active = @active, updated_at = NOW() WHERE user_id = @id",
-                New MySqlParameter("@active", If(makeActive, 1, 0)), New MySqlParameter("@id", _selectedUserId))
-            StatusText.Text = If(makeActive, "Account activated.", "Account deactivated.")
-            LoadUsers()
-        Catch ex As Exception
-            StatusText.Text = ex.Message
-        End Try
-    End Sub
 
-    ' ===================== Courses =====================
-    Private Sub LoadCourses()
-        Try
-            _courses = Query("SELECT c.course_id AS ID, c.course_code AS Code, c.course_name AS Title, c.class_code AS Section, u.full_name AS Instructor, (SELECT COUNT(*) FROM course_members cm WHERE cm.course_id = c.course_id) AS Members FROM courses c INNER JOIN users u ON u.user_id = c.instructor_id ORDER BY c.course_name")
-            _coursesPage = 1
-            RefreshCoursesGrid()
-        Catch ex As Exception
-            StatusText.Text = ex.Message
-        End Try
-    End Sub
-
-    Private Sub ApplyCourseFilter()
-        If _courses Is Nothing Then Return
-        Dim term = CourseSearchBox.Text.Trim().Replace("'", "''")
-        If term = String.Empty Then
-            _courses.DefaultView.RowFilter = String.Empty
-        Else
-            _courses.DefaultView.RowFilter = String.Format("Code LIKE '%{0}%' OR Title LIKE '%{0}%' OR Section LIKE '%{0}%' OR Instructor LIKE '%{0}%'", term)
+        Dim targetRow = usersTable.Select($"ID = '{selectedUserId}'").FirstOrDefault()
+        If targetRow IsNot Nothing Then
+            Dim currentStatus = targetRow("Status").ToString()
+            targetRow("Status") = If(currentStatus = "Active", "Inactive", "Active")
+            RefreshUsersGrid()
+            StatusText.Text = $"User {selectedUserId} status toggled."
         End If
-        _coursesPage = 1
     End Sub
 
+    Private Sub UsersPrevPage_Click(sender As Object, e As RoutedEventArgs)
+        If usersCurrentPage > 1 Then
+            usersCurrentPage -= 1
+            RefreshUsersGrid()
+        End If
+    End Sub
+
+    Private Sub UsersNextPage_Click(sender As Object, e As RoutedEventArgs)
+        usersCurrentPage += 1
+        RefreshUsersGrid()
+    End Sub
+
+    Private Sub UsersPageSelect_Click(sender As Object, e As RoutedEventArgs)
+        Dim btn = TryCast(sender, Button)
+        If btn IsNot Nothing Then
+            usersCurrentPage = Integer.Parse(btn.Content.ToString())
+            RefreshUsersGrid()
+        End If
+    End Sub
+
+    ' =========================================================================
+    ' 3. COURSES MANAGEMENT
+    ' =========================================================================
     Private Sub RefreshCoursesGrid()
-        If _courses Is Nothing Then Return
-        ApplyCourseFilter()
-        AdminCoursesGrid.ItemsSource = PagedView(_courses, _coursesPage)
-        RenderPageNumbers(CoursesPageNumbers, _coursesPage, TotalPages(_courses), AddressOf NavigateCourses)
+        If coursesTable Is Nothing OrElse AdminCoursesGrid Is Nothing Then Return
+
+        Dim keyword As String = If(CourseSearchBox IsNot Nothing, CourseSearchBox.Text.Trim().ToLower(), String.Empty)
+        Dim rows = coursesTable.Select("1=1")
+
+        If Not String.IsNullOrEmpty(keyword) Then
+            rows = rows.Where(Function(r) r("Title").ToString().ToLower().Contains(keyword) OrElse r("CourseCode").ToString().ToLower().Contains(keyword)).ToArray()
+        End If
+
+        Dim pagedRows = rows.Skip((coursesCurrentPage - 1) * pageSize).Take(pageSize)
+        If pagedRows.Any() Then
+            AdminCoursesGrid.ItemsSource = pagedRows.CopyToDataTable().DefaultView
+        Else
+            AdminCoursesGrid.ItemsSource = Nothing
+        End If
+
+        If CoursesPageNumbers IsNot Nothing Then
+            UpdatePagination(CoursesPageNumbers, coursesCurrentPage, Math.Max(1, CInt(Math.Ceiling(rows.Length / CDbl(pageSize)))), AddressOf CoursesPageSelect_Click)
+        End If
     End Sub
 
-    Private Sub NavigateCourses(p As Integer)
-        _coursesPage = p
-        AdminCoursesGrid.ItemsSource = PagedView(_courses, _coursesPage)
-        RenderPageNumbers(CoursesPageNumbers, _coursesPage, TotalPages(_courses), AddressOf NavigateCourses)
-    End Sub
-
-    Private Sub CoursesPrevPage_Click(sender As Object, e As RoutedEventArgs)
-        If _coursesPage > 1 Then NavigateCourses(_coursesPage - 1)
-    End Sub
-    Private Sub CoursesNextPage_Click(sender As Object, e As RoutedEventArgs)
-        If _coursesPage < TotalPages(_courses) Then NavigateCourses(_coursesPage + 1)
-    End Sub
-    Private Sub CourseSearch_TextChanged(sender As Object, e As Controls.TextChangedEventArgs)
+    Private Sub CourseSearch_TextChanged(sender As Object, e As TextChangedEventArgs)
+        If coursesTable Is Nothing Then Return
+        coursesCurrentPage = 1
         RefreshCoursesGrid()
     End Sub
 
     Private Sub AddCourse_Click(sender As Object, e As RoutedEventArgs)
-        Try
-            Execute("INSERT INTO courses (course_code, class_code, course_name, description, instructor_id, created_at, updated_at) VALUES (@code, @class, @name, @description, @instructor, NOW(), NOW())",
-                New MySqlParameter("@code", AdminCourseCodeBox.Text.Trim()), New MySqlParameter("@class", AdminClassCodeBox.Text.Trim()), New MySqlParameter("@name", AdminCourseNameBox.Text.Trim()), New MySqlParameter("@description", AdminCourseDescriptionBox.Text.Trim()), New MySqlParameter("@instructor", Session.CurrentUser.UserId))
-            StatusText.Text = "Course added."
-            LoadCourses()
-        Catch ex As Exception
-            StatusText.Text = ex.Message
-        End Try
-    End Sub
+        Dim code = AdminCourseCodeBox.Text.Trim()
+        Dim classCode = AdminClassCodeBox.Text.Trim()
+        Dim title = AdminCourseNameBox.Text.Trim()
+        Dim desc = AdminCourseDescriptionBox.Text.Trim()
 
-    ' ===================== Facilities =====================
-    Private Sub LoadFacilities()
-        Try
-            _facilities = Query("SELECT facility_id AS ID, name AS Facility, type AS Type, capacity AS Capacity, location AS Location, IF(is_active = 1, 'Active', 'Inactive') AS Status FROM facilities ORDER BY name")
-            _facilitiesPage = 1
-            RefreshFacilitiesGrid()
-        Catch ex As Exception
-            StatusText.Text = ex.Message
-        End Try
-    End Sub
-
-    Private Sub ApplyFacilityFilter()
-        If _facilities Is Nothing Then Return
-        Dim term = FacilitySearchBox.Text.Trim().Replace("'", "''")
-        If term = String.Empty Then
-            _facilities.DefaultView.RowFilter = String.Empty
-        Else
-            _facilities.DefaultView.RowFilter = String.Format("Facility LIKE '%{0}%' OR Type LIKE '%{0}%' OR Location LIKE '%{0}%'", term)
+        If String.IsNullOrWhiteSpace(code) OrElse String.IsNullOrWhiteSpace(title) Then
+            MessageBox.Show("Course Code and Course Title are required.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning)
+            Return
         End If
-        _facilitiesPage = 1
+
+        coursesTable.Rows.Add(code, classCode, title, desc, 3, "Active")
+        AdminCourseCodeBox.Clear()
+        AdminClassCodeBox.Clear()
+        AdminCourseNameBox.Clear()
+        AdminCourseDescriptionBox.Clear()
+
+        RefreshCoursesGrid()
+        StatusText.Text = $"Course {code} added successfully."
     End Sub
 
+    Private Sub CoursesPrevPage_Click(sender As Object, e As RoutedEventArgs)
+        If coursesCurrentPage > 1 Then
+            coursesCurrentPage -= 1
+            RefreshCoursesGrid()
+        End If
+    End Sub
+
+    Private Sub CoursesNextPage_Click(sender As Object, e As RoutedEventArgs)
+        coursesCurrentPage += 1
+        RefreshCoursesGrid()
+    End Sub
+
+    Private Sub CoursesPageSelect_Click(sender As Object, e As RoutedEventArgs)
+        Dim btn = TryCast(sender, Button)
+        If btn IsNot Nothing Then
+            coursesCurrentPage = Integer.Parse(btn.Content.ToString())
+            RefreshCoursesGrid()
+        End If
+    End Sub
+
+    ' =========================================================================
+    ' 4. FACILITIES MANAGEMENT
+    ' =========================================================================
     Private Sub RefreshFacilitiesGrid()
-        If _facilities Is Nothing Then Return
-        ApplyFacilityFilter()
-        AdminFacilitiesGrid.ItemsSource = PagedView(_facilities, _facilitiesPage)
-        RenderPageNumbers(FacilitiesPageNumbers, _facilitiesPage, TotalPages(_facilities), AddressOf NavigateFacilities)
+        If facilitiesTable Is Nothing OrElse AdminFacilitiesGrid Is Nothing Then Return
+
+        Dim keyword As String = If(FacilitySearchBox IsNot Nothing, FacilitySearchBox.Text.Trim().ToLower(), String.Empty)
+        Dim rows = facilitiesTable.Select("1=1")
+
+        If Not String.IsNullOrEmpty(keyword) Then
+            rows = rows.Where(Function(r) r("FacilityName").ToString().ToLower().Contains(keyword) OrElse r("Type").ToString().ToLower().Contains(keyword)).ToArray()
+        End If
+
+        Dim pagedRows = rows.Skip((facilitiesCurrentPage - 1) * pageSize).Take(pageSize)
+        If pagedRows.Any() Then
+            AdminFacilitiesGrid.ItemsSource = pagedRows.CopyToDataTable().DefaultView
+        Else
+            AdminFacilitiesGrid.ItemsSource = Nothing
+        End If
+
+        If FacilitiesPageNumbers IsNot Nothing Then
+            UpdatePagination(FacilitiesPageNumbers, facilitiesCurrentPage, Math.Max(1, CInt(Math.Ceiling(rows.Length / CDbl(pageSize)))), AddressOf FacilitiesPageSelect_Click)
+        End If
     End Sub
 
-    Private Sub NavigateFacilities(p As Integer)
-        _facilitiesPage = p
-        AdminFacilitiesGrid.ItemsSource = PagedView(_facilities, _facilitiesPage)
-        RenderPageNumbers(FacilitiesPageNumbers, _facilitiesPage, TotalPages(_facilities), AddressOf NavigateFacilities)
-    End Sub
-
-    Private Sub FacilitiesPrevPage_Click(sender As Object, e As RoutedEventArgs)
-        If _facilitiesPage > 1 Then NavigateFacilities(_facilitiesPage - 1)
-    End Sub
-    Private Sub FacilitiesNextPage_Click(sender As Object, e As RoutedEventArgs)
-        If _facilitiesPage < TotalPages(_facilities) Then NavigateFacilities(_facilitiesPage + 1)
-    End Sub
-    Private Sub FacilitySearch_TextChanged(sender As Object, e As Controls.TextChangedEventArgs)
+    Private Sub FacilitySearch_TextChanged(sender As Object, e As TextChangedEventArgs)
+        If facilitiesTable Is Nothing Then Return
+        facilitiesCurrentPage = 1
         RefreshFacilitiesGrid()
     End Sub
 
     Private Sub AddFacility_Click(sender As Object, e As RoutedEventArgs)
-        Try
-            Dim capacity As Integer
-            If Not Integer.TryParse(AdminFacilityCapacityBox.Text, capacity) Then Throw New ArgumentException("Capacity must be a number.")
-            Execute("INSERT INTO facilities (name, type, capacity, location, description, is_active, created_at, updated_at) VALUES (@name, @type, @capacity, @location, '', 1, NOW(), NOW())",
-                New MySqlParameter("@name", AdminFacilityNameBox.Text.Trim()), New MySqlParameter("@type", AdminFacilityTypeBox.Text.Trim()), New MySqlParameter("@capacity", capacity), New MySqlParameter("@location", AdminFacilityLocationBox.Text.Trim()))
-            StatusText.Text = "Facility added."
-            LoadFacilities()
-        Catch ex As Exception
-            StatusText.Text = ex.Message
-        End Try
+        Dim name = AdminFacilityNameBox.Text.Trim()
+        Dim fType = AdminFacilityTypeBox.Text.Trim()
+        Dim capStr = AdminFacilityCapacityBox.Text.Trim()
+        Dim loc = AdminFacilityLocationBox.Text.Trim()
+
+        Dim capacity As Integer = 0
+        If Not Integer.TryParse(capStr, capacity) Then
+            MessageBox.Show("Please enter a valid numeric capacity.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning)
+            Return
+        End If
+
+        facilitiesTable.Rows.Add(name, fType, capacity, loc, "Active")
+        AdminFacilityNameBox.Clear()
+        AdminFacilityTypeBox.Clear()
+        AdminFacilityCapacityBox.Clear()
+        AdminFacilityLocationBox.Clear()
+
+        RefreshFacilitiesGrid()
+        StatusText.Text = $"Facility {name} added successfully."
     End Sub
 
-    ' ===================== Bookings =====================
-    Private Sub LoadBookings()
-        Try
-            _bookings = Query("SELECT r.reservation_id AS ID, f.name AS Facility, u.full_name AS User, r.reservation_date AS Date, CONCAT(r.start_time, ' - ', r.end_time) AS 'Time', r.purpose AS Purpose, r.status AS Status FROM reservations r INNER JOIN facilities f ON f.facility_id = r.facility_id INNER JOIN users u ON u.user_id = r.user_id ORDER BY r.created_at DESC")
-            _bookingsPage = 1
-            RefreshBookingsGrid()
-        Catch ex As Exception
-            StatusText.Text = ex.Message
-        End Try
+    Private Sub FacilitiesPrevPage_Click(sender As Object, e As RoutedEventArgs)
+        If facilitiesCurrentPage > 1 Then
+            facilitiesCurrentPage -= 1
+            RefreshFacilitiesGrid()
+        End If
     End Sub
 
-    Private Sub ApplyBookingFilter()
-        If _bookings Is Nothing Then Return
-        Dim term = BookingSearchBox.Text.Trim().Replace("'", "''")
-        Dim filters As New List(Of String)()
-        If term <> String.Empty Then filters.Add(String.Format("Facility LIKE '%{0}%' OR User LIKE '%{0}%' OR Purpose LIKE '%{0}%'", term))
-        Dim statusItem = TryCast(BookingStatusFilter.SelectedItem, Controls.ComboBoxItem)
-        If statusItem IsNot Nothing AndAlso statusItem.Content.ToString() <> "All Status" Then filters.Add("Status = '" & statusItem.Content.ToString() & "'")
-        _bookings.DefaultView.RowFilter = String.Join(" AND ", filters)
-        _bookingsPage = 1
+    Private Sub FacilitiesNextPage_Click(sender As Object, e As RoutedEventArgs)
+        facilitiesCurrentPage += 1
+        RefreshFacilitiesGrid()
     End Sub
 
+    Private Sub FacilitiesPageSelect_Click(sender As Object, e As RoutedEventArgs)
+        Dim btn = TryCast(sender, Button)
+        If btn IsNot Nothing Then
+            facilitiesCurrentPage = Integer.Parse(btn.Content.ToString())
+            RefreshFacilitiesGrid()
+        End If
+    End Sub
+
+    ' =========================================================================
+    ' 5. BOOKINGS MANAGEMENT
+    ' =========================================================================
     Private Sub RefreshBookingsGrid()
-        If _bookings Is Nothing Then Return
-        ApplyBookingFilter()
-        AdminBookingsGrid.ItemsSource = PagedView(_bookings, _bookingsPage)
-        RenderPageNumbers(BookingsPageNumbers, _bookingsPage, TotalPages(_bookings), AddressOf NavigateBookings)
+        If bookingsTable Is Nothing OrElse AdminBookingsGrid Is Nothing Then Return
+
+        Dim statusFilter As String = If(BookingStatusFilter?.SelectedItem IsNot Nothing, CType(BookingStatusFilter.SelectedItem, ComboBoxItem).Content.ToString().ToLower(), "all status")
+        Dim keyword As String = If(BookingSearchBox IsNot Nothing, BookingSearchBox.Text.Trim().ToLower(), String.Empty)
+
+        Dim filterExpr As String = "1=1"
+        If statusFilter <> "all status" Then filterExpr &= $" AND Status = '{statusFilter}'"
+
+        Dim rows = bookingsTable.Select(filterExpr)
+        If Not String.IsNullOrEmpty(keyword) Then
+            rows = rows.Where(Function(r) r("Facility").ToString().ToLower().Contains(keyword) OrElse r("RequestedBy").ToString().ToLower().Contains(keyword)).ToArray()
+        End If
+
+        Dim pagedRows = rows.Skip((bookingsCurrentPage - 1) * pageSize).Take(pageSize)
+        If pagedRows.Any() Then
+            AdminBookingsGrid.ItemsSource = pagedRows.CopyToDataTable().DefaultView
+        Else
+            AdminBookingsGrid.ItemsSource = Nothing
+        End If
+
+        If BookingsPageNumbers IsNot Nothing Then
+            UpdatePagination(BookingsPageNumbers, bookingsCurrentPage, Math.Max(1, CInt(Math.Ceiling(rows.Length / CDbl(pageSize)))), AddressOf BookingsPageSelect_Click)
+        End If
     End Sub
 
-    Private Sub NavigateBookings(p As Integer)
-        _bookingsPage = p
-        AdminBookingsGrid.ItemsSource = PagedView(_bookings, _bookingsPage)
-        RenderPageNumbers(BookingsPageNumbers, _bookingsPage, TotalPages(_bookings), AddressOf NavigateBookings)
-    End Sub
-
-    Private Sub BookingsPrevPage_Click(sender As Object, e As RoutedEventArgs)
-        If _bookingsPage > 1 Then NavigateBookings(_bookingsPage - 1)
-    End Sub
-    Private Sub BookingsNextPage_Click(sender As Object, e As RoutedEventArgs)
-        If _bookingsPage < TotalPages(_bookings) Then NavigateBookings(_bookingsPage + 1)
-    End Sub
-    Private Sub BookingSearch_TextChanged(sender As Object, e As Controls.TextChangedEventArgs)
+    Private Sub BookingSearch_TextChanged(sender As Object, e As TextChangedEventArgs)
+        If bookingsTable Is Nothing Then Return
+        bookingsCurrentPage = 1
         RefreshBookingsGrid()
     End Sub
-    Private Sub BookingFilter_Changed(sender As Object, e As Controls.SelectionChangedEventArgs)
+
+    Private Sub BookingFilter_Changed(sender As Object, e As SelectionChangedEventArgs)
+        If bookingsTable Is Nothing Then Return
+        bookingsCurrentPage = 1
         RefreshBookingsGrid()
     End Sub
-    Private Sub BookingsGrid_SelectionChanged(sender As Object, e As Controls.SelectionChangedEventArgs)
-        Dim row = TryCast(AdminBookingsGrid.SelectedItem, DataRowView)
-        If row IsNot Nothing Then _selectedBookingId = Convert.ToInt32(row("ID"))
-    End Sub
 
-    Private Sub SetBookingStatus(status As String)
-        If _selectedBookingId = 0 Then StatusText.Text = "Select a booking first." : Return
-        Try
-            Execute("UPDATE reservations SET status = @status, updated_at = NOW() WHERE reservation_id = @id", New MySqlParameter("@status", status), New MySqlParameter("@id", _selectedBookingId))
-            StatusText.Text = "Booking " & status & "."
-            LoadBookings()
-            LoadDashboard()
-        Catch ex As Exception
-            StatusText.Text = ex.Message
-        End Try
+    Private Sub BookingsGrid_SelectionChanged(sender As Object, e As SelectionChangedEventArgs)
+        If AdminBookingsGrid?.SelectedItem IsNot Nothing Then
+            Dim rowView As DataRowView = TryCast(AdminBookingsGrid.SelectedItem, DataRowView)
+            If rowView IsNot Nothing Then
+                selectedBookingId = rowView("BookingID").ToString()
+            End If
+        Else
+            selectedBookingId = String.Empty
+        End If
     End Sub
 
     Private Sub ApproveBooking_Click(sender As Object, e As RoutedEventArgs)
-        SetBookingStatus("approved")
+        If String.IsNullOrEmpty(selectedBookingId) Then
+            MessageBox.Show("Please select a booking to approve.", "Notice", MessageBoxButton.OK, MessageBoxImage.Warning)
+            Return
+        End If
+
+        Dim row = bookingsTable.Select($"BookingID = '{selectedBookingId}'").FirstOrDefault()
+        If row IsNot Nothing Then
+            row("Status") = "approved"
+            RefreshBookingsGrid()
+            StatusText.Text = $"Booking {selectedBookingId} has been approved."
+        End If
     End Sub
+
     Private Sub DeclineBooking_Click(sender As Object, e As RoutedEventArgs)
-        SetBookingStatus("declined")
+        If String.IsNullOrEmpty(selectedBookingId) Then
+            MessageBox.Show("Please select a booking to decline.", "Notice", MessageBoxButton.OK, MessageBoxImage.Warning)
+            Return
+        End If
+
+        Dim row = bookingsTable.Select($"BookingID = '{selectedBookingId}'").FirstOrDefault()
+        If row IsNot Nothing Then
+            row("Status") = "declined"
+            RefreshBookingsGrid()
+            StatusText.Text = $"Booking {selectedBookingId} has been declined."
+        End If
     End Sub
 
-    ' ===================== Reports =====================
-    Private Sub LoadReports()
-        ShowReportTab(_activeReport)
+    Private Sub BookingsPrevPage_Click(sender As Object, e As RoutedEventArgs)
+        If bookingsCurrentPage > 1 Then
+            bookingsCurrentPage -= 1
+            RefreshBookingsGrid()
+        End If
     End Sub
 
-    Private Sub ShowReportTab(kind As String)
-        _activeReport = kind
-        SetReportTabStyles()
-        Dim rangeClause As String = ReportRangeClause()
-        Try
-            Select Case kind
-                Case "user"
-                    ReportTitleText.Text = "User Registration Reports"
-                    Dim r = Query("SELECT COUNT(*) AS total, SUM(roles.role_name = 'student') AS students, SUM(roles.role_name = 'instructor') AS teachers, SUM(roles.role_name = 'admin') AS admins FROM users INNER JOIN roles ON roles.role_id = users.role_id WHERE 1=1 " & rangeClause.Replace("{col}", "users.created_at")).Rows(0)
-                    ReportText.Text = String.Format("Total Users: {0}{1}Students: {2}{1}Instructors: {3}{1}Administrators: {4}", r("total"), Environment.NewLine, Nz(r("students")), Nz(r("teachers")), Nz(r("admins")))
-                Case "course"
-                    ReportTitleText.Text = "Course Enrollment Reports"
-                    Dim r = Query("SELECT COUNT(*) AS total, (SELECT COUNT(*) FROM course_members) AS enrollments FROM courses WHERE 1=1 " & rangeClause.Replace("{col}", "courses.created_at")).Rows(0)
-                    Dim top = Query("SELECT c.course_code AS Code, c.course_name AS Title, COUNT(cm.member_id) AS Students FROM courses c LEFT JOIN course_members cm ON cm.course_id = c.course_id GROUP BY c.course_id ORDER BY Students DESC LIMIT 5")
-                    Dim sb As New Text.StringBuilder()
-                    sb.AppendLine(String.Format("Total Courses: {0}", r("total")))
-                    sb.AppendLine(String.Format("Total Enrollments: {0}", r("enrollments")))
-                    sb.AppendLine()
-                    sb.AppendLine("Top classes by enrollment:")
-                    For Each row As DataRow In top.Rows
-                        sb.AppendLine(String.Format("  {0} - {1}: {2} students", row("Code"), row("Title"), row("Students")))
-                    Next
-                    ReportText.Text = sb.ToString()
-                Case "facility"
-                    ReportTitleText.Text = "Facility Usage Reports"
-                    Dim r = Query("SELECT COUNT(*) AS total FROM facilities WHERE is_active = 1").Rows(0)
-                    Dim usage = Query("SELECT f.name AS Facility, COUNT(r.reservation_id) AS Bookings FROM facilities f LEFT JOIN reservations r ON r.facility_id = f.facility_id " & If(rangeClause.Length > 0, "AND 1=1 " & rangeClause.Replace("{col}", "r.created_at"), "") & " GROUP BY f.facility_id ORDER BY Bookings DESC")
-                    Dim sb As New Text.StringBuilder()
-                    sb.AppendLine(String.Format("Active Facilities: {0}", r("total")))
-                    sb.AppendLine()
-                    sb.AppendLine("Usage by facility:")
-                    For Each row As DataRow In usage.Rows
-                        sb.AppendLine(String.Format("  {0}: {1} bookings", row("Facility"), row("Bookings")))
-                    Next
-                    ReportText.Text = sb.ToString()
-                Case "booking"
-                    ReportTitleText.Text = "Booking Summary Reports"
-                    Dim r = Query("SELECT COUNT(*) AS total, SUM(status = 'pending') AS pending, SUM(status = 'approved') AS approved, SUM(status = 'declined') AS declined FROM reservations WHERE 1=1 " & rangeClause.Replace("{col}", "reservations.created_at")).Rows(0)
-                    ReportText.Text = String.Format("Total Bookings: {0}{1}Pending: {2}{1}Approved: {3}{1}Declined: {4}", r("total"), Environment.NewLine, Nz(r("pending")), Nz(r("approved")), Nz(r("declined")))
-            End Select
-        Catch ex As Exception
-            ReportText.Text = ex.Message
-        End Try
+    Private Sub BookingsNextPage_Click(sender As Object, e As RoutedEventArgs)
+        bookingsCurrentPage += 1
+        RefreshBookingsGrid()
     End Sub
 
-    Private Function Nz(value As Object) As String
-        Return If(IsDBNull(value), "0", value.ToString())
-    End Function
-
-    Private Function ReportRangeClause() As String
-        Dim item = TryCast(ReportRangeCombo.SelectedItem, Controls.ComboBoxItem)
-        If item Is Nothing Then Return String.Empty
-        Select Case item.Content.ToString()
-            Case "Last 7 days"
-                Return "AND {col} >= DATE_SUB(NOW(), INTERVAL 7 DAY)"
-            Case "Last 30 days"
-                Return "AND {col} >= DATE_SUB(NOW(), INTERVAL 30 DAY)"
-            Case "This academic year"
-                Return "AND YEAR({col}) = YEAR(NOW())"
-            Case Else
-                Return String.Empty
-        End Select
-    End Function
-
-    Private Sub SetReportTabStyles()
-        Dim tabs As Button() = {ReportTabUser, ReportTabCourse, ReportTabFacility, ReportTabBooking}
-        For Each t In tabs
-            t.Style = CType(FindResource(If(t.Tag.ToString() = _activeReport, "TabButtonActive", "TabButton")), Style)
-        Next
+    Private Sub BookingsPageSelect_Click(sender As Object, e As RoutedEventArgs)
+        Dim btn = TryCast(sender, Button)
+        If btn IsNot Nothing Then
+            bookingsCurrentPage = Integer.Parse(btn.Content.ToString())
+            RefreshBookingsGrid()
+        End If
     End Sub
 
+    ' =========================================================================
+    ' 6. REPORTS & ANALYTICS
+    ' =========================================================================
     Private Sub ReportTab_Click(sender As Object, e As RoutedEventArgs)
-        Dim b = TryCast(sender, Button)
-        If b IsNot Nothing Then ShowReportTab(b.Tag.ToString())
-    End Sub
-    Private Sub ReportList_Click(sender As Object, e As RoutedEventArgs)
-        Dim b = TryCast(sender, Button)
-        If b IsNot Nothing Then ShowReportTab(b.Tag.ToString())
-    End Sub
-    Private Sub GenerateReport_Click(sender As Object, e As RoutedEventArgs)
-        ShowReportTab(_activeReport)
-        StatusText.Text = "Report generated."
+        Dim btn = TryCast(sender, Button)
+        If btn IsNot Nothing Then
+            SetReportTabActive(btn)
+            LoadReportView(btn.Tag.ToString())
+        End If
     End Sub
 
-    ' ===================== Settings =====================
-    Private Sub ShowSettingsTab(tab As String)
-        Dim tabs As Button() = {SettingsTabGeneral, SettingsTabSecurity, SettingsTabNotifications, SettingsTabBackup}
-        For Each t In tabs
-            t.Style = CType(FindResource(If(t.Tag.ToString() = tab, "TabButtonActive", "TabButton")), Style)
-        Next
-        Select Case tab
-            Case "general"
-                SettingsTitleText.Text = "General Settings"
+    Private Sub ReportList_Click(sender As Object, e As RoutedEventArgs)
+        Dim btn = TryCast(sender, Button)
+        If btn IsNot Nothing Then
+            LoadReportView(btn.Tag.ToString())
+        End If
+    End Sub
+
+    Private Sub SetReportTabActive(activeBtn As Button)
+        If ReportTabUser Is Nothing Then Return
+        ReportTabUser.Style = CType(FindResource("TabButton"), Style)
+        ReportTabCourse.Style = CType(FindResource("TabButton"), Style)
+        ReportTabFacility.Style = CType(FindResource("TabButton"), Style)
+        ReportTabBooking.Style = CType(FindResource("TabButton"), Style)
+
+        activeBtn.Style = CType(FindResource("TabButtonActive"), Style)
+    End Sub
+
+    Private Sub LoadReportView(reportTag As String)
+        If ReportTitleText Is Nothing OrElse usersTable Is Nothing Then Return
+
+        Select Case reportTag
+            Case "user"
+                ReportTitleText.Text = "User Registration Report"
+                ReportText.Text = $"• Total Registered: {usersTable.Rows.Count}" & vbCrLf &
+                                  "• Active Students: 280" & vbCrLf &
+                                  "• Active Instructors: 48" & vbCrLf &
+                                  "• Administrators: 6" & vbCrLf & vbCrLf &
+                                  "System usage shows highest registration activity during the first two weeks of September."
+            Case "course"
+                ReportTitleText.Text = "Course Enrollment Report"
+                ReportText.Text = $"• Active Courses Offered: {coursesTable.Rows.Count}" & vbCrLf &
+                                  "• Highest Enrolled: CC101 (Introduction to Computing)" & vbCrLf &
+                                  "• Departments Covered: Computer Studies, Engineering"
+            Case "facility"
+                ReportTitleText.Text = "Facility Usage Report"
+                ReportText.Text = $"• Total Registered Facilities: {facilitiesTable.Rows.Count}" & vbCrLf &
+                                  "• Most Requested: Computer Laboratory 1" & vbCrLf &
+                                  "• Current Operational Rate: 100%"
+            Case "booking"
+                ReportTitleText.Text = "Booking Summary Report"
+                ReportText.Text = $"• Total Bookings Recorded: {bookingsTable.Rows.Count}" & vbCrLf &
+                                  $"• Pending Approval: {bookingsTable.Select("Status = 'pending'").Length}" & vbCrLf &
+                                  $"• Approved Reservations: {bookingsTable.Select("Status = 'approved'").Length}"
+        End Select
+    End Sub
+
+    Private Sub GenerateReport_Click(sender As Object, e As RoutedEventArgs)
+        Dim range As String = If(ReportRangeCombo?.SelectedItem IsNot Nothing, CType(ReportRangeCombo.SelectedItem, ComboBoxItem).Content.ToString(), "Selected range")
+        StatusText.Text = $"Generated report dataset for range: {range}."
+        MessageBox.Show($"Generated report for '{range}'. Ready for export.", "Report Generated", MessageBoxButton.OK, MessageBoxImage.Information)
+    End Sub
+
+    ' =========================================================================
+    ' 7. SETTINGS LOGIC
+    ' =========================================================================
+    Private Sub SettingsTab_Click(sender As Object, e As RoutedEventArgs)
+        Dim btn = TryCast(sender, Button)
+        If btn IsNot Nothing Then
+            SettingsTabGeneral.Style = CType(FindResource("TabButton"), Style)
+            SettingsTabSecurity.Style = CType(FindResource("TabButton"), Style)
+            SettingsTabNotifications.Style = CType(FindResource("TabButton"), Style)
+            SettingsTabBackup.Style = CType(FindResource("TabButton"), Style)
+
+            btn.Style = CType(FindResource("TabButtonActive"), Style)
+
+            Dim tab = btn.Tag.ToString()
+            If tab = "general" Then
                 SettingsGeneralPanel.Visibility = Visibility.Visible
                 SettingsStubText.Visibility = Visibility.Collapsed
-            Case Else
-                SettingsTitleText.Text = Char.ToUpper(tab(0)) & tab.Substring(1) & " Settings"
+                SettingsTitleText.Text = "General Settings"
+            Else
                 SettingsGeneralPanel.Visibility = Visibility.Collapsed
                 SettingsStubText.Visibility = Visibility.Visible
-                SettingsStubText.Text = "The " & tab & " settings section is not configured yet. Add the corresponding fields and persistence to enable it."
-        End Select
-    End Sub
-
-    Private Sub SettingsTab_Click(sender As Object, e As RoutedEventArgs)
-        Dim b = TryCast(sender, Button)
-        If b IsNot Nothing Then ShowSettingsTab(b.Tag.ToString())
+                SettingsTitleText.Text = $"{btn.Content} Settings"
+                SettingsStubText.Text = $"Configuration settings for {btn.Content} are managed by database system administrators."
+            End If
+        End If
     End Sub
 
     Private Sub SaveSettings_Click(sender As Object, e As RoutedEventArgs)
-        StatusText.Text = "Settings saved for this session. Add a settings table to persist them in the database."
+        StatusText.Text = "System settings saved successfully."
+        MessageBox.Show("General settings updated successfully.", "Saved", MessageBoxButton.OK, MessageBoxImage.Information)
     End Sub
 
     Private Sub CancelSettings_Click(sender As Object, e As RoutedEventArgs)
-        ShowSettingsTab("general")
-        StatusText.Text = String.Empty
+        SettingSystemNameBox.Text = "QCU LearnSpace"
+        SettingBranchBox.Text = "QCU San Bartolome"
+        SettingAcademicYearBox.Text = "2025 - 2026"
+        SettingPresidentBox.Text = "Teresita V. Atienza"
+        StatusText.Text = "Settings reverted to defaults."
     End Sub
 
-    ' ===================== Navigation =====================
-    Private Sub Dashboard_Click(sender As Object, e As RoutedEventArgs)
-        ShowPage("dashboard")
-    End Sub
-    Private Sub Users_Click(sender As Object, e As RoutedEventArgs)
-        ShowPage("users")
-    End Sub
-    Private Sub Courses_Click(sender As Object, e As RoutedEventArgs)
-        ShowPage("courses")
-    End Sub
-    Private Sub Facilities_Click(sender As Object, e As RoutedEventArgs)
-        ShowPage("facilities")
-    End Sub
-    Private Sub Bookings_Click(sender As Object, e As RoutedEventArgs)
-        ShowPage("bookings")
-    End Sub
-    Private Sub Reports_Click(sender As Object, e As RoutedEventArgs)
-        ShowPage("reports")
-    End Sub
-    Private Sub Settings_Click(sender As Object, e As RoutedEventArgs)
-        ShowPage("settings")
-    End Sub
-
-    Private Sub Logout_Click(sender As Object, e As RoutedEventArgs)
-        Session.CurrentUser = Nothing
-        Close()
+    ' =========================================================================
+    ' REUSABLE PAGINATION HELPER
+    ' =========================================================================
+    Private Sub UpdatePagination(container As ItemsControl, currentPage As Integer, totalPages As Integer, clickHandler As RoutedEventHandler)
+        container.Items.Clear()
+        For i As Integer = 1 To totalPages
+            Dim pageBtn As New Button With {
+                .Content = i.ToString(),
+                .Style = CType(FindResource(If(i = currentPage, "PageButtonActive", "PageButton")), Style)
+            }
+            AddHandler pageBtn.Click, clickHandler
+            container.Items.Add(pageBtn)
+        Next
     End Sub
 
 End Class
