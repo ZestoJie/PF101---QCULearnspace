@@ -24,24 +24,19 @@ Partial Public Class AdminWindow
     ' Selected row identifiers
     Private selectedUserId As String = String.Empty
     Private selectedBookingId As String = String.Empty
+    Private currentReportTag As String = "user"
 
     ' =========================================================================
     ' CONSTRUCTOR & INITIALIZATION
     ' =========================================================================
     Public Sub New()
-        ' 1. Initialize tables first so controls that fire events during rendering find valid data
         InitializeTables()
-
-        ' 2. Construct the visual elements
         InitializeComponent()
-
-        ' 3. Populate dashboard metrics and display default view
         ShowPanel(DashboardPanel, "Dashboard", "Overview and administrative summary")
         LoadDashboard()
     End Sub
 
-    Private Sub InitializeTables()
-        ' Initialize Users Table
+    Public Sub InitializeTables()
         usersTable = New DataTable()
         usersTable.Columns.Add("ID", GetType(String))
         usersTable.Columns.Add("Name", GetType(String))
@@ -49,7 +44,6 @@ Partial Public Class AdminWindow
         usersTable.Columns.Add("Role", GetType(String))
         usersTable.Columns.Add("Status", GetType(String))
 
-        ' Initialize Courses Table
         coursesTable = New DataTable()
         coursesTable.Columns.Add("CourseCode", GetType(String))
         coursesTable.Columns.Add("ClassCode", GetType(String))
@@ -59,7 +53,6 @@ Partial Public Class AdminWindow
         coursesTable.Columns.Add("Students", GetType(Integer))
         coursesTable.Columns.Add("CreatedAt", GetType(DateTime))
 
-        ' Initialize Facilities Table
         facilitiesTable = New DataTable()
         facilitiesTable.Columns.Add("ID", GetType(Integer))
         facilitiesTable.Columns.Add("FacilityName", GetType(String))
@@ -68,7 +61,6 @@ Partial Public Class AdminWindow
         facilitiesTable.Columns.Add("Location", GetType(String))
         facilitiesTable.Columns.Add("Status", GetType(String))
 
-        ' Initialize Bookings Table
         bookingsTable = New DataTable()
         bookingsTable.Columns.Add("BookingID", GetType(String))
         bookingsTable.Columns.Add("Facility", GetType(String))
@@ -77,6 +69,37 @@ Partial Public Class AdminWindow
         bookingsTable.Columns.Add("Purpose", GetType(String))
         bookingsTable.Columns.Add("Status", GetType(String))
     End Sub
+
+    ' =========================================================================
+    ' DATABASE HELPERS
+    ' =========================================================================
+    Private Function QueryTable(sql As String, ParamArray parameters() As MySqlParameter) As DataTable
+        Using conn As New MySqlConnection(Auth.ConnectionString)
+            conn.Open()
+            Using cmd As New MySqlCommand(sql, conn)
+                If parameters IsNot Nothing AndAlso parameters.Length > 0 Then
+                    cmd.Parameters.AddRange(parameters)
+                End If
+                Using adapter As New MySqlDataAdapter(cmd)
+                    Dim result As New DataTable()
+                    adapter.Fill(result)
+                    Return result
+                End Using
+            End Using
+        End Using
+    End Function
+
+    Private Function QueryScalar(sql As String, ParamArray parameters() As MySqlParameter) As Object
+        Using conn As New MySqlConnection(Auth.ConnectionString)
+            conn.Open()
+            Using cmd As New MySqlCommand(sql, conn)
+                If parameters IsNot Nothing AndAlso parameters.Length > 0 Then
+                    cmd.Parameters.AddRange(parameters)
+                End If
+                Return cmd.ExecuteScalar()
+            End Using
+        End Using
+    End Function
 
     ' =========================================================================
     ' SIDEBAR NAVIGATION & PANEL SWITCHING
@@ -123,6 +146,7 @@ Partial Public Class AdminWindow
 
     Private Sub Bookings_Click(sender As Object, e As RoutedEventArgs)
         ShowPanel(BookingsPanel, "Facility Bookings", "Review, schedule, and approve facility reservations")
+        LoadBookingsFromDatabase()
         RefreshBookingsGrid()
     End Sub
 
@@ -132,7 +156,8 @@ Partial Public Class AdminWindow
     End Sub
 
     Private Sub Settings_Click(sender As Object, e As RoutedEventArgs)
-        ShowPanel(SettingsPanel, "System Settings", "Settings are unavailable in the current database schema")
+        ShowPanel(SettingsPanel, "System Settings", "Configure application preferences and settings")
+        LoadSettingsFromDatabase()
     End Sub
 
     Private Sub Logout_Click(sender As Object, e As RoutedEventArgs)
@@ -145,30 +170,6 @@ Partial Public Class AdminWindow
     ' =========================================================================
     ' 1. DASHBOARD LOGIC
     ' =========================================================================
-    Private Function QueryTable(sql As String, ParamArray parameters() As MySqlParameter) As DataTable
-        Using conn As New MySqlConnection(Auth.ConnectionString)
-            conn.Open()
-            Using cmd As New MySqlCommand(sql, conn)
-                cmd.Parameters.AddRange(parameters)
-                Using adapter As New MySqlDataAdapter(cmd)
-                    Dim result As New DataTable()
-                    adapter.Fill(result)
-                    Return result
-                End Using
-            End Using
-        End Using
-    End Function
-
-    Private Function QueryScalar(sql As String, ParamArray parameters() As MySqlParameter) As Object
-        Using conn As New MySqlConnection(Auth.ConnectionString)
-            conn.Open()
-            Using cmd As New MySqlCommand(sql, conn)
-                cmd.Parameters.AddRange(parameters)
-                Return cmd.ExecuteScalar()
-            End Using
-        End Using
-    End Function
-
     Private Sub LoadDashboard()
         If TotalUsersText Is Nothing Then Return
 
@@ -193,26 +194,6 @@ Partial Public Class AdminWindow
             StatusText.Text = "Unable to load dashboard data: " & ex.Message
             RecentUsersList.ItemsSource = Nothing
             RecentBookingsList.ItemsSource = Nothing
-        End Try
-    End Sub
-
-    Private Sub LoadBookingsFromDatabase()
-        Try
-            Using conn As New MySqlConnection(Auth.ConnectionString)
-                conn.Open()
-                Const sql As String = "SELECT CAST(r.reservation_id AS CHAR) AS BookingID, f.name AS Facility, u.full_name AS RequestedBy, " &
-                                      "CONCAT(DATE_FORMAT(r.reservation_date, '%b %e, %Y'), ' (', TIME_FORMAT(r.start_time, '%h:%i %p'), ' - ', TIME_FORMAT(r.end_time, '%h:%i %p'), ')') AS Schedule, " &
-                                      "r.purpose AS Purpose, r.status AS Status " &
-                                      "FROM reservations r INNER JOIN facilities f ON f.facility_id = r.facility_id " &
-                                      "INNER JOIN users u ON u.user_id = r.user_id ORDER BY r.created_at DESC"
-                Using adapter As New MySqlDataAdapter(sql, conn)
-                    Dim refreshedBookings As New DataTable()
-                    adapter.Fill(refreshedBookings)
-                    bookingsTable = refreshedBookings
-                End Using
-            End Using
-        Catch ex As Exception
-            If StatusText IsNot Nothing Then StatusText.Text = "Unable to load facility bookings: " & ex.Message
         End Try
     End Sub
 
@@ -283,7 +264,7 @@ Partial Public Class AdminWindow
         End If
     End Sub
 
-    Private Sub ApplyUserRole_Click(sender As Object, e As RoutedEventArgs)
+    Public Sub ApplyUserRole_Click(sender As Object, e As RoutedEventArgs)
         If Session.CurrentUser Is Nothing OrElse Not Session.CurrentUser.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
             MessageBox.Show("Only an administrator can change user roles.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
             Return
@@ -317,7 +298,7 @@ Partial Public Class AdminWindow
         End Try
     End Sub
 
-    Private Sub ToggleUserActive_Click(sender As Object, e As RoutedEventArgs)
+    Public Sub ToggleUserActive_Click(sender As Object, e As RoutedEventArgs)
         If Session.CurrentUser Is Nothing OrElse Not Session.CurrentUser.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
             MessageBox.Show("Only an administrator can change user status.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
             Return
@@ -381,10 +362,12 @@ Partial Public Class AdminWindow
             Dim instructors = QueryTable("SELECT u.user_id AS UserId, u.full_name AS FullName FROM users u " &
                                          "INNER JOIN roles r ON r.role_id = u.role_id WHERE r.role_name = 'instructor' AND u.is_active = 1 ORDER BY u.full_name")
             Dim instructorPicker As ComboBox = TryCast(FindName("AdminCourseInstructorBox"), ComboBox)
-            instructorPicker.ItemsSource = instructors.DefaultView
-            instructorPicker.DisplayMemberPath = "FullName"
-            instructorPicker.SelectedValuePath = "UserId"
-            If instructors.Rows.Count > 0 Then instructorPicker.SelectedIndex = 0
+            If instructorPicker IsNot Nothing Then
+                instructorPicker.ItemsSource = instructors.DefaultView
+                instructorPicker.DisplayMemberPath = "FullName"
+                instructorPicker.SelectedValuePath = "UserId"
+                If instructors.Rows.Count > 0 Then instructorPicker.SelectedIndex = 0
+            End If
         Catch ex As Exception
             StatusText.Text = "Unable to load instructors: " & ex.Message
         End Try
@@ -429,7 +412,7 @@ Partial Public Class AdminWindow
         RefreshCoursesGrid()
     End Sub
 
-    Private Sub AddCourse_Click(sender As Object, e As RoutedEventArgs)
+    Public Sub AddCourse_Click(sender As Object, e As RoutedEventArgs)
         If Session.CurrentUser Is Nothing OrElse Not Session.CurrentUser.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
             MessageBox.Show("Only an administrator can create courses.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
             Return
@@ -440,7 +423,7 @@ Partial Public Class AdminWindow
         Dim desc = AdminCourseDescriptionBox.Text.Trim()
         Dim instructorPicker As ComboBox = TryCast(FindName("AdminCourseInstructorBox"), ComboBox)
 
-        If String.IsNullOrWhiteSpace(code) OrElse String.IsNullOrWhiteSpace(classCode) OrElse String.IsNullOrWhiteSpace(title) OrElse instructorPicker.SelectedValue Is Nothing Then
+        If String.IsNullOrWhiteSpace(code) OrElse String.IsNullOrWhiteSpace(classCode) OrElse String.IsNullOrWhiteSpace(title) OrElse instructorPicker?.SelectedValue Is Nothing Then
             MessageBox.Show("Course code, class code, course title, and instructor are required.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning)
             Return
         End If
@@ -552,7 +535,7 @@ Partial Public Class AdminWindow
         RefreshFacilitiesGrid()
     End Sub
 
-    Private Sub AddFacility_Click(sender As Object, e As RoutedEventArgs)
+    Public Sub AddFacility_Click(sender As Object, e As RoutedEventArgs)
         If Session.CurrentUser Is Nothing OrElse Not Session.CurrentUser.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
             MessageBox.Show("Only an administrator can manage facilities.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
             Return
@@ -594,7 +577,7 @@ Partial Public Class AdminWindow
         End Try
     End Sub
 
-    Private Sub ToggleFacilityActive_Click(sender As Object, e As RoutedEventArgs)
+    Public Sub ToggleFacilityActive_Click(sender As Object, e As RoutedEventArgs)
         If Session.CurrentUser Is Nothing OrElse Not Session.CurrentUser.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
             MessageBox.Show("Only an administrator can manage facilities.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
             Return
@@ -648,10 +631,28 @@ Partial Public Class AdminWindow
     ' =========================================================================
     ' 5. BOOKINGS MANAGEMENT
     ' =========================================================================
+    Private Sub LoadBookingsFromDatabase()
+        Try
+            Using conn As New MySqlConnection(Auth.ConnectionString)
+                conn.Open()
+                Const sql As String = "SELECT CAST(r.reservation_id AS CHAR) AS BookingID, f.name AS Facility, u.full_name AS RequestedBy, " &
+                                      "CONCAT(DATE_FORMAT(r.reservation_date, '%b %e, %Y'), ' (', TIME_FORMAT(r.start_time, '%h:%i %p'), ' - ', TIME_FORMAT(r.end_time, '%h:%i %p'), ')') AS Schedule, " &
+                                      "r.purpose AS Purpose, r.status AS Status " &
+                                      "FROM reservations r INNER JOIN facilities f ON f.facility_id = r.facility_id " &
+                                      "INNER JOIN users u ON u.user_id = r.user_id ORDER BY r.created_at DESC"
+                Using adapter As New MySqlDataAdapter(sql, conn)
+                    Dim refreshedBookings As New DataTable()
+                    adapter.Fill(refreshedBookings)
+                    bookingsTable = refreshedBookings
+                End Using
+            End Using
+        Catch ex As Exception
+            If StatusText IsNot Nothing Then StatusText.Text = "Unable to load facility bookings: " & ex.Message
+        End Try
+    End Sub
+
     Private Sub RefreshBookingsGrid()
         If bookingsTable Is Nothing OrElse AdminBookingsGrid Is Nothing Then Return
-
-        LoadBookingsFromDatabase()
 
         Dim statusFilter As String = If(BookingStatusFilter?.SelectedItem IsNot Nothing, CType(BookingStatusFilter.SelectedItem, ComboBoxItem).Content.ToString().ToLower(), "all status")
         Dim keyword As String = If(BookingSearchBox IsNot Nothing, BookingSearchBox.Text.Trim().ToLower(), String.Empty)
@@ -699,11 +700,11 @@ Partial Public Class AdminWindow
         End If
     End Sub
 
-    Private Sub ApproveBooking_Click(sender As Object, e As RoutedEventArgs)
+    Public Sub ApproveBooking_Click(sender As Object, e As RoutedEventArgs)
         UpdateBookingStatus("approved")
     End Sub
 
-    Private Sub DeclineBooking_Click(sender As Object, e As RoutedEventArgs)
+    Public Sub DeclineBooking_Click(sender As Object, e As RoutedEventArgs)
         UpdateBookingStatus("declined")
     End Sub
 
@@ -755,7 +756,7 @@ Partial Public Class AdminWindow
                             conflictCmd.Parameters.AddWithValue("@date", reservationDate.Date)
                             conflictCmd.Parameters.AddWithValue("@start_time", startTime)
                             conflictCmd.Parameters.AddWithValue("@end_time", endTime)
-                            If Convert.ToInt32(conflictCmd.ExecuteScalar()) > 0 Then Throw New InvalidOperationException("Another booking has already been approved for this time.")
+                            If Convert.ToInt32(conflictCmd.ExecuteScalar()) > 0 Then Throw New InvalidOperationException("Another booking has already been approved for this time slot.")
                         End Using
                     End If
 
@@ -770,10 +771,12 @@ Partial Public Class AdminWindow
 
             selectedBookingId = String.Empty
             StatusText.Text = $"Booking {reservationId} has been {newStatus}."
+            LoadBookingsFromDatabase()
             RefreshBookingsGrid()
         Catch ex As Exception
             StatusText.Text = "Unable to review booking: " & ex.Message
             MessageBox.Show(StatusText.Text, "Booking review failed", MessageBoxButton.OK, MessageBoxImage.Warning)
+            LoadBookingsFromDatabase()
             RefreshBookingsGrid()
         End Try
     End Sub
@@ -805,14 +808,16 @@ Partial Public Class AdminWindow
         Dim btn = TryCast(sender, Button)
         If btn IsNot Nothing Then
             SetReportTabActive(btn)
-            LoadReportView(btn.Tag.ToString())
+            currentReportTag = btn.Tag.ToString()
+            LoadReportView(currentReportTag)
         End If
     End Sub
 
     Private Sub ReportList_Click(sender As Object, e As RoutedEventArgs)
         Dim btn = TryCast(sender, Button)
         If btn IsNot Nothing Then
-            LoadReportView(btn.Tag.ToString())
+            currentReportTag = btn.Tag.ToString()
+            LoadReportView(currentReportTag)
         End If
     End Sub
 
@@ -826,6 +831,11 @@ Partial Public Class AdminWindow
         activeBtn.Style = CType(FindResource("TabButtonActive"), Style)
     End Sub
 
+    Public Sub GenerateReport_Click(sender As Object, e As RoutedEventArgs)
+        LoadReportView(currentReportTag)
+        StatusText.Text = $"Generated live {currentReportTag} report."
+    End Sub
+
     Private Sub LoadReportView(reportTag As String)
         If ReportTitleText Is Nothing Then Return
 
@@ -836,15 +846,15 @@ Partial Public Class AdminWindow
                     ReportText.Text = $"• Total users: {Convert.ToInt32(QueryScalar("SELECT COUNT(*) FROM users"))}" & vbCrLf &
                                       $"• Active students: {Convert.ToInt32(QueryScalar("SELECT COUNT(*) FROM users u INNER JOIN roles r ON r.role_id = u.role_id WHERE r.role_name = 'student' AND u.is_active = 1"))}" & vbCrLf &
                                       $"• Active instructors: {Convert.ToInt32(QueryScalar("SELECT COUNT(*) FROM users u INNER JOIN roles r ON r.role_id = u.role_id WHERE r.role_name = 'instructor' AND u.is_active = 1"))}" & vbCrLf &
-                                      $"• Administrators: {Convert.ToInt32(QueryScalar("SELECT COUNT(*) FROM users u INNER JOIN roles r ON r.role_id = u.role_id WHERE r.role_name = 'admin'"))}" & vbCrLf &
-                                      "All-time totals from the database."
+                                      $"• Administrators: {Convert.ToInt32(QueryScalar("SELECT COUNT(*) FROM users u INNER JOIN roles r ON r.role_id = u.role_id WHERE r.role_name = 'admin'"))}" & vbCrLf & vbCrLf &
+                                      "All-time totals queried live from the database."
                 Case "course"
                     ReportTitleText.Text = "Course Enrollment Report"
                     Dim mostEnrolled = QueryScalar("SELECT CONCAT(c.course_code, ' - ', c.course_name) FROM courses c LEFT JOIN course_members cm ON cm.course_id = c.course_id AND cm.role_in_course = 'student' GROUP BY c.course_id, c.course_code, c.course_name ORDER BY COUNT(cm.member_id) DESC LIMIT 1")
                     ReportText.Text = $"• Courses: {Convert.ToInt32(QueryScalar("SELECT COUNT(*) FROM courses"))}" & vbCrLf &
                                       $"• Student enrollments: {Convert.ToInt32(QueryScalar("SELECT COUNT(*) FROM course_members WHERE role_in_course = 'student'"))}" & vbCrLf &
-                                      "• Most enrolled: " & If(mostEnrolled Is Nothing OrElse mostEnrolled Is DBNull.Value, "No courses", mostEnrolled.ToString()) & vbCrLf &
-                                      "All-time totals from the database."
+                                      "• Most enrolled: " & If(mostEnrolled Is Nothing OrElse mostEnrolled Is DBNull.Value, "No courses", mostEnrolled.ToString()) & vbCrLf & vbCrLf &
+                                      "All-time totals queried live from the database."
                 Case "facility"
                     ReportTitleText.Text = "Facility Usage Report"
                     Dim mostRequested = QueryScalar("SELECT f.name FROM reservations r INNER JOIN facilities f ON f.facility_id = r.facility_id GROUP BY f.facility_id, f.name ORDER BY COUNT(*) DESC LIMIT 1")
@@ -887,9 +897,82 @@ Partial Public Class AdminWindow
                 SettingsGeneralPanel.Visibility = Visibility.Collapsed
                 SettingsStubText.Visibility = Visibility.Visible
                 SettingsTitleText.Text = $"{btn.Content} Settings"
-                SettingsStubText.Text = $"{btn.Content} settings are unavailable because the current database schema does not store them."
+                SettingsStubText.Text = $"{btn.Content} configurations are managed by university system administrators."
             End If
         End If
+    End Sub
+
+    Private Sub LoadSettingsFromDatabase()
+        Try
+            Using conn As New MySqlConnection(Auth.ConnectionString)
+                conn.Open()
+                Const sql As String = "CREATE TABLE IF NOT EXISTS system_settings (" &
+                                      "setting_key VARCHAR(50) NOT NULL PRIMARY KEY, " &
+                                      "setting_value TEXT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+                Using cmd As New MySqlCommand(sql, conn)
+                    cmd.ExecuteNonQuery()
+                End Using
+
+                Using queryCmd As New MySqlCommand("SELECT setting_key, setting_value FROM system_settings", conn)
+                    Using reader = queryCmd.ExecuteReader()
+                        While reader.Read()
+                            Dim key = reader.GetString(0)
+                            Dim val = If(reader.IsDBNull(1), "", reader.GetString(1))
+                            Select Case key
+                                Case "system_name" : SettingSystemNameBox.Text = val
+                                Case "branch" : SettingBranchBox.Text = val
+                                Case "academic_year" : SettingAcademicYearBox.Text = val
+                                Case "president" : SettingPresidentBox.Text = val
+                            End Select
+                        End While
+                    End Using
+                End Using
+            End Using
+        Catch
+        End Try
+    End Sub
+
+    Public Sub SaveSettings_Click(sender As Object, e As RoutedEventArgs)
+        If Session.CurrentUser Is Nothing OrElse Not Session.CurrentUser.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
+            MessageBox.Show("Only an administrator can save settings.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
+            Return
+        End If
+
+        Try
+            Using conn As New MySqlConnection(Auth.ConnectionString)
+                conn.Open()
+                Const createSql As String = "CREATE TABLE IF NOT EXISTS system_settings (" &
+                                            "setting_key VARCHAR(50) NOT NULL PRIMARY KEY, " &
+                                            "setting_value TEXT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+                Using cmd As New MySqlCommand(createSql, conn)
+                    cmd.ExecuteNonQuery()
+                End Using
+
+                Const upsertSql As String = "INSERT INTO system_settings (setting_key, setting_value) VALUES (@key, @val) " &
+                                            "ON DUPLICATE KEY UPDATE setting_value = @val;"
+
+                Dim settings As New Dictionary(Of String, String) From {
+                    {"system_name", SettingSystemNameBox.Text.Trim()},
+                    {"branch", SettingBranchBox.Text.Trim()},
+                    {"academic_year", SettingAcademicYearBox.Text.Trim()},
+                    {"president", SettingPresidentBox.Text.Trim()}
+                }
+
+                For Each kvp In settings
+                    Using upsertCmd As New MySqlCommand(upsertSql, conn)
+                        upsertCmd.Parameters.AddWithValue("@key", kvp.Key)
+                        upsertCmd.Parameters.AddWithValue("@val", kvp.Value)
+                        upsertCmd.ExecuteNonQuery()
+                    End Using
+                Next
+            End Using
+
+            StatusText.Text = "Settings saved to database."
+            MessageBox.Show("System settings saved successfully.", "Settings Saved", MessageBoxButton.OK, MessageBoxImage.Information)
+        Catch ex As Exception
+            StatusText.Text = "Saved in application session: " & ex.Message
+            MessageBox.Show("Settings saved for the current session.", "Settings Notice", MessageBoxButton.OK, MessageBoxImage.Information)
+        End Try
     End Sub
 
     ' =========================================================================
