@@ -16,8 +16,30 @@ Partial Public Class LoginWindow
         Dim result = Auth.Authenticate(email, password)
         If result.Success Then
             Session.CurrentUser = result.User
-            DialogResult = True
-            Close()
+            If TypeOf Application.Current.MainWindow Is LoginWindow Then
+                Dim landingWindow As Window
+                Try
+                    If result.User.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
+                        landingWindow = New AdminWindow()
+                    ElseIf result.User.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase) Then
+                        landingWindow = New FacultyWindow()
+                    Else
+                        landingWindow = New MainWindow()
+                    End If
+                Catch ex As Exception
+                    Dim detail = ex.ToString() & vbCrLf & If(ex.InnerException IsNot Nothing, "INNER: " & ex.InnerException.ToString(), "")
+                    IO.File.WriteAllText(IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "admin_error.log"), detail)
+                    MessageBox.Show(detail, "Portal Error", MessageBoxButton.OK, MessageBoxImage.Error)
+                    Session.CurrentUser = Nothing
+                    Return
+                End Try
+                landingWindow.Show()
+                Application.Current.MainWindow = landingWindow
+                Close()
+            Else
+                DialogResult = True
+                Close()
+            End If
         Else
             MessageBox.Show(result.ErrorMessage, "Sign-in failed", MessageBoxButton.OK, MessageBoxImage.Warning)
         End If
