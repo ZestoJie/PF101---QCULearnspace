@@ -10,16 +10,16 @@ Partial Public Class LoginWindow
     End Sub
 
     Private Sub LoginButton_Click(sender As Object, e As RoutedEventArgs)
-        Dim username = UsernameTextBox.Text.Trim()
+        Dim email = EmailTextBox.Text.Trim()
         Dim password = PasswordBox.Password
 
-        Dim result = Auth.Authenticate(username, password)
-        If result.Item1 Then
-            Session.CurrentUser = New Session.UserInfo With {.Username = username, .Role = result.Item2}
+        Dim result = Auth.Authenticate(email, password)
+        If result.Success Then
+            Session.CurrentUser = result.User
             DialogResult = True
             Close()
         Else
-            MessageBox.Show("Invalid username or password.", "Login failed", MessageBoxButton.OK, MessageBoxImage.Warning)
+            MessageBox.Show(result.ErrorMessage, "Sign-in failed", MessageBoxButton.OK, MessageBoxImage.Warning)
         End If
     End Sub
 
@@ -35,8 +35,8 @@ Partial Public Class LoginWindow
         Dim dlg = reg.ShowDialog()
         If dlg.HasValue AndAlso dlg.Value Then
             ' Optionally prefill username after successful registration
-            If Not String.IsNullOrEmpty(reg.RegisteredUsername) Then
-                UsernameTextBox.Text = reg.RegisteredUsername
+            If Not String.IsNullOrEmpty(reg.RegisteredEmail) Then
+                EmailTextBox.Text = reg.RegisteredEmail
                 PasswordBox.Password = String.Empty
                 MessageBox.Show("Registration successful. You can now login.", "Registered", MessageBoxButton.OK, MessageBoxImage.Information)
             End If
