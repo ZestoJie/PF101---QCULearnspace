@@ -1,128 +1,110 @@
 Imports System.Security.Cryptography
-Imports System.Text
 Imports MySql.Data.MySqlClient
 
 Public Module Auth
     Public ConnectionString As String = "Server=localhost;User ID=root;Password=;Database=QCULearnspace;SslMode=Disabled"
 
-    Public Function Authenticate(username As String, password As String) As (Boolean, String)
-        If String.IsNullOrWhiteSpace(username) OrElse String.IsNullOrEmpty(password) Then
-            Return (False, Nothing)
+    Public Function Authenticate(email As String, password As String) As (Success As Boolean, User As Session.UserInfo, ErrorMessage As String)
+        If String.IsNullOrWhiteSpace(email) OrElse String.IsNullOrEmpty(password) Then
+            Return (False, Nothing, "Email and password are required.")
         End If
 
         Try
             Using conn As New MySqlConnection(ConnectionString)
                 conn.Open()
-                EnsureUsersTable(conn)
-                Using cmd As New MySqlCommand("SELECT password_hash, salt, role FROM users WHERE username = @u LIMIT 1", conn)
-                    cmd.Parameters.AddWithValue("@u", username)
+                Const sql As String = "SELECT u.user_id, u.full_name, u.email, u.password_hash, r.role_name " &
+                                      "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
+                                      "WHERE u.email = @email AND u.is_active = 1 LIMIT 1"
+                Using cmd As New MySqlCommand(sql, conn)
+                    cmd.Parameters.AddWithValue("@email", email.Trim())
                     Using rdr = cmd.ExecuteReader()
-                        If Not rdr.Read() Then Return (False, Nothing)
+                        If Not rdr.Read() Then Return (False, Nothing, "Invalid email or password.")
+                        If Not VerifyPassword(password, rdr.GetString(3)) Then Return (False, Nothing, "Invalid email or password.")
 
-                        Dim hashObj As String = If(Not rdr.IsDBNull(0), rdr.GetString(0), Nothing)
-                        Dim salt As String = If(Not rdr.IsDBNull(1), rdr.GetString(1), Nothing)
-                        Dim role As String = If(Not rdr.IsDBNull(2), rdr.GetString(2), "user")
-
-                        If Not String.IsNullOrEmpty(hashObj) Then
-                            If Not String.IsNullOrEmpty(salt) Then
-                                Dim computed = ComputeHash(salt & password)
-                                If StringComparer.OrdinalIgnoreCase.Equals(computed, hashObj) Then
-                                    Return (True, role)
-                                End If
-                            Else
-                                ' No salt stored — allow plain-text match or hashed match
-                                If StringComparer.Ordinal.Equals(password, hashObj) OrElse StringComparer.OrdinalIgnoreCase.Equals(ComputeHash(password), hashObj) Then
-                                    Return (True, role)
-                                End If
-                            End If
-                        End If
-
+                        Dim user As New Session.UserInfo With {
+                            .UserId = rdr.GetInt32(0),
+                            .FullName = rdr.GetString(1),
+                            .Email = rdr.GetString(2),
+                            .Role = rdr.GetString(4)
+                        }
+                        Return (True, user, String.Empty)
                     End Using
                 End Using
             End Using
-        Catch
-            Return (False, Nothing)
+        Catch ex As MySqlException
+            Return (False, Nothing, "Database connection failed: " & ex.Message)
+        Catch ex As Exception
+            Return (False, Nothing, ex.Message)
         End Try
-
-        Return (False, Nothing)
     End Function
 
-    Public Function CreateUser(username As String, password As String, role As String, ByRef message As String) As Boolean
+    Public Function CreateUser(fullName As String, email As String, password As String, ByRef message As String) As Boolean
         message = String.Empty
-        If String.IsNullOrWhiteSpace(username) OrElse String.IsNullOrEmpty(password) Then
-            message = "Username and password are required."
+        If String.IsNullOrWhiteSpace(fullName) OrElse String.IsNullOrWhiteSpace(email) OrElse String.IsNullOrEmpty(password) Then
+            message = "Full name, email, and password are required."
             Return False
         End If
 
         Try
             Using conn As New MySqlConnection(ConnectionString)
                 conn.Open()
-                EnsureUsersTable(conn)
-
-                Using chk As New MySqlCommand("SELECT COUNT(*) FROM users WHERE username = @u", conn)
-                    chk.Parameters.AddWithValue("@u", username)
-                    Dim existsCount = Convert.ToInt32(chk.ExecuteScalar())
-                    If existsCount > 0 Then
-                        message = "Username already exists."
-                        Return False
-                    End If
+                Dim roleId As Object
+                Using roleCmd As New MySqlCommand("SELECT role_id FROM roles WHERE role_name = 'student' LIMIT 1", conn)
+                    roleId = roleCmd.ExecuteScalar()
                 End Using
+                If roleId Is Nothing OrElse roleId Is DBNull.Value Then
+                    Using createRole As New MySqlCommand("INSERT INTO roles (role_name, description) VALUES ('student', 'Learner account')", conn)
+                        createRole.ExecuteNonQuery()
+                    End Using
+                    Using roleCmd As New MySqlCommand("SELECT role_id FROM roles WHERE role_name = 'student' LIMIT 1", conn)
+                        roleId = roleCmd.ExecuteScalar()
+                    End Using
+                End If
 
-                Dim salt = GenerateSalt(16)
-                Dim hash = ComputeHash(salt & password)
-
-                Using ins As New MySqlCommand("INSERT INTO users (username, password_hash, salt, role) VALUES (@u, @h, @s, @r)", conn)
-                    ins.Parameters.AddWithValue("@u", username)
-                    ins.Parameters.AddWithValue("@h", hash)
-                    ins.Parameters.AddWithValue("@s", salt)
-                    ins.Parameters.AddWithValue("@r", If(String.IsNullOrEmpty(role), "user", role))
-                    Dim affected = ins.ExecuteNonQuery()
-                    If affected > 0 Then
-                        Return True
-                    Else
-                        message = "Failed to create user."
-                        Return False
-                    End If
+                Dim hash = HashPassword(password)
+                Const sql As String = "INSERT INTO users (role_id, full_name, email, password_hash, is_active, created_at, updated_at) " &
+                                      "VALUES (@role_id, @full_name, @email, @password_hash, 1, NOW(), NOW())"
+                Using ins As New MySqlCommand(sql, conn)
+                    ins.Parameters.AddWithValue("@role_id", roleId)
+                    ins.Parameters.AddWithValue("@full_name", fullName.Trim())
+                    ins.Parameters.AddWithValue("@email", email.Trim())
+                    ins.Parameters.AddWithValue("@password_hash", hash)
+                    ins.ExecuteNonQuery()
+                    Return True
                 End Using
             End Using
+        Catch ex As MySqlException
+            If ex.Number = 1062 Then
+                message = "That email is already registered."
+            Else
+                message = ex.Message
+            End If
+            Return False
         Catch ex As Exception
             message = ex.Message
             Return False
         End Try
     End Function
 
-    Private Sub EnsureUsersTable(conn As MySqlConnection)
-        Const sql As String = "CREATE TABLE IF NOT EXISTS users (" &
-                              "id INT AUTO_INCREMENT PRIMARY KEY, " &
-                              "username VARCHAR(255) NOT NULL UNIQUE, " &
-                              "password_hash VARCHAR(255) NOT NULL, " &
-                              "salt VARCHAR(255) NOT NULL, " &
-                              "role VARCHAR(50) NOT NULL DEFAULT 'user');"
-        Using cmd As New MySqlCommand(sql, conn)
-            cmd.ExecuteNonQuery()
+    Private Function HashPassword(password As String) As String
+        Const iterations As Integer = 100000
+        Dim salt(15) As Byte
+        Using rng = RandomNumberGenerator.Create()
+            rng.GetBytes(salt)
         End Using
-    End Sub
-
-    Private Function GenerateSalt(length As Integer) As String
-        Dim bytes(length - 1) As Byte
-        Using rng As RandomNumberGenerator = RandomNumberGenerator.Create()
-            rng.GetBytes(bytes)
+        Using derive As New Rfc2898DeriveBytes(password, salt, iterations, HashAlgorithmName.SHA256)
+            Return String.Format("PBKDF2${0}${1}${2}", iterations, Convert.ToBase64String(salt), Convert.ToBase64String(derive.GetBytes(32)))
         End Using
-        Dim sb As New StringBuilder(length * 2)
-        For Each b In bytes
-            sb.Append(b.ToString("x2"))
-        Next
-        Return sb.ToString()
     End Function
 
-    Private Function ComputeHash(text As String) As String
-        Using sha As SHA256 = SHA256.Create()
-            Dim bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(text))
-            Dim sb As New StringBuilder()
-            For Each b In bytes
-                sb.Append(b.ToString("x2"))
-            Next
-            Return sb.ToString()
+    Private Function VerifyPassword(password As String, storedHash As String) As Boolean
+        Dim parts = storedHash.Split("$"c)
+        If parts.Length <> 4 OrElse parts(0) <> "PBKDF2" Then Return False
+        Dim iterations = Integer.Parse(parts(1))
+        Dim salt = Convert.FromBase64String(parts(2))
+        Dim expected = Convert.FromBase64String(parts(3))
+        Using derive As New Rfc2898DeriveBytes(password, salt, iterations, HashAlgorithmName.SHA256)
+            Return CryptographicOperations.FixedTimeEquals(derive.GetBytes(expected.Length), expected)
         End Using
     End Function
 

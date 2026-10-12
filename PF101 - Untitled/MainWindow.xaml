@@ -1,20 +1,116 @@
-﻿<Window x:Class="MainWindow"
+<Window x:Class="MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Main Menu" Height="340" Width="420">
+        Title="QCULearnspace" Height="700" Width="1100" MinHeight="600" MinWidth="900"
+        WindowStartupLocation="CenterScreen" Background="#F5F7FB">
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#243447" />
+        </Style>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="18" />
+            <Setter Property="Margin" Value="0,0,14,14" />
+        </Style>
+    </Window.Resources>
     <Grid>
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-            <TextBlock Text="Main Menu" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,12" />
-
-            <TextBlock x:Name="UserStatusText" Text="Not logged in" HorizontalAlignment="Center" Margin="0,0,0,12" />
-
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,8,12">
-                <Button x:Name="LoginButton" Content="Login" Width="100" Height="32" Margin="0,0,8,0" Click="LoginButton_Click" />
-                <Button x:Name="RegisterButton" Content="Register" Width="100" Height="32" Margin="0,0,8,0" Click="RegisterButton_Click" />
-                <Button x:Name="LogoutButton" Content="Logout" Width="100" Height="32" Visibility="Collapsed" Click="LogoutButton_Click" />
+        <Grid.RowDefinitions>
+            <RowDefinition Height="72" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border Grid.Row="0" Background="#193B5A" Padding="28,0">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <TextBlock Text="QCULearnspace" Foreground="White" FontSize="24" FontWeight="Bold" />
+                    <TextBlock Text="Learn. Connect. Grow." Foreground="#B9D4E8" FontSize="12" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Margin="0,0,24,0">
+                        <TextBlock x:Name="UserNameText" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                        <TextBlock x:Name="UserRoleText" Foreground="#B9D4E8" HorizontalAlignment="Right" />
+                    </StackPanel>
+                    <Button Content="Sign out" Click="LogoutButton_Click" Padding="16,8" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="28">
+                <StackPanel x:Name="WelcomePanel" Margin="0,0,0,24">
+                    <TextBlock x:Name="WelcomeText" FontSize="30" FontWeight="Bold" />
+                    <TextBlock Text="Here is what is happening in your learning space today." FontSize="15" Foreground="#68788A" Margin="0,6,0,0" />
+                </StackPanel>
+                <Border x:Name="SignedOutPanel" Style="{StaticResource Card}" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="Sign in to continue" FontSize="22" FontWeight="Bold" />
+                        <TextBlock Text="Access your courses, learning materials, activities, and facility reservations." Margin="0,8,0,18" Foreground="#68788A" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Sign in" Click="LoginButton_Click" Padding="22,10" Margin="0,0,10,0" />
+                            <Button Content="Create account" Click="RegisterButton_Click" Padding="22,10" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Grid x:Name="DashboardPanel">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="My courses" FontSize="19" FontWeight="Bold" Margin="0,0,0,12" />
+                                <ListView x:Name="CoursesList" BorderThickness="0" MinHeight="110">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="#E3EAF1" BorderThickness="0,0,0,1" Padding="0,10">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="90" /><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding CourseCode}" FontWeight="Bold" Foreground="#2B6A95" />
+                                                    <StackPanel Grid.Column="1"><TextBlock Text="{Binding CourseName}" FontWeight="SemiBold" /><TextBlock Text="{Binding InstructorName}" Foreground="#718096" FontSize="12" /></StackPanel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding ClassCode}" HorizontalAlignment="Right" Foreground="#718096" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                                <TextBlock x:Name="CoursesEmptyText" Text="No enrolled courses yet." Foreground="#718096" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Announcements" FontSize="19" FontWeight="Bold" Margin="0,0,0,12" />
+                                <ItemsControl x:Name="AnnouncementsList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate><StackPanel Margin="0,0,0,12"><TextBlock Text="{Binding Title}" FontWeight="SemiBold" /><TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Foreground="#68788A" Margin="0,3,0,0" /><TextBlock Text="{Binding CourseName}" Foreground="#2B6A95" FontSize="12" Margin="0,3,0,0" /></StackPanel></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="AnnouncementsEmptyText" Text="No announcements yet." Foreground="#718096" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Upcoming activities" FontSize="19" FontWeight="Bold" Margin="0,0,0,12" />
+                                <ItemsControl x:Name="ActivitiesList">
+                                    <ItemsControl.ItemTemplate><DataTemplate><StackPanel Margin="0,0,0,12"><TextBlock Text="{Binding Title}" FontWeight="SemiBold" /><TextBlock Text="{Binding DueDate}" Foreground="#C46B2B" FontSize="12" /><TextBlock Text="{Binding CourseName}" Foreground="#718096" FontSize="12" /></StackPanel></DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="ActivitiesEmptyText" Text="No upcoming activities." Foreground="#718096" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Facility reservations" FontSize="19" FontWeight="Bold" Margin="0,0,0,12" />
+                                <ItemsControl x:Name="ReservationsList">
+                                    <ItemsControl.ItemTemplate><DataTemplate><StackPanel Margin="0,0,0,12"><TextBlock Text="{Binding FacilityName}" FontWeight="SemiBold" /><TextBlock Text="{Binding Schedule}" Foreground="#68788A" /><TextBlock Text="{Binding Status}" Foreground="#2B6A95" FontSize="12" /></StackPanel></DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="ReservationsEmptyText" Text="No reservations found." Foreground="#718096" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+                <TextBlock x:Name="DataStatusText" Foreground="#B45309" Margin="0,6,0,0" TextWrapping="Wrap" />
             </StackPanel>
-
-            <Button x:Name="OpenDbTest_btn" Content="Database Testing" Width="240" Height="44" Click="OpenDbTest" IsEnabled="False" />
-        </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Window>
