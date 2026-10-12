@@ -1,7 +1,10 @@
 ﻿Partial Public Class App
     Inherits System.Windows.Application
 
-    ' Application-level events, such as Startup, Exit, and DispatcherUnhandledException
-    ' can be handled in this file.
+    Private Sub Application_Startup(sender As Object, e As StartupEventArgs)
+        Dim login As New LoginWindow()
+        MainWindow = login
+        login.Show()
+    End Sub
 
 End Class

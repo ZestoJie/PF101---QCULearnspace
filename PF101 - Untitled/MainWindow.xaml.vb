@@ -7,6 +7,7 @@ Partial Public Class MainWindow
 
     Private _loginWindow As LoginWindow
     Private _registerWindow As RegisterWindow
+    Private _coursesWindow As CoursesWindow
 
     Public Sub New()
         InitializeComponent()
@@ -18,7 +19,6 @@ Partial Public Class MainWindow
         DashboardPanel.Visibility = If(signedIn, Visibility.Visible, Visibility.Collapsed)
         SignedOutPanel.Visibility = If(signedIn, Visibility.Collapsed, Visibility.Visible)
         UserNameText.Text = If(signedIn, Session.CurrentUser.FullName, String.Empty)
-        UserRoleText.Text = If(signedIn, Session.CurrentUser.Role, String.Empty)
         WelcomeText.Text = If(signedIn, "Welcome, " & Session.CurrentUser.FullName, "Welcome to QCULearnspace")
         If signedIn Then LoadDashboard()
     End Sub
@@ -53,6 +53,7 @@ Partial Public Class MainWindow
         End Using
         CoursesList.ItemsSource = items
         CoursesEmptyText.Visibility = If(items.Count = 0, Visibility.Visible, Visibility.Collapsed)
+        EnrolledCountText.Text = items.Count.ToString()
     End Sub
 
     Private Sub LoadAnnouncements(conn As MySqlConnection)
@@ -69,6 +70,7 @@ Partial Public Class MainWindow
         End Using
         AnnouncementsList.ItemsSource = items
         AnnouncementsEmptyText.Visibility = If(items.Count = 0, Visibility.Visible, Visibility.Collapsed)
+        NotificationCountText.Text = items.Count.ToString()
     End Sub
 
     Private Sub LoadActivities(conn As MySqlConnection)
@@ -85,6 +87,8 @@ Partial Public Class MainWindow
         End Using
         ActivitiesList.ItemsSource = items
         ActivitiesEmptyText.Visibility = If(items.Count = 0, Visibility.Visible, Visibility.Collapsed)
+        UpcomingCountText.Text = items.Count.ToString()
+        PendingCountText.Text = items.Count.ToString()
     End Sub
 
     Private Sub LoadReservations(conn As MySqlConnection)
@@ -118,6 +122,58 @@ Partial Public Class MainWindow
     Private Sub LogoutButton_Click(sender As Object, e As RoutedEventArgs)
         Session.CurrentUser = Nothing
         UpdateUIState()
+    End Sub
+
+    Private Sub DashboardButton_Click(sender As Object, e As RoutedEventArgs)
+        If Session.CurrentUser Is Nothing Then LoginButton_Click(sender, e)
+    End Sub
+
+    Private Sub MyCoursesButton_Click(sender As Object, e As RoutedEventArgs)
+        If Session.CurrentUser Is Nothing Then Return
+        If _coursesWindow IsNot Nothing AndAlso _coursesWindow.IsVisible Then
+            _coursesWindow.Activate()
+            Return
+        End If
+        _coursesWindow = New CoursesWindow With {.Owner = Me}
+        AddHandler _coursesWindow.Closed, Sub() _coursesWindow = Nothing
+        _coursesWindow.Show()
+    End Sub
+
+    Private Sub MaterialsButton_Click(sender As Object, e As RoutedEventArgs)
+        OpenStudentSection("materials")
+    End Sub
+
+    Private Sub AnnouncementsButton_Click(sender As Object, e As RoutedEventArgs)
+        OpenStudentSection("announcements")
+    End Sub
+
+    Private Sub AssignmentsButton_Click(sender As Object, e As RoutedEventArgs)
+        OpenStudentSection("activities")
+    End Sub
+
+    Private Sub SubmissionsButton_Click(sender As Object, e As RoutedEventArgs)
+        OpenStudentSection("submissions")
+    End Sub
+
+    Private Sub BookingButton_Click(sender As Object, e As RoutedEventArgs)
+        OpenStudentSection("booking")
+    End Sub
+
+    Private Sub ReservationsButton_Click(sender As Object, e As RoutedEventArgs)
+        OpenStudentSection("reservations")
+    End Sub
+
+    Private Sub ProfileButton_Click(sender As Object, e As RoutedEventArgs)
+        If Session.CurrentUser Is Nothing Then Return
+        Dim profile As New ProfileWindow With {.Owner = Me}
+        profile.ShowDialog()
+        UserNameText.Text = Session.CurrentUser.FullName
+    End Sub
+
+    Private Sub OpenStudentSection(section As String)
+        If Session.CurrentUser Is Nothing Then Return
+        Dim window As New StudentSectionWindow(section) With {.Owner = Me}
+        window.Show()
     End Sub
 
     Public Class CourseSummary

@@ -49,7 +49,8 @@ Public Module Auth
             Using conn As New MySqlConnection(ConnectionString)
                 conn.Open()
                 Dim roleId As Object
-                Using roleCmd As New MySqlCommand("SELECT role_id FROM roles WHERE role_name = 'student' LIMIT 1", conn)
+                Using roleCmd As New MySqlCommand("SELECT role_id FROM roles WHERE role_name = @role_name LIMIT 1", conn)
+                    roleCmd.Parameters.AddWithValue("@role_name", "student")
                     roleId = roleCmd.ExecuteScalar()
                 End Using
                 If roleId Is Nothing OrElse roleId Is DBNull.Value Then

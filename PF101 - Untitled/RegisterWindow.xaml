@@ -1,37 +1,32 @@
 <Window x:Class="RegisterWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Create your QCULearnspace account" Height="330" Width="460" WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
-    <Grid Margin="10">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-
-        <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="Join your learning space" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14" />
-
-        <Label Grid.Row="1" Grid.Column="0" Margin="0,0,8,8">Full name:</Label>
-        <TextBox x:Name="FullNameTextBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" />
-
-        <Label Grid.Row="2" Grid.Column="0" Margin="0,0,8,8">Email:</Label>
-        <TextBox x:Name="EmailTextBox" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" />
-
-        <Label Grid.Row="3" Grid.Column="0" Margin="0,0,8,8">Password:</Label>
-        <PasswordBox x:Name="PasswordBox" Grid.Row="3" Grid.Column="1" Margin="0,0,0,8" />
-
-        <Label Grid.Row="4" Grid.Column="0" Margin="0,0,8,8">Confirm:</Label>
-        <PasswordBox x:Name="ConfirmBox" Grid.Row="4" Grid.Column="1" Margin="0,0,0,8" />
-
-        <StackPanel Grid.Row="5" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button x:Name="RegisterButton" Width="80" Margin="0,8,8,0" Click="RegisterButton_Click">Register</Button>
-            <Button x:Name="CancelButton" Width="80" Margin="0,8,0,0" Click="CancelButton_Click">Cancel</Button>
-        </StackPanel>
+        Title="Register - QCU LearnSpace" Height="600" Width="920" WindowStartupLocation="CenterOwner" ResizeMode="NoResize" Background="{StaticResource BrandBackgroundBrush}">
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="1.18*" /><ColumnDefinition Width="1*" /></Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Background="{StaticResource BrandNavyBrush}">
+            <Grid>
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border Width="92" Height="92" CornerRadius="46" Background="White" HorizontalAlignment="Center" Margin="0,0,0,22">
+                        <TextBlock Text="QCU" Foreground="{StaticResource BrandNavyBrush}" FontWeight="Bold" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="QCU LEARNSPACE" Foreground="{StaticResource BrandGoldBrush}" FontSize="29" FontWeight="Bold" HorizontalAlignment="Center" />
+                    <TextBlock Text="Your learning journey starts here" Foreground="White" FontSize="18" HorizontalAlignment="Center" Margin="0,18,0,4" />
+                    <TextBlock Text="Connect. Learn. Grow." Foreground="#D9DCEF" FontStyle="Italic" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Grid Grid.Column="1" Margin="56,30">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Register" FontSize="27" FontWeight="Bold" Foreground="{StaticResource BrandTextBrush}" />
+                <TextBlock Text="Create your student account" Foreground="{StaticResource BrandMutedTextBrush}" Margin="0,3,0,15" />
+                <TextBlock Text="Full name" FontWeight="SemiBold" /><TextBox x:Name="FullNameTextBox" Style="{StaticResource FieldBox}" Height="32" />
+                <TextBlock Text="Email" FontWeight="SemiBold" Margin="0,6,0,0" /><TextBox x:Name="EmailTextBox" Style="{StaticResource FieldBox}" Height="32" />
+                <TextBlock Text="Password" FontWeight="SemiBold" Margin="0,6,0,0" /><PasswordBox x:Name="PasswordBox" Style="{StaticResource FieldBox}" Height="32" />
+                <TextBlock Text="Confirm password" FontWeight="SemiBold" Margin="0,6,0,0" /><PasswordBox x:Name="ConfirmBox" Style="{StaticResource FieldBox}" Height="32" />
+                <Button x:Name="RegisterButton" Content="Register" Style="{StaticResource GoldButton}" Click="RegisterButton_Click" Margin="0,20,0,8" />
+                <Button x:Name="CancelButton" Content="Back to Login" Style="{StaticResource BrandButton}" Click="CancelButton_Click" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>
