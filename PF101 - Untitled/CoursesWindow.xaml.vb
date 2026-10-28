@@ -110,33 +110,10 @@ Partial Public Class CoursesWindow
         End Try
     End Sub
 
-    Private Sub CreateCourse_Click(sender As Object, e As RoutedEventArgs)
-        Try
-            If String.IsNullOrWhiteSpace(CourseCodeBox.Text) OrElse String.IsNullOrWhiteSpace(CourseNameBox.Text) OrElse String.IsNullOrWhiteSpace(ClassCodeBox.Text) Then Throw New ArgumentException("Course code, class code, and course name are required.")
-            Using conn As New MySqlConnection(Auth.ConnectionString)
-                conn.Open()
-                Using transaction = conn.BeginTransaction()
-                    Using course As New MySqlCommand("INSERT INTO courses (course_code, class_code, course_name, description, instructor_id, created_at, updated_at) VALUES (@code, @class, @name, @description, @instructor, NOW(), NOW())", conn, transaction)
-                        course.Parameters.AddWithValue("@code", CourseCodeBox.Text.Trim())
-                        course.Parameters.AddWithValue("@class", ClassCodeBox.Text.Trim())
-                        course.Parameters.AddWithValue("@name", CourseNameBox.Text.Trim())
-                        course.Parameters.AddWithValue("@description", CourseDescriptionBox.Text.Trim())
-                        course.Parameters.AddWithValue("@instructor", Session.CurrentUser.UserId)
-                        course.ExecuteNonQuery()
-                        Using member As New MySqlCommand("INSERT INTO course_members (course_id, user_id, role_in_course, joined_at) VALUES (@course_id, @user_id, 'instructor', NOW())", conn, transaction)
-                            member.Parameters.AddWithValue("@course_id", course.LastInsertedId)
-                            member.Parameters.AddWithValue("@user_id", Session.CurrentUser.UserId)
-                            member.ExecuteNonQuery()
-                        End Using
-                    End Using
-                    transaction.Commit()
-                End Using
-            End Using
-            StatusText.Text = "Class created."
-            LoadCourses()
-        Catch ex As Exception
-            StatusText.Text = ex.Message
-        End Try
+    Private Sub CreateCourseButton_Click(sender As Object, e As RoutedEventArgs)
+        Dim createWindow As New CreateCourseWindow()
+        createWindow.Owner = Me
+        createWindow.ShowDialog()
     End Sub
 
     Private Sub CoursesGrid_MouseDoubleClick(sender As Object, e As Input.MouseButtonEventArgs)
