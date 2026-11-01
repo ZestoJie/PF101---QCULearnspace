@@ -14,6 +14,7 @@ Partial Public Class StudentSectionWindow
         InitializeComponent()
         _section = section.ToLowerInvariant()
         ConfigureSection()
+        LoadFacultyCourseOptions()
         LoadSection()
     End Sub
 
@@ -77,6 +78,28 @@ Partial Public Class StudentSectionWindow
                 End Using
             End Using
         End Using
+    End Function
+
+    Private Sub LoadFacultyCourseOptions()
+        If Not IsFaculty() Then Return
+
+        Try
+            Dim courses = Query("SELECT course_id AS CourseId, CONCAT(course_name, ' (', course_code, ')') AS CourseLabel FROM courses WHERE instructor_id = @user_id ORDER BY course_name", New MySqlParameter("@user_id", Session.CurrentUser.UserId))
+            For Each selector As Controls.ComboBox In {MaterialCourseBox, AnnouncementCourseBox, ActivityCourseBox}
+                selector.ItemsSource = courses.DefaultView
+                selector.DisplayMemberPath = "CourseLabel"
+                selector.SelectedValuePath = "CourseId"
+            Next
+        Catch ex As Exception
+            StatusText.Text = "Unable to load your classes: " & ex.Message
+        End Try
+    End Sub
+
+    Private Function SelectedCourseId(selector As Controls.ComboBox) As Integer
+        If selector.SelectedValue Is Nothing OrElse selector.SelectedValue Is DBNull.Value Then
+            Throw New ArgumentException("Select one of your classes.")
+        End If
+        Return Convert.ToInt32(selector.SelectedValue)
     End Function
 
     Private Sub LoadMaterials(conn As MySqlConnection)
@@ -242,7 +265,7 @@ Partial Public Class StudentSectionWindow
 
     Private Sub UploadMaterial_Click(sender As Object, e As RoutedEventArgs)
         Try
-            Dim courseId = RequiredInt(MaterialCourseIdBox.Text, "Course ID")
+            Dim courseId = SelectedCourseId(MaterialCourseBox)
             EnsureTeacherOwnsCourse(courseId)
             Dim path = MaterialPathBox.Text.Trim()
             Execute("INSERT INTO learning_materials (course_id, uploaded_by, title, description, file_path, file_type, uploaded_at) VALUES (@course_id, @user_id, @title, @description, @path, @type, NOW())",
@@ -256,7 +279,7 @@ Partial Public Class StudentSectionWindow
 
     Private Sub PostAnnouncement_Click(sender As Object, e As RoutedEventArgs)
         Try
-            Dim courseId = RequiredInt(AnnouncementCourseIdBox.Text, "Course ID")
+            Dim courseId = SelectedCourseId(AnnouncementCourseBox)
             EnsureTeacherOwnsCourse(courseId)
             Execute("INSERT INTO announcements (course_id, posted_by, title, content, is_active, created_at, updated_at) VALUES (@course_id, @user_id, @title, @content, 1, NOW(), NOW())",
                 New MySqlParameter("@course_id", courseId), New MySqlParameter("@user_id", Session.CurrentUser.UserId), New MySqlParameter("@title", AnnouncementTitleBox.Text.Trim()), New MySqlParameter("@content", AnnouncementContentBox.Text.Trim()))
@@ -273,7 +296,7 @@ Partial Public Class StudentSectionWindow
             If Not DateTime.TryParse(ActivityDueDateBox.Text.Trim(), dueDate) Then Throw New ArgumentException("Due date must be a valid date and time.")
             Dim score As Decimal
             If Not Decimal.TryParse(ActivityMaxScoreBox.Text.Trim(), score) Then Throw New ArgumentException("Maximum score must be a number.")
-            Dim courseId = RequiredInt(ActivityCourseIdBox.Text, "Course ID")
+            Dim courseId = SelectedCourseId(ActivityCourseBox)
             EnsureTeacherOwnsCourse(courseId)
             Execute("INSERT INTO activities (course_id, created_by, title, description, type, due_date, max_score, created_at) VALUES (@course_id, @user_id, @title, @description, @type, @due_date, @max_score, NOW())",
                 New MySqlParameter("@course_id", courseId), New MySqlParameter("@user_id", Session.CurrentUser.UserId), New MySqlParameter("@title", ActivityTitleBox.Text.Trim()), New MySqlParameter("@description", ActivityDescriptionBox.Text.Trim()), New MySqlParameter("@type", ActivityTypeBox.Text.Trim()), New MySqlParameter("@due_date", dueDate), New MySqlParameter("@max_score", score))

@@ -555,11 +555,11 @@
                                         </Grid.ColumnDefinitions>
 
                                         <StackPanel>
-                                            <TextBlock Text="Course ID"
+                                            <TextBlock Text="Class"
                                                        Style="{StaticResource FormLabel}"/>
-                                            <TextBox x:Name="MaterialCourseIdBox"
-                                                     Style="{StaticResource FieldBox}"
-                                                     ToolTip="Course ID"/>
+                                            <ComboBox x:Name="MaterialCourseBox"
+                                                      Style="{StaticResource FilterCombo}"
+                                                      ToolTip="Select a class"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1"
@@ -639,11 +639,11 @@
                                         </Grid.ColumnDefinitions>
 
                                         <StackPanel>
-                                            <TextBlock Text="Course ID"
+                                            <TextBlock Text="Class"
                                                        Style="{StaticResource FormLabel}"/>
-                                            <TextBox x:Name="AnnouncementCourseIdBox"
-                                                     Style="{StaticResource FieldBox}"
-                                                     ToolTip="Course ID"/>
+                                            <ComboBox x:Name="AnnouncementCourseBox"
+                                                      Style="{StaticResource FilterCombo}"
+                                                      ToolTip="Select a class"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1"
@@ -728,11 +728,11 @@
                                         </Grid.ColumnDefinitions>
 
                                         <StackPanel>
-                                            <TextBlock Text="Course ID"
+                                            <TextBlock Text="Class"
                                                        Style="{StaticResource FormLabel}"/>
-                                            <TextBox x:Name="ActivityCourseIdBox"
-                                                     Style="{StaticResource FieldBox}"
-                                                     ToolTip="Course ID"/>
+                                            <ComboBox x:Name="ActivityCourseBox"
+                                                      Style="{StaticResource FilterCombo}"
+                                                      ToolTip="Select a class"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1"

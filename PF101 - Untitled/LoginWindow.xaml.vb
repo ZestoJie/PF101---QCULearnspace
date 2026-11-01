@@ -24,7 +24,7 @@ Partial Public Class LoginWindow
         Dim result = Auth.Authenticate(email, password)
         If result.Success Then
             Session.CurrentUser = result.User
-            If TypeOf Application.Current.MainWindow Is LoginWindow Then
+            If Owner Is Nothing Then
                 Dim landingWindow As Window
                 Try
                     If result.User.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
@@ -46,7 +46,6 @@ Partial Public Class LoginWindow
                 Close()
             Else
                 DialogResult = True
-                Close()
             End If
         Else
             MessageBox.Show(result.ErrorMessage, "Sign-in failed", MessageBoxButton.OK, MessageBoxImage.Warning)
