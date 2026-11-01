@@ -5,6 +5,10 @@ Partial Public Class ReservationDetailWindow
     Inherits Window
 
     Private ReadOnly _reservationId As Integer
+    Private ReadOnly FacilityText As Object
+    Private ReadOnly FacilityInfoText As Object
+    Private ReadOnly BookingInfoText As Object
+    Private ReadOnly StatusText As Object
 
     Public Sub New(reservationId As Integer)
         InitializeComponent()
