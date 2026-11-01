@@ -1,10 +1,11 @@
 Imports MySql.Data.MySqlClient
+Imports System.Data
 Imports System.Windows
 
 Partial Public Class ReservationDetailWindow
     Inherits Window
 
-    Private ReadOnly _reservationId As Integer
+    Private _reservationId As Integer
 
     Public Sub New(reservationId As Integer)
         InitializeComponent()
@@ -22,15 +23,19 @@ Partial Public Class ReservationDetailWindow
                     cmd.Parameters.AddWithValue("@user_id", Session.CurrentUser.UserId)
                     Using reader = cmd.ExecuteReader()
                         If Not reader.Read() Then Throw New InvalidOperationException("Reservation was not found.")
-                        FacilityText.Text = reader.GetString(0)
-                        FacilityInfoText.Text = "Type: " & reader.GetString(1) & Environment.NewLine & "Capacity: " & reader.GetValue(2).ToString() & Environment.NewLine & "Location: " & reader.GetString(3)
-                        BookingInfoText.Text = "Date: " & reader.GetDateTime(4).ToString("MMMM d, yyyy") & Environment.NewLine & "Time: " & reader.GetValue(5).ToString() & " - " & reader.GetValue(6).ToString() & Environment.NewLine & "Purpose: " & reader.GetString(7)
-                        StatusText.Text = "Status: " & reader.GetString(8)
+                        DetailFacilityName.Text = reader.GetString(0)
+                        DetailType.Text = "Type: " & reader.GetString(1)
+                        DetailCapacity.Text = "Capacity: " & reader.GetValue(2).ToString()
+                        DetailLocation.Text = "Location: " & reader.GetString(3)
+                        DetailDate.Text = "Date: " & reader.GetDateTime(4).ToString("MMMM d, yyyy")
+                        DetailTime.Text = "Time: " & reader.GetValue(5).ToString() & " - " & reader.GetValue(6).ToString()
+                        DetailPurpose.Text = "Purpose: " & reader.GetString(7)
+                        DetailStatus.Text = "Status: " & reader.GetString(8)
                     End Using
                 End Using
             End Using
         Catch ex As Exception
-            StatusText.Text = ex.Message
+            DetailStatus.Text = ex.Message
         End Try
     End Sub
 
@@ -46,8 +51,39 @@ Partial Public Class ReservationDetailWindow
             End Using
             LoadReservation()
         Catch ex As Exception
-            StatusText.Text = ex.Message
+            DetailStatus.Text = ex.Message
         End Try
+    End Sub
+
+    Private Sub Logout_Click(sender As Object, e As RoutedEventArgs)
+        Session.CurrentUser = Nothing
+        Close()
+    End Sub
+
+    Private Sub ReservationTabs_SelectionChanged(sender As Object, e As Controls.SelectionChangedEventArgs)
+        If ReservationsDataGrid IsNot Nothing Then
+            ReservationsDataGrid.Items.Refresh()
+        End If
+    End Sub
+
+    Private Sub ViewReservation_Click(sender As Object, e As RoutedEventArgs)
+        Dim button = TryCast(sender, Controls.Button)
+        Dim row = TryCast(button?.Tag, DataRowView)
+        If row Is Nothing OrElse Not row.Row.Table.Columns.Contains("ID") Then Return
+
+        _reservationId = Convert.ToInt32(row("ID"))
+        ReservationsListView.Visibility = Visibility.Collapsed
+        ReservationDetailsView.Visibility = Visibility.Visible
+        LoadReservation()
+    End Sub
+
+    Private Sub CancelBooking_Click(sender As Object, e As RoutedEventArgs)
+        Cancel_Click(sender, e)
+    End Sub
+
+    Private Sub Back_Click(sender As Object, e As RoutedEventArgs)
+        ReservationDetailsView.Visibility = Visibility.Collapsed
+        ReservationsListView.Visibility = Visibility.Visible
     End Sub
 
     Private Sub Close_Click(sender As Object, e As RoutedEventArgs)
