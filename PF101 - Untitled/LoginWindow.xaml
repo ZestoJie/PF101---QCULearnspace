@@ -26,7 +26,7 @@
                 <TextBlock Text="Password" Foreground="{StaticResource BrandTextBrush}" FontWeight="SemiBold" Margin="0,14,0,0" />
                 <PasswordBox x:Name="PasswordBox" Style="{StaticResource FieldBox}" Height="36" />
                 <Button x:Name="LoginButton" Content="Log In" Style="{StaticResource GoldButton}" Click="LoginButton_Click" Margin="0,26,0,8" />
-                <TextBlock Text="Forgot Password?" Foreground="{StaticResource BrandNavyBrush}" HorizontalAlignment="Center" FontSize="11" Margin="0,0,0,24" />
+                <Button x:Name="ForgotPasswordButton" Content="Forgot Password?" Background="Transparent" Foreground="{StaticResource BrandNavyBrush}" BorderThickness="0" HorizontalAlignment="Center" FontSize="11" Click="ForgotPassword_Click" Margin="0,0,0,24"/>
                 <Separator Margin="0,0,0,18" />
                 <TextBlock Text="New to QCU LearnSpace?" Foreground="{StaticResource BrandMutedTextBrush}" HorizontalAlignment="Center" />
                 <Button x:Name="RegisterButton" Content="Create a Student Account" Style="{StaticResource BrandButton}" Click="RegisterButton_Click" Margin="0,12,0,0" />
