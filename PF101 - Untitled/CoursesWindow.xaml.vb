@@ -16,6 +16,7 @@ Partial Public Class CoursesWindow
     Public Sub New()
         InitializeComponent()
         JoinClassPanel.Visibility = If(IsTeacher, Visibility.Collapsed, Visibility.Visible)
+        CopyInviteCodeButton.Visibility = If(IsTeacher, Visibility.Visible, Visibility.Collapsed)
         Dim createPanel = TryCast(FindName("CreateClassPanel"), FrameworkElement)
         If createPanel IsNot Nothing Then
             createPanel.Visibility = If(IsTeacher, Visibility.Visible, Visibility.Collapsed)
@@ -27,11 +28,21 @@ Partial Public Class CoursesWindow
         Try
             Using conn As New MySqlConnection(Auth.ConnectionString)
                 conn.Open()
-                Const sql As String = "SELECT c.course_code AS CourseCode, c.course_name AS CourseName, c.class_code AS ClassCode, " &
-                                      "'Not specified' AS Schedule, i.full_name AS InstructorName, " &
-                                      "CONCAT(COALESCE(ROUND(100 * (SELECT COUNT(*) FROM submissions s INNER JOIN activities sa ON sa.activity_id = s.activity_id WHERE sa.course_id = c.course_id AND s.user_id = @user_id) / NULLIF((SELECT COUNT(*) FROM activities aa WHERE aa.course_id = c.course_id), 0), 0), 0), '%') AS Progress " &
-                                      "FROM course_members cm INNER JOIN courses c ON c.course_id = cm.course_id INNER JOIN users i ON i.user_id = c.instructor_id " &
-                                      "WHERE cm.user_id = @user_id ORDER BY c.course_name"
+                Dim sql As String
+                If IsTeacher Then
+                    sql = "SELECT c.course_id AS CourseId, c.course_code AS CourseCode, c.course_name AS CourseName, c.class_code AS ClassCode, " &
+                          "'Not specified' AS Schedule, i.full_name AS InstructorName, '' AS Progress, " &
+                          "(SELECT COUNT(*) FROM course_members students WHERE students.course_id = c.course_id AND students.role_in_course = 'student') AS StudentCount " &
+                          "FROM courses c INNER JOIN users i ON i.user_id = c.instructor_id " &
+                          "WHERE c.instructor_id = @user_id ORDER BY c.course_name"
+                Else
+                    sql = "SELECT c.course_id AS CourseId, c.course_code AS CourseCode, c.course_name AS CourseName, c.class_code AS ClassCode, " &
+                          "'Not specified' AS Schedule, i.full_name AS InstructorName, " &
+                          "CONCAT(COALESCE(ROUND(100 * (SELECT COUNT(*) FROM submissions s INNER JOIN activities sa ON sa.activity_id = s.activity_id WHERE sa.course_id = c.course_id AND s.user_id = @user_id) / NULLIF((SELECT COUNT(*) FROM activities aa WHERE aa.course_id = c.course_id), 0), 0), 0), '%') AS Progress, " &
+                          "(SELECT COUNT(*) FROM course_members students WHERE students.course_id = c.course_id AND students.role_in_course = 'student') AS StudentCount " &
+                          "FROM course_members cm INNER JOIN courses c ON c.course_id = cm.course_id INNER JOIN users i ON i.user_id = c.instructor_id " &
+                          "WHERE cm.user_id = @user_id ORDER BY c.course_name"
+                End If
                 Using cmd As New MySqlCommand(sql, conn)
                     cmd.Parameters.AddWithValue("@user_id", Session.CurrentUser.UserId)
                     Using adapter As New MySqlDataAdapter(cmd)
@@ -62,6 +73,17 @@ Partial Public Class CoursesWindow
 
     Private Sub SemesterComboBox_SelectionChanged(sender As Object, e As Controls.SelectionChangedEventArgs)
         ApplyFilter()
+    End Sub
+
+    Private Sub CopyInviteCode_Click(sender As Object, e As RoutedEventArgs)
+        Dim row = TryCast(CoursesGrid.SelectedItem, DataRowView)
+        If row Is Nothing Then
+            StatusText.Text = "Select one of your classes first."
+            Return
+        End If
+
+        Clipboard.SetText(row("ClassCode").ToString())
+        StatusText.Text = "Invite code copied. Share it with your students."
     End Sub
 
     Private Sub Dashboard_Click(sender As Object, e As RoutedEventArgs)

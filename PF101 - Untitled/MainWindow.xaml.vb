@@ -109,8 +109,25 @@ Partial Public Class MainWindow
 
     Private Sub LoginButton_Click(sender As Object, e As RoutedEventArgs)
         _loginWindow = New LoginWindow With {.Owner = Me}
-        If _loginWindow.ShowDialog() = True Then UpdateUIState()
+        Dim loginSucceeded = _loginWindow.ShowDialog()
         _loginWindow = Nothing
+        If loginSucceeded <> True OrElse Session.CurrentUser Is Nothing Then Return
+
+        If Session.CurrentUser.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) OrElse
+           Session.CurrentUser.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase) Then
+            Dim landingWindow As Window
+            If Session.CurrentUser.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
+                landingWindow = New AdminWindow()
+            Else
+                landingWindow = New FacultyWindow()
+            End If
+
+            landingWindow.Show()
+            Application.Current.MainWindow = landingWindow
+            Close()
+        Else
+            UpdateUIState()
+        End If
     End Sub
 
     Private Sub RegisterButton_Click(sender As Object, e As RoutedEventArgs)
