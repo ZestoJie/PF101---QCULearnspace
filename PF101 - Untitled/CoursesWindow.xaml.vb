@@ -16,7 +16,7 @@ Partial Public Class CoursesWindow
     Public Sub New()
         InitializeComponent()
         JoinClassPanel.Visibility = If(IsTeacher, Visibility.Collapsed, Visibility.Visible)
-        CreateClassPanel.Visibility = If(IsTeacher, Visibility.Visible, Visibility.Collapsed)
+        CreateClassButton.Visibility = If(IsTeacher, Visibility.Visible, Visibility.Collapsed)
         LoadCourses()
     End Sub
 

@@ -43,17 +43,18 @@
                    Margin="0,4,0,0" />
                 </StackPanel>
 
-                <Button Grid.Column="1"
-            Content="Create Course"
-            Width="170"
-            Height="42"
-            FontSize="18"
-            FontWeight="Bold"
-            Background="{StaticResource BrandGoldBrush}"
-            Foreground="{StaticResource BrandDarkNavyBrush}"
-            BorderThickness="0"
-            VerticalAlignment="Center"
-            Click="CreateCourse_Click"/>                                                                                    
+                <Button x:Name="CreateClassButton"
+                Grid.Column="1"
+                Content="Create Course"
+                Width="170"
+                Height="42"
+                FontSize="18"
+                FontWeight="Bold"
+                Background="{StaticResource BrandGoldBrush}"
+                Foreground="{StaticResource BrandDarkNavyBrush}"
+                BorderThickness="0"
+                VerticalAlignment="Center"
+                Click="CreateCourseButton_Click"/>                                                                                    
             </Grid>
             
             <Border x:Name="JoinClassPanel" Grid.Row="1" Style="{StaticResource CardBorder}" Visibility="Collapsed">

@@ -9,6 +9,14 @@ Partial Public Class LoginWindow
         InitializeComponent()
     End Sub
 
+    Private Sub ForgotPassword_Click(sender As Object, e As RoutedEventArgs)
+
+        Dim forgot As New ForgotPasswordWindow()
+        forgot.Show()
+        Me.Close()
+
+    End Sub
+
     Private Sub LoginButton_Click(sender As Object, e As RoutedEventArgs)
         Dim email = EmailTextBox.Text.Trim()
         Dim password = PasswordBox.Password

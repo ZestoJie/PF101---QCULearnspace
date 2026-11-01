@@ -87,6 +87,55 @@ Public Module Auth
         End Try
     End Function
 
+    Public Function ResetPassword(email As String,
+                              newPassword As String,
+                              ByRef message As String) As Boolean
+
+        message = String.Empty
+
+        If String.IsNullOrWhiteSpace(email) OrElse
+       String.IsNullOrWhiteSpace(newPassword) Then
+
+            message = "Email and new password are required."
+            Return False
+        End If
+
+        Try
+            Using conn As New MySqlConnection(ConnectionString)
+                conn.Open()
+
+                Const sql As String =
+                "UPDATE users SET password_hash = @password_hash, " &
+                "updated_at = NOW() " &
+                "WHERE email = @email AND is_active = 1"
+
+                Using cmd As New MySqlCommand(sql, conn)
+
+                    cmd.Parameters.AddWithValue("@password_hash",
+                                            HashPassword(newPassword))
+
+                    cmd.Parameters.AddWithValue("@email", email.Trim())
+
+                    Dim rowsAffected = cmd.ExecuteNonQuery()
+
+                    If rowsAffected = 0 Then
+                        message = "Account not found or inactive."
+                        Return False
+                    End If
+
+                    message = "Password successfully updated!"
+                    Return True
+
+                End Using
+            End Using
+
+        Catch ex As Exception
+            message = "Password reset failed: " & ex.Message
+            Return False
+        End Try
+
+    End Function
+
     Private Function HashPassword(password As String) As String
         Const iterations As Integer = 100000
         Dim salt(15) As Byte
