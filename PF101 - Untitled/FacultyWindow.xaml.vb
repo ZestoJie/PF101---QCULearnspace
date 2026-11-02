@@ -32,15 +32,62 @@ Partial Public Class FacultyWindow
 
     Private Sub LoadDashboard()
         Try
-            Dim courses = Query("SELECT c.course_id AS ID, c.course_code AS Code, c.course_name AS Title, c.class_code AS InviteCode, (SELECT COUNT(*) FROM course_members cm WHERE cm.course_id = c.course_id AND cm.role_in_course = 'student') AS Students FROM courses c WHERE c.instructor_id = @user_id ORDER BY c.course_name", New MySqlParameter("@user_id", Session.CurrentUser.UserId))
+            Dim userId = Session.CurrentUser.UserId
+
+            Dim courses = Query(
+            "SELECT c.course_id AS ID, c.course_code AS Code, c.course_name AS Title, c.class_code AS Section, " &
+            "(SELECT COUNT(*) FROM course_members cm WHERE cm.course_id = c.course_id) AS Students " &
+            "FROM courses c " &
+            "WHERE c.instructor_id = @user_id " &
+            "ORDER BY c.course_name ASC",
+            New MySqlParameter("@user_id", userId))
+
+            If courses.Rows.Count > 0 Then
+                ClassesList.ItemsSource = courses.DefaultView
+                ClassesList.Visibility = Visibility.Visible
+                NoClassesText.Visibility = Visibility.Collapsed
+            Else
+                ClassesList.ItemsSource = Nothing
+                ClassesList.Visibility = Visibility.Collapsed
+                NoClassesText.Visibility = Visibility.Visible
+            End If
 
             ClassesCountText.Text = courses.Rows.Count.ToString()
-            ClassesGrid.ItemsSource = courses.DefaultView
-            Dim submissions = Query("SELECT s.submission_id AS ID, u.full_name AS Student, a.title AS Assignment, c.course_code AS Course, s.submitted_at AS Submitted, s.status AS Status FROM submissions s INNER JOIN users u ON u.user_id = s.user_id INNER JOIN activities a ON a.activity_id = s.activity_id INNER JOIN courses c ON c.course_id = a.course_id WHERE c.instructor_id = @user_id ORDER BY s.submitted_at DESC LIMIT 8", New MySqlParameter("@user_id", Session.CurrentUser.UserId))
 
-            PendingSubmissionsText.Text = Convert.ToInt32(Query("SELECT COUNT(*) AS total FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id INNER JOIN courses c ON c.course_id = a.course_id WHERE c.instructor_id = @user_id AND s.status = 'submitted'", New MySqlParameter("@user_id", Session.CurrentUser.UserId)).Rows(0)("total")).ToString()
-            BookingsCountText.Text = Convert.ToInt32(Query("SELECT COUNT(*) AS total FROM reservations WHERE user_id = @user_id", New MySqlParameter("@user_id", Session.CurrentUser.UserId)).Rows(0)("total")).ToString()
+            Dim submissions = Query(
+            "SELECT s.submission_id AS ID, u.full_name AS Student, a.title AS Assignment, c.course_code AS Course, " &
+            "s.submitted_at AS Submitted, s.status AS Status " &
+            "FROM submissions s " &
+            "INNER JOIN activities a ON a.activity_id = s.activity_id " &
+            "INNER JOIN users u ON u.user_id = s.user_id " &
+            "INNER JOIN courses c ON c.course_id = a.course_id " &
+            "WHERE c.instructor_id = @user_id " &
+            "ORDER BY s.submitted_at DESC LIMIT 10",
+            New MySqlParameter("@user_id", userId))
+
+            If submissions.Rows.Count > 0 Then
+                RecentSubmissionsList.ItemsSource = submissions.DefaultView
+                RecentSubmissionsList.Visibility = Visibility.Visible
+                NoSubmissionsText.Visibility = Visibility.Collapsed
+            Else
+                RecentSubmissionsList.ItemsSource = Nothing
+                RecentSubmissionsList.Visibility = Visibility.Collapsed
+                NoSubmissionsText.Visibility = Visibility.Visible
+            End If
+
+            PendingSubmissionsText.Text = Convert.ToInt32(
+            Query("SELECT COUNT(*) AS total FROM submissions s " &
+                  "INNER JOIN activities a ON a.activity_id = s.activity_id " &
+                  "INNER JOIN courses c ON c.course_id = a.course_id " &
+                  "WHERE c.instructor_id = @user_id AND s.status IN ('submitted', 'pending', 'late')",
+                  New MySqlParameter("@user_id", userId)).Rows(0)("total")).ToString()
+
+            BookingsCountText.Text = Convert.ToInt32(
+            Query("SELECT COUNT(*) AS total FROM reservations WHERE user_id = @user_id",
+                  New MySqlParameter("@user_id", userId)).Rows(0)("total")).ToString()
+
             UpcomingClassesText.Text = courses.Rows.Count.ToString()
+
         Catch ex As Exception
             StatusText.Text = ex.Message
         End Try
