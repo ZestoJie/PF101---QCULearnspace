@@ -1,15 +1,16 @@
 Imports MySql.Data.MySqlClient
 Imports System.Data
 Imports System.Windows
+Imports System.Windows.Controls
 
 Partial Public Class FacultyWindow
-    Inherits Window
+    Inherits UserControl
 
     Public Sub New()
         InitializeComponent()
         If Session.CurrentUser Is Nothing OrElse Not Session.CurrentUser.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase) Then
             MessageBox.Show("Only teachers can access this portal.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Close()
+            AppNavigator.Navigate(New LoginView())
             Return
         End If
         WelcomeText.Text = "Welcome, " & Session.CurrentUser.FullName & "!"
@@ -94,16 +95,14 @@ Partial Public Class FacultyWindow
     End Sub
 
     Private Sub OpenSection(section As String)
-        Dim window As New StudentSectionWindow(section) With {.Owner = Me}
-        window.Show()
+        AppNavigator.Navigate(New StudentSectionWindow(section))
     End Sub
 
     Private Sub Dashboard_Click(sender As Object, e As RoutedEventArgs)
         LoadDashboard()
     End Sub
     Private Sub Classes_Click(sender As Object, e As RoutedEventArgs)
-        Dim window As New CoursesWindow With {.Owner = Me}
-        window.Show()
+        AppNavigator.Navigate(New CoursesWindow())
     End Sub
     Private Sub Materials_Click(sender As Object, e As RoutedEventArgs)
         OpenSection("materials")
@@ -124,11 +123,10 @@ Partial Public Class FacultyWindow
         OpenSection("reservations")
     End Sub
     Private Sub Profile_Click(sender As Object, e As RoutedEventArgs)
-        Dim profile As New ProfileWindow With {.Owner = Me}
-        profile.ShowDialog()
+        Dim profile As New ProfileWindow()
+        AppNavigator.ShowDialog(profile)
     End Sub
     Private Sub Logout_Click(sender As Object, e As RoutedEventArgs)
-        Session.CurrentUser = Nothing
-        Close()
+        AppNavigator.Logout()
     End Sub
 End Class

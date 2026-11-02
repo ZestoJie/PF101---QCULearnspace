@@ -1,13 +1,12 @@
 Imports MySql.Data.MySqlClient
 Imports System.Collections.ObjectModel
 Imports System.Windows
+Imports System.Windows.Controls
 
 Partial Public Class MainWindow
-    Inherits Window
+    Inherits UserControl
 
-    Private _loginWindow As LoginWindow
     Private _registerWindow As RegisterWindow
-    Private _coursesWindow As CoursesWindow
 
     Public Sub New()
         InitializeComponent()
@@ -108,52 +107,26 @@ Partial Public Class MainWindow
     End Sub
 
     Private Sub LoginButton_Click(sender As Object, e As RoutedEventArgs)
-        _loginWindow = New LoginWindow With {.Owner = Me}
-        Dim loginSucceeded = _loginWindow.ShowDialog()
-        _loginWindow = Nothing
-        If loginSucceeded <> True OrElse Session.CurrentUser Is Nothing Then Return
-
-        If Session.CurrentUser.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) OrElse
-           Session.CurrentUser.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase) Then
-            Dim landingWindow As Window
-            If Session.CurrentUser.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
-                landingWindow = New AdminWindow()
-            Else
-                landingWindow = New FacultyWindow()
-            End If
-
-            landingWindow.Show()
-            Application.Current.MainWindow = landingWindow
-            Close()
-        Else
-            UpdateUIState()
-        End If
+        AppNavigator.Navigate(New LoginView())
     End Sub
 
     Private Sub RegisterButton_Click(sender As Object, e As RoutedEventArgs)
-        _registerWindow = New RegisterWindow With {.Owner = Me}
-        If _registerWindow.ShowDialog() = True Then MessageBox.Show("Registration successful. You can now sign in.", "Account created", MessageBoxButton.OK, MessageBoxImage.Information)
+        _registerWindow = New RegisterWindow()
+        If AppNavigator.ShowDialog(_registerWindow) = True Then MessageBox.Show("Registration successful. You can now sign in.", "Account created", MessageBoxButton.OK, MessageBoxImage.Information)
         _registerWindow = Nothing
     End Sub
 
     Private Sub LogoutButton_Click(sender As Object, e As RoutedEventArgs)
-        Session.CurrentUser = Nothing
-        UpdateUIState()
+        AppNavigator.Logout()
     End Sub
 
     Private Sub DashboardButton_Click(sender As Object, e As RoutedEventArgs)
-        If Session.CurrentUser Is Nothing Then LoginButton_Click(sender, e)
+        AppNavigator.NavigateHome()
     End Sub
 
     Private Sub MyCoursesButton_Click(sender As Object, e As RoutedEventArgs)
         If Session.CurrentUser Is Nothing Then Return
-        If _coursesWindow IsNot Nothing AndAlso _coursesWindow.IsVisible Then
-            _coursesWindow.Activate()
-            Return
-        End If
-        _coursesWindow = New CoursesWindow With {.Owner = Me}
-        AddHandler _coursesWindow.Closed, Sub() _coursesWindow = Nothing
-        _coursesWindow.Show()
+        AppNavigator.Navigate(New CoursesWindow())
     End Sub
 
     Private Sub MaterialsButton_Click(sender As Object, e As RoutedEventArgs)
@@ -182,15 +155,14 @@ Partial Public Class MainWindow
 
     Private Sub ProfileButton_Click(sender As Object, e As RoutedEventArgs)
         If Session.CurrentUser Is Nothing Then Return
-        Dim profile As New ProfileWindow With {.Owner = Me}
-        profile.ShowDialog()
-        UserNameText.Text = Session.CurrentUser.FullName
+        Dim profile As New ProfileWindow()
+        AppNavigator.ShowDialog(profile)
+        If Session.CurrentUser IsNot Nothing Then UserNameText.Text = Session.CurrentUser.FullName
     End Sub
 
     Private Sub OpenStudentSection(section As String)
         If Session.CurrentUser Is Nothing Then Return
-        Dim window As New StudentSectionWindow(section) With {.Owner = Me}
-        window.Show()
+        AppNavigator.Navigate(New StudentSectionWindow(section))
     End Sub
 
     Public Class CourseSummary

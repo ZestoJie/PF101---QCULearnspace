@@ -1,9 +1,10 @@
 Imports MySql.Data.MySqlClient
 Imports System.Data
 Imports System.Windows
+Imports System.Windows.Controls
 
 Partial Public Class CoursesWindow
-    Inherits Window
+    Inherits UserControl
 
     Private _courses As DataTable
 
@@ -87,13 +88,11 @@ Partial Public Class CoursesWindow
     End Sub
 
     Private Sub Dashboard_Click(sender As Object, e As RoutedEventArgs)
-        Close()
+        AppNavigator.NavigateHome()
     End Sub
 
     Private Sub OpenSection(section As String)
-        Dim window As New StudentSectionWindow(section) With {.Owner = Owner}
-        window.Show()
-        Close()
+        AppNavigator.Navigate(New StudentSectionWindow(section))
     End Sub
 
     Private Sub Materials_Click(sender As Object, e As RoutedEventArgs)
@@ -191,7 +190,7 @@ Partial Public Class CoursesWindow
     Private Sub CoursesGrid_MouseDoubleClick(sender As Object, e As Input.MouseButtonEventArgs)
         Dim row = TryCast(CoursesGrid.SelectedItem, DataRowView)
         If row Is Nothing Then Return
-        Dim details As New ClassDetailsWindow(row("CourseCode").ToString()) With {.Owner = Me}
-        details.ShowDialog()
+        Dim details As New ClassDetailsWindow(row("CourseCode").ToString())
+        AppNavigator.ShowDialog(details)
     End Sub
 End Class

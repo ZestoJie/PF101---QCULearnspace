@@ -3,7 +3,7 @@ Imports System.Windows
 Imports System.Windows.Controls
 
 Partial Public Class AdminWindow
-    Inherits Window
+    Inherits UserControl
 
     ' =========================================================================
     ' IN-MEMORY DATA TABLES
@@ -153,9 +153,7 @@ Partial Public Class AdminWindow
     Private Sub Logout_Click(sender As Object, e As RoutedEventArgs)
         Dim result = MessageBox.Show("Are you sure you want to log out?", "Confirm Logout", MessageBoxButton.YesNo, MessageBoxImage.Question)
         If result = MessageBoxResult.Yes Then
-            Dim loginWin As New LoginWindow()
-            loginWin.Show()
-            Me.Close()
+            AppNavigator.Logout()
         End If
     End Sub
 

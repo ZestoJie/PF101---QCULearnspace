@@ -306,7 +306,7 @@ Partial Public Class FacultyBookingWindow
         sender As Object,
         e As RoutedEventArgs)
 
-        Me.Close()
+        AppNavigator.Logout(Me)
 
     End Sub
 
