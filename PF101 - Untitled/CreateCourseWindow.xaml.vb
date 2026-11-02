@@ -1,17 +1,20 @@
 ﻿Imports MySql.Data.MySqlClient
+Imports System.Windows
 
-Class CreateCourseWindow
+Partial Public Class CreateCourseWindow
+    Inherits Window
 
-    Private Sub CancelButton_Click(sender As Object, e As RoutedEventArgs)
-        Me.Close()
+    Public Sub New()
+        InitializeComponent()
     End Sub
 
-    Private Sub CreateCourse_Click(sender As Object, e As RoutedEventArgs)
+    Private Sub CreateCourse_Save_Click(sender As Object, e As RoutedEventArgs)
         Try
             If String.IsNullOrWhiteSpace(CourseCodeBox.Text) OrElse
                String.IsNullOrWhiteSpace(ClassCodeBox.Text) OrElse
                String.IsNullOrWhiteSpace(CourseNameBox.Text) Then
-                MessageBox.Show("Course code, class code, and course name are required.")
+                ValidationMessage.Visibility = Visibility.Visible
+                ValidationMessage.Text = "Course code, class code, and class name are required."
                 Return
             End If
 
@@ -19,10 +22,9 @@ Class CreateCourseWindow
                 conn.Open()
 
                 Using transaction = conn.BeginTransaction()
-
-                    Using cmd As New MySqlCommand("
-                        INSERT INTO courses (course_code, class_code, course_name, description, instructor_id, created_at, updated_at)
-                        VALUES (@code, @class, @name, @description, @instructor, NOW(), NOW())",
+                    Using cmd As New MySqlCommand(
+                        "INSERT INTO courses (course_code, class_code, course_name, description, instructor_id, created_at, updated_at) 
+                         VALUES (@code, @class, @name, @description, @instructor, NOW(), NOW())",
                         conn, transaction)
 
                         cmd.Parameters.AddWithValue("@code", CourseCodeBox.Text.Trim())
@@ -33,14 +35,12 @@ Class CreateCourseWindow
 
                         cmd.ExecuteNonQuery()
 
-                        Dim courseId As Integer = CInt(cmd.LastInsertedId)
-
-                        Using memberCmd As New MySqlCommand("
-                            INSERT INTO course_members (course_id, user_id, role_in_course, joined_at)
-                            VALUES (@course_id, @user_id, 'instructor', NOW())",
+                        Using memberCmd As New MySqlCommand(
+                            "INSERT INTO course_members (course_id, user_id, role_in_course, joined_at) 
+                             VALUES (@course_id, @user_id, 'instructor', NOW())",
                             conn, transaction)
 
-                            memberCmd.Parameters.AddWithValue("@course_id", courseId)
+                            memberCmd.Parameters.AddWithValue("@course_id", cmd.LastInsertedId)
                             memberCmd.Parameters.AddWithValue("@user_id", Session.CurrentUser.UserId)
                             memberCmd.ExecuteNonQuery()
                         End Using
@@ -50,12 +50,10 @@ Class CreateCourseWindow
                 End Using
             End Using
 
-            MessageBox.Show("Course created successfully.")
-            Me.Close()
-
+            MessageBox.Show("Course created successfully.", "Success", MessageBoxButton.OK, MessageBoxImage.Information)
+            Close()
         Catch ex As Exception
-            MessageBox.Show(ex.Message)
+            MessageBox.Show(ex.Message, "Create Course Error", MessageBoxButton.OK, MessageBoxImage.Error)
         End Try
     End Sub
-
 End Class
