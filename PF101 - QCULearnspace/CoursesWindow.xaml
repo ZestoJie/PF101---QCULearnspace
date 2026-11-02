@@ -53,9 +53,25 @@
         </Grid.ColumnDefinitions>
 
         <!-- SIDEBAR -->
-        <Border Grid.Column="0" Background="{StaticResource BrandNavyBrush}">
+        <Border Grid.Column="0" 
+                Background="{StaticResource BrandNavyBrush}">
             <StackPanel>
-                <StackPanel Margin="18,24,18,30"><Border Width="52" Height="52" CornerRadius="26" Background="White"><TextBlock Text="QCU" Foreground="{StaticResource BrandNavyBrush}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="QCU LearnSpace" Foreground="White" FontWeight="Bold" Margin="0,10,0,0" /></StackPanel>
+                <StackPanel Margin="18,24,18,30">
+                    <Border Width="52" Height="52" 
+                            CornerRadius="26" 
+                            Background="White">
+                        <TextBlock Text="QCU" 
+                                   Foreground="{StaticResource BrandNavyBrush}" 
+                                   FontWeight="Bold" 
+                                   HorizontalAlignment="Center" 
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="QCU LearnSpace" 
+                               Foreground="White" 
+                               FontWeight="Bold" 
+                               Margin="0,10,0,0" />
+                </StackPanel>
+
                 <Button Content="⌂   Dashboard" Style="{StaticResource SidebarButton}" Click="Dashboard_Click" />
                 <Button Content="▣   My Classes" Style="{StaticResource SidebarButton}" Background="{StaticResource BrandGoldBrush}" Foreground="{StaticResource BrandDarkNavyBrush}" />
                 <Button Content="▤   Class Materials" Style="{StaticResource SidebarButton}" Click="Materials_Click" />
@@ -64,41 +80,88 @@
                 <Button Content="⌂   Facility Booking" Style="{StaticResource SidebarButton}" Click="Booking_Click" />
             </StackPanel>
         </Border>
+
         <Grid Grid.Column="1" Margin="28">
-            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-            <StackPanel><TextBlock Text="My Classes" FontSize="28" FontWeight="Bold" Foreground="{StaticResource BrandTextBrush}" /><TextBlock Text="Manage your classes, share invite codes, and access class materials" Foreground="{StaticResource BrandMutedTextBrush}" Margin="0,4,0,18" /></StackPanel>
-            <Border x:Name="JoinClassPanel" Grid.Row="1" Style="{StaticResource CardBorder}" Visibility="Collapsed"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="Join a Class" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0" /><TextBox x:Name="JoinClassCodeBox" Width="200" Style="{StaticResource FieldBox}" ToolTip="Enter class code" /><Button Content="Join Class" Style="{StaticResource GoldButton}" Click="JoinClass_Click" Margin="10,0,0,0" /></StackPanel></Border>
-            <Border x:Name="CreateClassPanel" Grid.Row="1" Style="{StaticResource CardBorder}" Visibility="Collapsed">
-                <StackPanel>
-                    <TextBlock Text="Create a Class" FontWeight="Bold" Margin="0,0,0,8" />
-                    <WrapPanel>
-                        <StackPanel Margin="0,0,8,4">
-                            <TextBlock Text="Course Code" FontWeight="SemiBold" Foreground="{StaticResource BrandTextBrush}" Margin="0,0,0,4" />
-                            <TextBox x:Name="CourseCodeBox" Width="120" Style="{StaticResource FieldBox}" ToolTip="Enter the course code" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,8,4">
-                            <TextBlock Text="Class / Invite Code" FontWeight="SemiBold" Foreground="{StaticResource BrandTextBrush}" Margin="0,0,0,4" />
-                            <TextBox x:Name="ClassCodeBox" Width="150" Style="{StaticResource FieldBox}" ToolTip="Students use this code to join your class" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,8,4">
-                            <TextBlock Text="Class Name" FontWeight="SemiBold" Foreground="{StaticResource BrandTextBrush}" Margin="0,0,0,4" />
-                            <TextBox x:Name="CourseNameBox" Width="220" Style="{StaticResource FieldBox}" ToolTip="Enter the class name" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,8,4">
-                            <TextBlock Text="Description (optional)" FontWeight="SemiBold" Foreground="{StaticResource BrandTextBrush}" Margin="0,0,0,4" />
-                            <TextBox x:Name="CourseDescriptionBox" Width="260" Style="{StaticResource FieldBox}" ToolTip="Add a short class description" />
-                        </StackPanel>
-                        <Button Content="Create Class" Style="{StaticResource GoldButton}" Click="CreateCourse_Click" Margin="8,22,0,4" />
-                    </WrapPanel>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- HEADER -->
+            <DockPanel Margin="0,0,0,18" LastChildFill="True">
+                <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <TextBlock Text="My Classes"
+                   FontSize="28"
+                   FontWeight="Bold"
+                   Foreground="{StaticResource BrandTextBrush}" />
+
+                    <TextBlock Text="Manage your classes, share invite codes, and access class materials"
+                   Foreground="{StaticResource BrandMutedTextBrush}"
+                   Margin="0,4,0,0" />
+                </StackPanel>
+
+                <Button x:Name="CreateCourseButton"
+            Content="Create Class"
+            DockPanel.Dock="Right"
+            Width="150"
+            Height="38"
+            Click="CreateCourse_Click"
+            Background="#F4B400"
+            Foreground="#111111"
+            FontWeight="Bold"
+            BorderThickness="0"
+            Cursor="Hand"
+            HorizontalAlignment="Right" />
+            </DockPanel>
+
+            <Border x:Name="JoinClassPanel" 
+                    Grid.Row="1" Style="{StaticResource CardBorder}" 
+                    Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal" 
+                            VerticalAlignment="Center">
+                    <TextBlock Text="Join a Class" 
+                               FontWeight="Bold" 
+                               VerticalAlignment="Center" 
+                               Margin="0,0,12,0" />
+                    <TextBox x:Name="JoinClassCodeBox" 
+                             Width="200" Style="{StaticResource FieldBox}" 
+                             ToolTip="Enter class code" />
+                    <Button Content="Join Class" 
+                            Style="{StaticResource GoldButton}" 
+                            Click="JoinClass_Click" 
+                            Margin="10,0,0,0" />
                 </StackPanel>
             </Border>
+
             <Grid Grid.Row="2" Margin="0,0,0,12">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="160" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="160" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
                 <TextBox x:Name="SearchBox" Height="38" Style="{StaticResource FieldBox}" TextChanged="SearchBox_TextChanged" ToolTip="Search classes" />
-                <ComboBox x:Name="SemesterComboBox" Grid.Column="1" Height="38" Margin="12,4,0,4" SelectedIndex="0" SelectionChanged="SemesterComboBox_SelectionChanged"><ComboBoxItem>All Semesters</ComboBoxItem><ComboBoxItem>Current Semester</ComboBoxItem></ComboBox>
+                <ComboBox x:Name="SemesterComboBox" Grid.Column="1" Height="38" Margin="12,4,0,4" SelectedIndex="0" SelectionChanged="SemesterComboBox_SelectionChanged">
+                    <ComboBoxItem>All Semesters</ComboBoxItem>
+                    <ComboBoxItem>Current Semester</ComboBoxItem>
+                </ComboBox>
                 <Button x:Name="CopyInviteCodeButton" Grid.Column="2" Content="Copy Invite Code" Style="{StaticResource GoldButton}" Click="CopyInviteCode_Click" Margin="12,4,0,4" Padding="12,5" Visibility="Collapsed" />
             </Grid>
-            <DataGrid x:Name="CoursesGrid" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="52" Background="White" BorderBrush="#D9DCE7" MouseDoubleClick="CoursesGrid_MouseDoubleClick">
+
+            <DataGrid x:Name="CoursesGrid"
+                      Grid.Row="3"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserAddRows="False"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal"
+                      RowHeight="52"
+                      Background="White"
+                      BorderBrush="#D9DCE7"
+                      MouseDoubleClick="CoursesGrid_MouseDoubleClick">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Class Code" Binding="{Binding CourseCode}" Width="110" />
                     <DataGridTextColumn Header="Class Title" Binding="{Binding CourseName}" Width="2*" />
@@ -109,8 +172,19 @@
                     <DataGridTextColumn Header="Progress" Binding="{Binding Progress}" Width="100" />
                 </DataGrid.Columns>
             </DataGrid>
-            <TextBlock x:Name="StatusText" Grid.Row="3" Foreground="#B45309" TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="0,0,0,2" />
-            <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0"><Button Content="◀" Style="{StaticResource GoldButton}" Padding="12,6" /><Button Content="1" Style="{StaticResource BrandButton}" Padding="12,6" Margin="6,0" /><Button Content="▶" Style="{StaticResource GoldButton}" Padding="12,6" /></StackPanel>
+
+            <TextBlock x:Name="StatusText"
+                       Grid.Row="3"
+                       Foreground="#B45309"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Bottom"
+                       Margin="0,0,0,2" />
+
+            <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Content="◀" Style="{StaticResource GoldButton}" Padding="12,6" />
+                <Button Content="1" Style="{StaticResource BrandButton}" Padding="12,6" Margin="6,0" />
+                <Button Content="▶" Style="{StaticResource GoldButton}" Padding="12,6" />
+            </StackPanel>
         </Grid>
     </Grid>
 </UserControl>
