@@ -3,9 +3,10 @@ Imports Microsoft.Win32
 Imports System.Data
 Imports System.Globalization
 Imports System.Windows
+Imports System.Windows.Controls
 
 Partial Public Class StudentSectionWindow
-    Inherits Window
+    Inherits UserControl
 
     Private ReadOnly _section As String
     Private _table As DataTable
@@ -165,6 +166,10 @@ Partial Public Class StudentSectionWindow
     Private Sub LoadFacilities(conn As MySqlConnection)
         _table = Query("SELECT facility_id AS ID, name AS Facility, type AS Type, capacity AS Capacity, location AS Location, description AS Description FROM facilities WHERE is_active = 1 ORDER BY name")
         FacilitiesGrid.ItemsSource = _table.DefaultView
+        FacilityIdBox.Clear()
+        StatusText.Text = If(_table.Rows.Count = 0,
+                             "No active facilities are available. Contact an administrator to add or activate a facility.",
+                             _table.Rows.Count.ToString() & " active facilities available. Select one to book.")
     End Sub
 
     Private Sub LoadReservations(conn As MySqlConnection)
@@ -196,7 +201,7 @@ Partial Public Class StudentSectionWindow
 
     Private Sub FacilitySelected(sender As Object, e As Controls.SelectionChangedEventArgs)
         Dim row = TryCast(FacilitiesGrid.SelectedItem, DataRowView)
-        If row IsNot Nothing Then FacilityIdBox.Text = row("ID").ToString()
+        FacilityIdBox.Text = If(row Is Nothing, String.Empty, row("ID").ToString())
     End Sub
 
     Private Sub SubmitAssignment_Click(sender As Object, e As RoutedEventArgs)
@@ -232,26 +237,36 @@ Partial Public Class StudentSectionWindow
             If Not DateTime.TryParseExact(ReservationDateBox.Text.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dateValue) Then Throw New ArgumentException("Use yyyy-MM-dd for the date.")
             If Not DateTime.TryParse(ReservationStartBox.Text.Trim(), startValue) OrElse Not DateTime.TryParse(ReservationEndBox.Text.Trim(), endValue) Then Throw New ArgumentException("Enter valid start and end times.")
             If endValue.TimeOfDay <= startValue.TimeOfDay Then Throw New ArgumentException("End time must be after start time.")
+            If dateValue.Date < Date.Today Then Throw New ArgumentException("Choose today or a future date.")
+            If dateValue.Date = Date.Today AndAlso startValue.TimeOfDay <= DateTime.Now.TimeOfDay Then Throw New ArgumentException("Choose a start time that has not passed.")
+            If String.IsNullOrWhiteSpace(ReservationPurposeBox.Text) Then Throw New ArgumentException("Enter the purpose of the reservation.")
             Using conn As New MySqlConnection(Auth.ConnectionString)
                 conn.Open()
-                Using conflict As New MySqlCommand("SELECT COUNT(*) FROM reservations WHERE facility_id = @facility AND reservation_date = @date AND status <> 'cancelled' AND start_time < @end AND end_time > @start", conn)
-                    conflict.Parameters.AddWithValue("@facility", facilityId)
-                    conflict.Parameters.AddWithValue("@date", dateValue.Date)
-                    conflict.Parameters.AddWithValue("@start", startValue.TimeOfDay)
-                    conflict.Parameters.AddWithValue("@end", endValue.TimeOfDay)
-                    If Convert.ToInt32(conflict.ExecuteScalar()) > 0 Then Throw New ArgumentException("The facility is already reserved for that time.")
-                End Using
-                Using cmd As New MySqlCommand("INSERT INTO reservations (facility_id, user_id, reservation_date, start_time, end_time, purpose, status, created_at, updated_at) VALUES (@facility, @user_id, @date, @start, @end, @purpose, 'pending', NOW(), NOW())", conn)
-                    cmd.Parameters.AddWithValue("@facility", facilityId)
-                    cmd.Parameters.AddWithValue("@user_id", Session.CurrentUser.UserId)
-                    cmd.Parameters.AddWithValue("@date", dateValue.Date)
-                    cmd.Parameters.AddWithValue("@start", startValue.TimeOfDay)
-                    cmd.Parameters.AddWithValue("@end", endValue.TimeOfDay)
-                    cmd.Parameters.AddWithValue("@purpose", ReservationPurposeBox.Text.Trim())
-                    cmd.ExecuteNonQuery()
+                Using transaction As MySqlTransaction = conn.BeginTransaction()
+                    Using facilityLock As New MySqlCommand("SELECT facility_id FROM facilities WHERE facility_id = @facility_id AND is_active = 1 FOR UPDATE", conn, transaction)
+                        facilityLock.Parameters.AddWithValue("@facility_id", facilityId)
+                        If facilityLock.ExecuteScalar() Is Nothing Then Throw New ArgumentException("Select an active facility.")
+                    End Using
+                    Using conflict As New MySqlCommand("SELECT COUNT(*) FROM reservations WHERE facility_id = @facility AND reservation_date = @date AND status IN ('pending', 'approved') AND start_time < @end AND end_time > @start", conn, transaction)
+                        conflict.Parameters.AddWithValue("@facility", facilityId)
+                        conflict.Parameters.AddWithValue("@date", dateValue.Date)
+                        conflict.Parameters.AddWithValue("@start", startValue.TimeOfDay)
+                        conflict.Parameters.AddWithValue("@end", endValue.TimeOfDay)
+                        If Convert.ToInt32(conflict.ExecuteScalar()) > 0 Then Throw New ArgumentException("The facility is already requested or approved for that time.")
+                    End Using
+                    Using cmd As New MySqlCommand("INSERT INTO reservations (facility_id, user_id, reservation_date, start_time, end_time, purpose, status, created_at, updated_at) VALUES (@facility, @user_id, @date, @start, @end, @purpose, 'pending', NOW(), NOW())", conn, transaction)
+                        cmd.Parameters.AddWithValue("@facility", facilityId)
+                        cmd.Parameters.AddWithValue("@user_id", Session.CurrentUser.UserId)
+                        cmd.Parameters.AddWithValue("@date", dateValue.Date)
+                        cmd.Parameters.AddWithValue("@start", startValue.TimeOfDay)
+                        cmd.Parameters.AddWithValue("@end", endValue.TimeOfDay)
+                        cmd.Parameters.AddWithValue("@purpose", ReservationPurposeBox.Text.Trim())
+                        cmd.ExecuteNonQuery()
+                    End Using
+                    transaction.Commit()
                 End Using
             End Using
-            StatusText.Text = "Booking request submitted."
+            StatusText.Text = "Booking request submitted and pending administrator approval."
             LoadSection()
         Catch ex As Exception
             StatusText.Text = ex.Message
@@ -333,18 +348,14 @@ Partial Public Class StudentSectionWindow
     End Sub
 
     Private Sub OpenSection(section As String)
-        Dim window As New StudentSectionWindow(section) With {.Owner = Owner}
-        window.Show()
-        Close()
+        AppNavigator.Navigate(New StudentSectionWindow(section))
     End Sub
 
     Private Sub Dashboard_Click(sender As Object, e As RoutedEventArgs)
-        Close()
+        AppNavigator.NavigateHome()
     End Sub
     Private Sub Classes_Click(sender As Object, e As RoutedEventArgs)
-        Dim window As New CoursesWindow With {.Owner = Owner}
-        window.Show()
-        Close()
+        AppNavigator.Navigate(New CoursesWindow())
     End Sub
     Private Sub Materials_Click(sender As Object, e As RoutedEventArgs)
         OpenSection("materials")
@@ -365,24 +376,23 @@ Partial Public Class StudentSectionWindow
         OpenSection("reservations")
     End Sub
     Private Sub Profile_Click(sender As Object, e As RoutedEventArgs)
-        Dim profile As New ProfileWindow With {.Owner = Me}
-        profile.ShowDialog()
+        Dim profile As New ProfileWindow()
+        AppNavigator.ShowDialog(profile)
     End Sub
     Private Sub ItemsGrid_MouseDoubleClick(sender As Object, e As Input.MouseButtonEventArgs)
         Dim row = TryCast(ItemsGrid.SelectedItem, DataRowView)
         If row Is Nothing Then Return
         If _section = "reservations" Then
-            Dim details As New ReservationDetailWindow(Convert.ToInt32(row("ID"))) With {.Owner = Me}
-            details.ShowDialog()
+            Dim details As New ReservationDetailWindow(Convert.ToInt32(row("ID")))
+            AppNavigator.ShowDialog(details)
             LoadSection()
         ElseIf _section = "submissions" Then
-            Dim details As New SubmissionDetailWindow(Convert.ToInt32(row("ID"))) With {.Owner = Me}
-            details.ShowDialog()
+            Dim details As New SubmissionDetailWindow(Convert.ToInt32(row("ID")))
+            AppNavigator.ShowDialog(details)
             LoadSection()
         End If
     End Sub
     Private Sub Logout_Click(sender As Object, e As RoutedEventArgs)
-        Session.CurrentUser = Nothing
-        Close()
+        AppNavigator.Logout()
     End Sub
 End Class

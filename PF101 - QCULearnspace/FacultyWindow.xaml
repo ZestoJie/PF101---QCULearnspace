@@ -1,0 +1,337 @@
+<UserControl 
+    x:Class="FacultyWindow" 
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" 
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" 
+    Background="{StaticResource BrandBackgroundBrush}">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+        <ColumnDefinition 
+            Width="215"/>
+        <ColumnDefinition 
+            Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Border Grid.Column="0" 
+                Background="{StaticResource BrandNavyBrush}">
+            <DockPanel>
+
+                <StackPanel DockPanel.Dock="Top" 
+                        Margin="18,24,18,28">
+                    
+                    <Border Width="52" Height="52" 
+                        CornerRadius="26" 
+                        Background="White">
+                    <TextBlock Text="QCU" 
+                        Foreground="{StaticResource BrandNavyBrush}" 
+                        FontWeight="Bold" 
+                        HorizontalAlignment="Center" 
+                        VerticalAlignment="Center"/>
+                        
+                    </Border>
+
+                    <TextBlock Text="QCU LearnSpace" 
+                           Foreground="White" 
+                           FontWeight="Bold" 
+                           Margin="0,10,0,0"/>
+                    
+                    <TextBlock Text="FACULTY PORTAL" 
+                           Foreground="{StaticResource BrandGoldBrush}" 
+                           FontSize="10" 
+                           Margin="0,4,0,0"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" 
+                        Margin="0,0,0,18">
+                    
+                    <Button Content="↪   Logout" 
+                        Style="{StaticResource SidebarButton}" 
+                        Click="Logout_Click"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <Button Content="⌂   Dashboard" 
+                        Style="{StaticResource SidebarButton}" 
+                        Click="Dashboard_Click"/>
+                    
+                    <Button Content="▣   My Classes" 
+                        Style="{StaticResource SidebarButton}" 
+                        Click="Classes_Click"/>
+                    
+                    <Button Content="▤   Learning Materials" 
+                        Style="{StaticResource SidebarButton}" 
+                        Click="Materials_Click"/>
+                    
+                    <Button 
+                        Content="◈   Announcements" Style="{StaticResource SidebarButton}" 
+                        Click="Announcements_Click"/>
+                    
+                    <Button Content="☑   Activities" 
+                        Style="{StaticResource SidebarButton}" 
+                        Click="Activities_Click"/>
+                    
+                    <Button 
+                    Content="✎   Submissions" Style="{StaticResource SidebarButton}" 
+                    Click="Submissions_Click"/>
+                    
+                    <Button 
+                        Content="⌂   Faculty Booking" 
+                        Style="{StaticResource SidebarButton}" 
+                        Click="Booking_Click"/>
+                    
+                    <Button 
+                        Content="▦   My Reservations" 
+                        Style="{StaticResource SidebarButton}" 
+                        Click="Reservations_Click"/>
+                    
+                    <Button 
+                        Content="●   Profile" 
+                        Style="{StaticResource SidebarButton}" 
+                        Click="Profile_Click"/>
+                    
+                </StackPanel>
+                
+            </DockPanel>
+            
+        </Border>
+        
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="76"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0" 
+                Background="{StaticResource BrandDarkNavyBrush}" 
+                Padding="28,0">
+                <StackPanel 
+                    VerticalAlignment="Center">
+                    <TextBlock x:Name="WelcomeText" 
+                               Foreground="White" 
+                               FontSize="24" 
+                               FontWeight="Bold"/>
+
+                    <TextBlock Text="Faculty | QCU Learning Portal" 
+                           Foreground="#D9DCEF" 
+                           FontSize="11"/>
+                </StackPanel>
+
+            </Border>
+            <ScrollViewer Grid.Row="1">
+                <StackPanel Margin="26">
+                    <TextBlock Text="Dashboard" 
+                           FontSize="28" 
+                           FontWeight="Bold" 
+                           Foreground="{StaticResource BrandTextBrush}" 
+                           Margin="0,0,0,16"/>
+                    <UniformGrid 
+                        Columns="4">
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <TextBlock 
+                                Text="ENROLLED CLASSES" 
+                                Foreground="Gray" FontWeight="Bold"/>
+                                <TextBlock x:Name="ClassesCountText" 
+                                       Text="0" 
+                                       FontSize="28" 
+                                       FontWeight="Bold" 
+                                       Foreground="#FF1E246B"/>
+                                <TextBlock Text="My active classes" 
+                                           Foreground="Gray"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <TextBlock Text="PENDING SUBMISSIONS" 
+                                           Foreground="Gray" FontWeight="Bold"/>
+                                <TextBlock x:Name="PendingSubmissionsText" 
+                                           Text="0" 
+                                           FontSize="28" 
+                                           FontWeight="Bold" 
+                                           Foreground="#FFDCA23D"/>
+                                <TextBlock Text="Assignment to review" 
+                                    Foreground="Gray"/>
+                            </StackPanel>
+                        </Border>
+                        <Border 
+                        Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <TextBlock Text="FACILITY BOOKINGS" 
+                                       Foreground="Gray" FontWeight="Bold"/>
+                                <TextBlock x:Name="BookingsCountText" 
+                                       Text="0" 
+                                       FontSize="28" 
+                                       FontWeight="Bold" 
+                                       Foreground="#FF1E246B"/>
+                                <TextBlock Text="Approved reservations" 
+                                Foreground="Gray"/>
+                            </StackPanel>
+                        </Border>
+                        <Border 
+                        Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <TextBlock Text="UPCOMING" 
+                                       Foreground="Gray" FontWeight="Bold"/>
+                                <TextBlock x:Name="UpcomingClassesText" 
+                                       Text="0" 
+                                       FontSize="28" 
+                                       FontWeight="Bold" Foreground="#FFF5AA00"/>
+                                <TextBlock Text="Upcoming classes" 
+                                Foreground="Gray"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                    <Grid 
+                    Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition 
+                            Width="*"/>
+                            <ColumnDefinition 
+                            Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border 
+                        Grid.Column="0" 
+                        Style="{StaticResource CardBorder}" Margin="0,0,12,51">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock Text="My Classes" 
+                                           FontSize="19" 
+                                           FontWeight="Bold"/>
+                                    <Button 
+                                    Content="View all" 
+                                        DockPanel.Dock="Right" 
+                                        Style="{StaticResource GoldButton}" 
+                                        Click="Classes_Click" 
+                                        Padding="10,5" Width="130" 
+                                    HorizontalAlignment="Right"/>
+                                </DockPanel>
+                                <Grid Grid.Row="2">
+                                    <TextBlock x:Name="NoClassesText"
+                                        Text="No classes joined yet."
+                                        Foreground="#7A7A7A"
+                                        FontSize="14"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Top"
+                                        Visibility="Visible" 
+                                        Margin="126,122,0,0"/>
+
+                                    <ListBox x:Name="ClassesList"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Visibility="Collapsed"
+                                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="Background" Value="Transparent"/>
+                                                <Setter Property="BorderThickness" Value="0"/>
+                                                <Setter Property="Padding" Value="0"/>
+                                                <Setter Property="Margin" Value="0"/>
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Margin="0,0,0,10"
+                                                    Padding="8,8,8,8"
+                                                    Background="Transparent"
+                                                    CornerRadius="8">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}"
+                                                            FontWeight="Bold"
+                                                            FontSize="15"
+                                                            Foreground="#1F1F1F"/>
+
+                                                        <TextBlock Text="{Binding Code}"
+                                                            Foreground="#5F6368"
+                                                            FontSize="12"
+                                                            Margin="0,2,0,0"/>
+
+                                                        <TextBlock Text="{Binding Section}"
+                                                            Foreground="#7A7A7A"
+                                                            FontSize="11"
+                                                            Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border 
+                        Grid.Column="1" 
+                        Style="{StaticResource CardBorder}" Margin="0,0,12,51">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock Text="Recent Submissions" 
+                                           FontSize="19" 
+                                           FontWeight="Bold"/>
+                                    <Button 
+                                    Content="View all" 
+                                    DockPanel.Dock="Right" 
+                                    Style="{StaticResource GoldButton}" 
+                                    Click="Submissions_Click" 
+                                    Padding="10,5" Width="131" 
+                                    HorizontalAlignment="Right"/>
+                                </DockPanel>
+                                <Grid Grid.Row="2">
+                                    <TextBlock x:Name="NoSubmissionsText"       
+                                        Text="No recent submissions."
+                                        Foreground="#7A7A7A"
+                                        FontSize="14"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Top"
+                                        Visibility="Visible" Margin="126,122,0,0"/>
+                                    <ListBox x:Name="RecentSubmissionsList"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Visibility="Collapsed"
+                                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="Background" Value="Transparent"/>
+                                                <Setter Property="BorderThickness" Value="0"/>
+                                                <Setter Property="Padding" Value="0"/>
+                                                <Setter Property="Margin" Value="0"/>
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Margin="0,0,0,10"
+                                                        Padding="8,8,8,8"
+                                                        Background="Transparent"
+                                                        CornerRadius="8">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Assignment}"
+                                                                    FontWeight="Bold"
+                                                                    FontSize="15"
+                                                                    Foreground="#1F1F1F"/>
+
+                                                        <TextBlock Text="{Binding Student}"
+                                                                    Foreground="#5F6368"
+                                                                    FontSize="12"
+                                                                    Margin="0,2,0,0"/>
+
+                                                        <TextBlock Text="{Binding Course}"
+                                                                    Foreground="#7A7A7A"
+                                                                    FontSize="11"
+                                                                    Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <TextBlock x:Name="StatusText" 
+                           Foreground="#B45309" 
+                           TextWrapping="Wrap" 
+                           Margin="0,10,0,0"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,7 +1,8 @@
 Imports System.Windows
+Imports System.Windows.Controls
 
-Partial Public Class LoginWindow
-    Inherits Window
+Partial Public Class LoginView
+    Inherits UserControl
 
     Private _registerWindow As RegisterWindow
 
@@ -10,11 +11,7 @@ Partial Public Class LoginWindow
     End Sub
 
     Private Sub ForgotPassword_Click(sender As Object, e As RoutedEventArgs)
-
-        Dim forgot As New ForgotPasswordWindow()
-        forgot.Show()
-        Me.Close()
-
+        AppNavigator.Navigate(New ForgotPasswordView())
     End Sub
 
     Private Sub LoginButton_Click(sender As Object, e As RoutedEventArgs)
@@ -24,29 +21,21 @@ Partial Public Class LoginWindow
         Dim result = Auth.Authenticate(email, password)
         If result.Success Then
             Session.CurrentUser = result.User
-            If Owner Is Nothing Then
-                Dim landingWindow As Window
-                Try
-                    If result.User.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
-                        landingWindow = New AdminWindow()
-                    ElseIf result.User.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase) Then
-                        landingWindow = New FacultyWindow()
-                    Else
-                        landingWindow = New MainWindow()
-                    End If
-                Catch ex As Exception
-                    Dim detail = ex.ToString() & vbCrLf & If(ex.InnerException IsNot Nothing, "INNER: " & ex.InnerException.ToString(), "")
-                    IO.File.WriteAllText(IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "admin_error.log"), detail)
-                    MessageBox.Show(detail, "Portal Error", MessageBoxButton.OK, MessageBoxImage.Error)
-                    Session.CurrentUser = Nothing
-                    Return
-                End Try
-                landingWindow.Show()
-                Application.Current.MainWindow = landingWindow
-                Close()
-            Else
-                DialogResult = True
-            End If
+            Try
+                If result.User.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
+                    AppNavigator.Navigate(New AdminWindow())
+                ElseIf result.User.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase) Then
+                    AppNavigator.Navigate(New FacultyWindow())
+                Else
+                    AppNavigator.Navigate(New MainWindow())
+                End If
+            Catch ex As Exception
+                Dim detail = ex.ToString() & vbCrLf & If(ex.InnerException IsNot Nothing, "INNER: " & ex.InnerException.ToString(), "")
+                IO.File.WriteAllText(IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "admin_error.log"), detail)
+                MessageBox.Show(detail, "Portal Error", MessageBoxButton.OK, MessageBoxImage.Error)
+                Session.CurrentUser = Nothing
+                Return
+            End Try
         Else
             MessageBox.Show(result.ErrorMessage, "Sign-in failed", MessageBoxButton.OK, MessageBoxImage.Warning)
         End If
@@ -58,10 +47,10 @@ Partial Public Class LoginWindow
             Return
         End If
 
-        _registerWindow = New RegisterWindow With {.Owner = Me}
+        _registerWindow = New RegisterWindow()
         AddHandler _registerWindow.Closed, Sub() _registerWindow = Nothing
         Dim reg = _registerWindow
-        Dim dlg = reg.ShowDialog()
+        Dim dlg = AppNavigator.ShowDialog(reg)
         If dlg.HasValue AndAlso dlg.Value Then
             ' Optionally prefill username after successful registration
             If Not String.IsNullOrEmpty(reg.RegisteredEmail) Then
