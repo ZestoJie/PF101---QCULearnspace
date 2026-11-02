@@ -247,6 +247,7 @@
                             <TextBox x:Name="AdminClassCodeBox" Width="120" Style="{StaticResource ToolbarBox}" ToolTip="Class code" />
                             <TextBox x:Name="AdminCourseNameBox" Width="200" Style="{StaticResource ToolbarBox}" ToolTip="Course title" />
                             <TextBox x:Name="AdminCourseDescriptionBox" Width="230" Style="{StaticResource ToolbarBox}" ToolTip="Description" />
+                            <ComboBox x:Name="AdminCourseInstructorBox" Width="180" Style="{StaticResource ToolbarBox}" ToolTip="Instructor" />
                             <Button Content="+ Add Course" Style="{StaticResource GoldButton}" Click="AddCourse_Click" />
                         </WrapPanel>
 
@@ -277,11 +278,29 @@
 
                         <!-- Add Facility Input Form -->
                         <WrapPanel Grid.Row="1" Margin="0,0,0,12" VerticalAlignment="Center">
-                            <TextBox x:Name="AdminFacilityNameBox" Width="180" Style="{StaticResource ToolbarBox}" ToolTip="Facility name" />
-                            <TextBox x:Name="AdminFacilityTypeBox" Width="120" Style="{StaticResource ToolbarBox}" ToolTip="Type" />
-                            <TextBox x:Name="AdminFacilityCapacityBox" Width="90" Style="{StaticResource ToolbarBox}" ToolTip="Capacity" />
-                            <TextBox x:Name="AdminFacilityLocationBox" Width="170" Style="{StaticResource ToolbarBox}" ToolTip="Location" />
-                            <Button Content="+ Add Facility" Style="{StaticResource GoldButton}" Click="AddFacility_Click" />
+                            <StackPanel Width="180" Margin="0,0,8,0">
+                                <TextBlock Text="Facility Name" Foreground="{StaticResource BrandMutedTextBrush}" FontSize="11" Margin="0,0,0,3" />
+                                <TextBox x:Name="AdminFacilityNameBox" Style="{StaticResource ToolbarBox}" ToolTip="Enter facility name" />
+                            </StackPanel>
+                            <StackPanel Width="120" Margin="0,0,8,0">
+                                <TextBlock Text="Type" Foreground="{StaticResource BrandMutedTextBrush}" FontSize="11" Margin="0,0,0,3" />
+                                <TextBox x:Name="AdminFacilityTypeBox" Style="{StaticResource ToolbarBox}" ToolTip="Enter facility type" />
+                            </StackPanel>
+                            <StackPanel Width="90" Margin="0,0,8,0">
+                                <TextBlock Text="Capacity" Foreground="{StaticResource BrandMutedTextBrush}" FontSize="11" Margin="0,0,0,3" />
+                                <TextBox x:Name="AdminFacilityCapacityBox" Style="{StaticResource ToolbarBox}" ToolTip="Enter capacity" />
+                            </StackPanel>
+                            <StackPanel Width="170" Margin="0,0,8,0">
+                                <TextBlock Text="Location" Foreground="{StaticResource BrandMutedTextBrush}" FontSize="11" Margin="0,0,0,3" />
+                                <TextBox x:Name="AdminFacilityLocationBox" Style="{StaticResource ToolbarBox}" ToolTip="Enter location" />
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Bottom">
+                                <TextBlock Text="Actions" Foreground="{StaticResource BrandMutedTextBrush}" FontSize="11" Margin="0,0,0,3" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="+ Add Facility" Style="{StaticResource GoldButton}" Click="AddFacility_Click" />
+                                    <Button Content="Activate / Deactivate Selected" Style="{StaticResource BrandButton}" Click="ToggleFacilityActive_Click" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </StackPanel>
                         </WrapPanel>
 
                         <!-- DataGrid -->
@@ -337,7 +356,6 @@
                     <Grid x:Name="ReportsPanel" Visibility="Collapsed">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
@@ -349,19 +367,8 @@
                             <Button x:Name="ReportTabBooking" Content="Booking Reports" Style="{StaticResource TabButton}" Click="ReportTab_Click" Tag="booking" />
                         </WrapPanel>
 
-                        <!-- Date Range and Action -->
-                        <WrapPanel Grid.Row="1" Margin="0,0,0,12" VerticalAlignment="Center">
-                            <ComboBox x:Name="ReportRangeCombo" Width="280" Style="{StaticResource ToolbarBox}">
-                                <ComboBoxItem IsSelected="True">Last 30 days</ComboBoxItem>
-                                <ComboBoxItem>Last 7 days</ComboBoxItem>
-                                <ComboBoxItem>This academic year</ComboBoxItem>
-                                <ComboBoxItem>All time</ComboBoxItem>
-                            </ComboBox>
-                            <Button Content="Generate Report" Style="{StaticResource BrandButton}" Click="GenerateReport_Click" />
-                        </WrapPanel>
-
                         <!-- Reports Split Layout -->
-                        <Grid Grid.Row="2">
+                        <Grid Grid.Row="1">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="260" />
                                 <ColumnDefinition Width="*" />
@@ -406,38 +413,15 @@
                                 <TextBlock x:Name="SettingsTitleText" Text="General Settings" FontSize="16" FontWeight="Bold" Foreground="{StaticResource BrandTextBrush}" Margin="0,0,0,14" />
 
                                 <Grid x:Name="SettingsGeneralPanel">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-
-                                    <!-- Left Column Form Inputs -->
-                                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                                        <TextBlock Text="System Name" Foreground="{StaticResource BrandMutedTextBrush}" FontSize="12" Margin="0,0,0,4" />
-                                        <TextBox x:Name="SettingSystemNameBox" Text="QCU LearnSpace" Style="{StaticResource ToolbarBox}" Margin="0,0,0,14" />
-
-                                        <TextBlock Text="Academic Year" Foreground="{StaticResource BrandMutedTextBrush}" FontSize="12" Margin="0,0,0,4" />
-                                        <TextBox x:Name="SettingAcademicYearBox" Text="2025 - 2026" Style="{StaticResource ToolbarBox}" />
-                                    </StackPanel>
-
-                                    <!-- Right Column Form Inputs -->
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock Text="Branch" Foreground="{StaticResource BrandMutedTextBrush}" FontSize="12" Margin="0,0,0,4" />
-                                        <TextBox x:Name="SettingBranchBox" Text="QCU San Bartolome" Style="{StaticResource ToolbarBox}" Margin="0,0,0,14" />
-
-                                        <TextBlock Text="University President" Foreground="{StaticResource BrandMutedTextBrush}" FontSize="12" Margin="0,0,0,4" />
-                                        <TextBox x:Name="SettingPresidentBox" Text="Teresita V. Atienza" Style="{StaticResource ToolbarBox}" />
-                                    </StackPanel>
+                                    <TextBlock Text="Application settings are not stored in the current database schema."
+                                               Foreground="{StaticResource BrandMutedTextBrush}"
+                                               FontSize="13"
+                                               TextWrapping="Wrap" />
                                 </Grid>
 
                                 <!-- Stub for other sub-tabs -->
                                 <TextBlock x:Name="SettingsStubText" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{StaticResource BrandMutedTextBrush}" FontSize="13" Margin="0,10,0,0" />
 
-                                <!-- Action Buttons -->
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                                    <Button Content="Cancel" Background="#C0392B" Foreground="White" BorderThickness="0" Padding="20,9" Cursor="Hand" FontWeight="SemiBold" Click="CancelSettings_Click" Margin="0,0,10,0" />
-                                    <Button Content="Submit Changes" Style="{StaticResource BrandButton}" Click="SaveSettings_Click" />
-                                </StackPanel>
                             </StackPanel>
                         </Border>
                     </Grid>
