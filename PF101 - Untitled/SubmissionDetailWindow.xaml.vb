@@ -52,7 +52,7 @@ Partial Public Class SubmissionDetailWindow
     End Sub
 
     Private Sub Logout_Click(sender As Object, e As RoutedEventArgs)
-        Me.Close()
+        AppNavigator.Logout(Me)
     End Sub
 
 End Class

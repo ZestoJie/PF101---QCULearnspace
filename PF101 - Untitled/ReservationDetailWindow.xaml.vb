@@ -56,8 +56,7 @@ Partial Public Class ReservationDetailWindow
     End Sub
 
     Private Sub Logout_Click(sender As Object, e As RoutedEventArgs)
-        Session.CurrentUser = Nothing
-        Close()
+        AppNavigator.Logout(Me)
     End Sub
 
     Private Sub ReservationTabs_SelectionChanged(sender As Object, e As Controls.SelectionChangedEventArgs)

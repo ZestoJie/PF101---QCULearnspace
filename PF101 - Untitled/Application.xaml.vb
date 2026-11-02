@@ -10,9 +10,11 @@
                                                          "Application Error", MessageBoxButton.OK, MessageBoxImage.Error)
                                                      args.Handled = True
                                                  End Sub
-        Dim login As New LoginWindow()
-        MainWindow = login
-        login.Show()
+        WindowFullscreenBehavior.Initialize()
+        Dim shell As New AppShellWindow()
+        MainWindow = shell
+        AppNavigator.Navigate(New LoginView())
+        shell.Show()
     End Sub
 
 End Class

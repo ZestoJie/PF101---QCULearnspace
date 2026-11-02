@@ -1,6 +1,6 @@
-﻿Partial Public Class ForgotPasswordWindow
+﻿Partial Public Class ForgotPasswordView
 
-    Inherits Window
+    Inherits UserControl
 
     Public Sub New()
         InitializeComponent()
@@ -33,9 +33,7 @@
                             MessageBoxButton.OK,
                             MessageBoxImage.Information)
 
-            Dim login As New LoginWindow()
-            login.Show()
-            Me.Close()
+            AppNavigator.Navigate(New LoginView())
 
         Else
 
@@ -49,9 +47,7 @@
 
     Private Sub BackToLogin_Click(sender As Object, e As RoutedEventArgs)
 
-        Dim login As New LoginWindow()
-        login.Show()
-        Me.Close()
+        AppNavigator.Navigate(New LoginView())
 
     End Sub
 

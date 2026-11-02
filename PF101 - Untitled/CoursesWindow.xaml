@@ -1,14 +1,10 @@
 
-<Window x:Class="CoursesWindow"
+<UserControl x:Class="CoursesWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="My Classes - QCU LearnSpace"
-        Height="700" Width="1100"
-        MinHeight="560" MinWidth="850"
-        WindowStartupLocation="CenterOwner"
         Background="{StaticResource BrandBackgroundBrush}">
 
-    <Window.Resources>
+    <UserControl.Resources>
         <Style x:Key="PageTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="27"/>
             <Setter Property="FontWeight" Value="Bold"/>
@@ -48,7 +44,7 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
-    </Window.Resources>
+    </UserControl.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -117,4 +113,4 @@
             <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0"><Button Content="◀" Style="{StaticResource GoldButton}" Padding="12,6" /><Button Content="1" Style="{StaticResource BrandButton}" Padding="12,6" Margin="6,0" /><Button Content="▶" Style="{StaticResource GoldButton}" Padding="12,6" /></StackPanel>
         </Grid>
     </Grid>
-</Window>
+</UserControl>

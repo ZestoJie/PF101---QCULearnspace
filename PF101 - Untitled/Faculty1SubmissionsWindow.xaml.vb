@@ -103,7 +103,7 @@ Partial Public Class SubmissionsWindow
         sender As Object,
         e As RoutedEventArgs)
 
-        Me.Close()
+        AppNavigator.Logout(Me)
 
     End Sub
 

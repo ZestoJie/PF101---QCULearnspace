@@ -142,9 +142,8 @@ Public Module Auth
         Using rng = RandomNumberGenerator.Create()
             rng.GetBytes(salt)
         End Using
-        Using derive As New Rfc2898DeriveBytes(password, salt, iterations, HashAlgorithmName.SHA256)
-            Return String.Format("PBKDF2${0}${1}${2}", iterations, Convert.ToBase64String(salt), Convert.ToBase64String(derive.GetBytes(32)))
-        End Using
+        Dim hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, 32)
+        Return String.Format("PBKDF2${0}${1}${2}", iterations, Convert.ToBase64String(salt), Convert.ToBase64String(hash))
     End Function
 
     Private Function VerifyPassword(password As String, storedHash As String) As Boolean
@@ -153,9 +152,8 @@ Public Module Auth
         Dim iterations = Integer.Parse(parts(1))
         Dim salt = Convert.FromBase64String(parts(2))
         Dim expected = Convert.FromBase64String(parts(3))
-        Using derive As New Rfc2898DeriveBytes(password, salt, iterations, HashAlgorithmName.SHA256)
-            Return CryptographicOperations.FixedTimeEquals(derive.GetBytes(expected.Length), expected)
-        End Using
+        Dim actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, expected.Length)
+        Return CryptographicOperations.FixedTimeEquals(actual, expected)
     End Function
 
 End Module

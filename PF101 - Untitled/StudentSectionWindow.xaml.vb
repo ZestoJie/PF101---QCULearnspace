@@ -3,9 +3,10 @@ Imports Microsoft.Win32
 Imports System.Data
 Imports System.Globalization
 Imports System.Windows
+Imports System.Windows.Controls
 
 Partial Public Class StudentSectionWindow
-    Inherits Window
+    Inherits UserControl
 
     Private ReadOnly _section As String
     Private _table As DataTable
@@ -333,18 +334,14 @@ Partial Public Class StudentSectionWindow
     End Sub
 
     Private Sub OpenSection(section As String)
-        Dim window As New StudentSectionWindow(section) With {.Owner = Owner}
-        window.Show()
-        Close()
+        AppNavigator.Navigate(New StudentSectionWindow(section))
     End Sub
 
     Private Sub Dashboard_Click(sender As Object, e As RoutedEventArgs)
-        Close()
+        AppNavigator.NavigateHome()
     End Sub
     Private Sub Classes_Click(sender As Object, e As RoutedEventArgs)
-        Dim window As New CoursesWindow With {.Owner = Owner}
-        window.Show()
-        Close()
+        AppNavigator.Navigate(New CoursesWindow())
     End Sub
     Private Sub Materials_Click(sender As Object, e As RoutedEventArgs)
         OpenSection("materials")
@@ -365,24 +362,23 @@ Partial Public Class StudentSectionWindow
         OpenSection("reservations")
     End Sub
     Private Sub Profile_Click(sender As Object, e As RoutedEventArgs)
-        Dim profile As New ProfileWindow With {.Owner = Me}
-        profile.ShowDialog()
+        Dim profile As New ProfileWindow()
+        AppNavigator.ShowDialog(profile)
     End Sub
     Private Sub ItemsGrid_MouseDoubleClick(sender As Object, e As Input.MouseButtonEventArgs)
         Dim row = TryCast(ItemsGrid.SelectedItem, DataRowView)
         If row Is Nothing Then Return
         If _section = "reservations" Then
-            Dim details As New ReservationDetailWindow(Convert.ToInt32(row("ID"))) With {.Owner = Me}
-            details.ShowDialog()
+            Dim details As New ReservationDetailWindow(Convert.ToInt32(row("ID")))
+            AppNavigator.ShowDialog(details)
             LoadSection()
         ElseIf _section = "submissions" Then
-            Dim details As New SubmissionDetailWindow(Convert.ToInt32(row("ID"))) With {.Owner = Me}
-            details.ShowDialog()
+            Dim details As New SubmissionDetailWindow(Convert.ToInt32(row("ID")))
+            AppNavigator.ShowDialog(details)
             LoadSection()
         End If
     End Sub
     Private Sub Logout_Click(sender As Object, e As RoutedEventArgs)
-        Session.CurrentUser = Nothing
-        Close()
+        AppNavigator.Logout()
     End Sub
 End Class
