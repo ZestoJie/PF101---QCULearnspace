@@ -45,48 +45,48 @@
                     
                     <Button Content="↪   Logout" 
                         Style="{StaticResource SidebarButton}" 
-                        Click="Logout_Click"/>
+                        Command="{Binding LogoutCommand}"/>
                 </StackPanel>
 
                 <StackPanel>
                     <Button Content="⌂   Dashboard" 
                         Style="{StaticResource SidebarButton}" 
-                        Click="Dashboard_Click"/>
+                        Command="{Binding DashboardCommand}"/>
                     
                     <Button Content="▣   My Classes" 
                         Style="{StaticResource SidebarButton}" 
-                        Click="Classes_Click"/>
+                        Command="{Binding ClassesCommand}"/>
                     
                     <Button Content="▤   Learning Materials" 
                         Style="{StaticResource SidebarButton}" 
-                        Click="Materials_Click"/>
+                        Command="{Binding OpenSectionCommand}" CommandParameter="materials"/>
                     
                     <Button 
                         Content="◈   Announcements" Style="{StaticResource SidebarButton}" 
-                        Click="Announcements_Click"/>
+                        Command="{Binding OpenSectionCommand}" CommandParameter="announcements"/>
                     
                     <Button Content="☑   Activities" 
                         Style="{StaticResource SidebarButton}" 
-                        Click="Activities_Click"/>
+                        Command="{Binding OpenSectionCommand}" CommandParameter="activities"/>
                     
                     <Button 
                     Content="✎   Submissions" Style="{StaticResource SidebarButton}" 
-                    Click="Submissions_Click"/>
+                    Command="{Binding OpenSectionCommand}" CommandParameter="submissions"/>
                     
                     <Button 
                         Content="⌂   Faculty Booking" 
                         Style="{StaticResource SidebarButton}" 
-                        Click="Booking_Click"/>
+                        Command="{Binding OpenSectionCommand}" CommandParameter="booking"/>
                     
                     <Button 
                         Content="▦   My Reservations" 
                         Style="{StaticResource SidebarButton}" 
-                        Click="Reservations_Click"/>
+                        Command="{Binding OpenSectionCommand}" CommandParameter="reservations"/>
                     
                     <Button 
                         Content="●   Profile" 
                         Style="{StaticResource SidebarButton}" 
-                        Click="Profile_Click"/>
+                        Command="{Binding ProfileCommand}"/>
                     
                 </StackPanel>
                 
@@ -105,6 +105,7 @@
                 <StackPanel 
                     VerticalAlignment="Center">
                     <TextBlock x:Name="WelcomeText" 
+                               Text="{Binding WelcomeText}"
                                Foreground="White" 
                                FontSize="24" 
                                FontWeight="Bold"/>
@@ -130,7 +131,7 @@
                                 Text="ENROLLED CLASSES" 
                                 Foreground="Gray" FontWeight="Bold"/>
                                 <TextBlock x:Name="ClassesCountText" 
-                                       Text="0" 
+                                       Text="{Binding ClassesCount}" 
                                        FontSize="28" 
                                        FontWeight="Bold" 
                                        Foreground="#FF1E246B"/>
@@ -143,7 +144,7 @@
                                 <TextBlock Text="PENDING SUBMISSIONS" 
                                            Foreground="Gray" FontWeight="Bold"/>
                                 <TextBlock x:Name="PendingSubmissionsText" 
-                                           Text="0" 
+                                           Text="{Binding PendingSubmissionsCount}" 
                                            FontSize="28" 
                                            FontWeight="Bold" 
                                            Foreground="#FFDCA23D"/>
@@ -157,7 +158,7 @@
                                 <TextBlock Text="FACILITY BOOKINGS" 
                                        Foreground="Gray" FontWeight="Bold"/>
                                 <TextBlock x:Name="BookingsCountText" 
-                                       Text="0" 
+                                       Text="{Binding BookingsCount}" 
                                        FontSize="28" 
                                        FontWeight="Bold" 
                                        Foreground="#FF1E246B"/>
@@ -171,7 +172,7 @@
                                 <TextBlock Text="UPCOMING" 
                                        Foreground="Gray" FontWeight="Bold"/>
                                 <TextBlock x:Name="UpcomingClassesText" 
-                                       Text="0" 
+                                       Text="{Binding UpcomingClassesCount}" 
                                        FontSize="28" 
                                        FontWeight="Bold" Foreground="#FFF5AA00"/>
                                 <TextBlock Text="Upcoming classes" 
@@ -199,7 +200,7 @@
                                     Content="View all" 
                                         DockPanel.Dock="Right" 
                                         Style="{StaticResource GoldButton}" 
-                                        Click="Classes_Click" 
+                                        Command="{Binding ClassesCommand}" 
                                         Padding="10,5" Width="130" 
                                     HorizontalAlignment="Right"/>
                                 </DockPanel>
@@ -210,13 +211,14 @@
                                         FontSize="14"
                                         HorizontalAlignment="Left"
                                         VerticalAlignment="Top"
-                                        Visibility="Visible" 
+                                        Visibility="{Binding NoClassesVisibility}" 
                                         Margin="126,122,0,0"/>
 
                                     <ListBox x:Name="ClassesList"
+                                        ItemsSource="{Binding Classes}"
                                         Background="Transparent"
                                         BorderThickness="0"
-                                        Visibility="Collapsed"
+                                        Visibility="{Binding ClassesVisibility}"
                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                         <ListBox.ItemContainerStyle>
                                             <Style TargetType="ListBoxItem">
@@ -269,7 +271,7 @@
                                     Content="View all" 
                                     DockPanel.Dock="Right" 
                                     Style="{StaticResource GoldButton}" 
-                                    Click="Submissions_Click" 
+                                    Command="{Binding OpenSectionCommand}" CommandParameter="submissions" 
                                     Padding="10,5" Width="131" 
                                     HorizontalAlignment="Right"/>
                                 </DockPanel>
@@ -280,11 +282,12 @@
                                         FontSize="14"
                                         HorizontalAlignment="Left"
                                         VerticalAlignment="Top"
-                                        Visibility="Visible" Margin="126,122,0,0"/>
+                                        Visibility="{Binding NoSubmissionsVisibility}" Margin="126,122,0,0"/>
                                     <ListBox x:Name="RecentSubmissionsList"
+                                        ItemsSource="{Binding RecentSubmissions}"
                                         Background="Transparent"
                                         BorderThickness="0"
-                                        Visibility="Collapsed"
+                                        Visibility="{Binding RecentSubmissionsVisibility}"
                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                     <ListBox.ItemContainerStyle>
                                             <Style TargetType="ListBoxItem">
@@ -327,6 +330,7 @@
                         </Border>
                     </Grid>
                     <TextBlock x:Name="StatusText" 
+                               Text="{Binding ErrorMessage}"
                            Foreground="#B45309" 
                            TextWrapping="Wrap" 
                            Margin="0,10,0,0"/>

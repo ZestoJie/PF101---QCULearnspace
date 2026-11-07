@@ -155,7 +155,7 @@
                     FontWeight="Bold"
                     BorderThickness="0"
                     Cursor="Hand"
-                    Click="CreateAnnouncement_Click">
+                    Command="{Binding CreateAnnouncementCommand}">
 
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
@@ -201,7 +201,9 @@
                           BorderBrush="#333333"
                           BorderThickness="1"
                           Padding="20,0"
-                          SelectedIndex="0">
+                          SelectedIndex="0"
+                          SelectedValuePath="Content"
+                          SelectedValue="{Binding SelectedCourse, Mode=TwoWay}">
 
                     <ComboBoxItem Content="All Courses"/>
                     <ComboBoxItem Content="CC101 - Introduction to Computing"/>
@@ -239,7 +241,7 @@
                                  VerticalContentAlignment="Center"
                                  Padding="8,0"
                                  ToolTip="Search Materials..."
-                                 TextChanged="Filters_Changed"/>
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
 
                         <!-- PLACEHOLDER -->
                         <TextBlock Grid.Column="1"
@@ -271,12 +273,16 @@
             </Grid>
 
             <!-- GAP -->
-            <Border Grid.Row="1"
-                    Background="Transparent"/>
+            <TextBlock Grid.Row="1"
+                       Text="{Binding StatusMessage}"
+                       Foreground="#946200"
+                       VerticalAlignment="Center"/>
 
             <!-- ANNOUNCEMENTS TABLE -->
             <DataGrid x:Name="AnnouncementsDataGrid"
                       Grid.Row="2"
+                      ItemsSource="{Binding Announcements}"
+                      SelectedItem="{Binding SelectedAnnouncement, Mode=TwoWay}"
                       AutoGenerateColumns="False"
                       CanUserAddRows="False"
                       IsReadOnly="True"
@@ -341,7 +347,8 @@
                                             BorderThickness="0"
                                             ToolTip="Edit announcement"
                                             Cursor="Hand"
-                                            Click="EditAnnouncement_Click"/>
+                                            Command="{Binding DataContext.EditAnnouncementCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                            CommandParameter="{Binding}"/>
 
                                     <Button Content="📎"
                                             Width="36"
@@ -352,7 +359,8 @@
                                             BorderThickness="0"
                                             ToolTip="View attachment"
                                             Cursor="Hand"
-                                            Click="Attachment_Click"/>
+                                            Command="{Binding DataContext.AttachmentCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                            CommandParameter="{Binding}"/>
                                 </StackPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>

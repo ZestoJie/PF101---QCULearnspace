@@ -143,7 +143,7 @@
                             Margin="0,0,0,18">
                     <Button Content="↪   Logout"
                             Style="{StaticResource SidebarButton}"
-                            Click="Logout_Click"/>
+                            Command="{Binding LogoutCommand}"/>
                 </StackPanel>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -151,39 +151,39 @@
                     <StackPanel>
                         <Button Content="⌂   Dashboard"
                                 Style="{StaticResource SidebarButton}"
-                                Click="Dashboard_Click"/>
+                                Command="{Binding HomeCommand}"/>
 
                         <Button Content="▣   My Classes"
                                 Style="{StaticResource SidebarButton}"
-                                Click="Classes_Click"/>
+                                Command="{Binding CoursesCommand}"/>
 
                         <Button Content="▤   Learning Materials"
                                 Style="{StaticResource SidebarButton}"
-                                Click="Materials_Click"/>
+                                Command="{Binding OpenSectionCommand}" CommandParameter="materials"/>
 
                         <Button Content="◈   Announcements"
                                 Style="{StaticResource SidebarButton}"
-                                Click="Announcements_Click"/>
+                                Command="{Binding OpenSectionCommand}" CommandParameter="announcements"/>
 
                         <Button Content="☑   Activities"
                                 Style="{StaticResource SidebarButton}"
-                                Click="Activities_Click"/>
+                                Command="{Binding OpenSectionCommand}" CommandParameter="activities"/>
 
                         <Button Content="✎   Submissions"
                                 Style="{StaticResource SidebarButton}"
-                                Click="Submissions_Click"/>
+                                Command="{Binding OpenSectionCommand}" CommandParameter="submissions"/>
 
                         <Button Content="⌂   Faculty Booking"
                                 Style="{StaticResource SidebarButton}"
-                                Click="Booking_Click"/>
+                                Command="{Binding OpenSectionCommand}" CommandParameter="booking"/>
 
                         <Button Content="▦   My Reservations"
                                 Style="{StaticResource SidebarButton}"
-                                Click="Reservations_Click"/>
+                                Command="{Binding OpenSectionCommand}" CommandParameter="reservations"/>
 
                         <Button Content="●   Profile"
                                 Style="{StaticResource SidebarButton}"
-                                Click="Profile_Click"/>
+                                Command="{Binding ProfileCommand}"/>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -206,11 +206,13 @@
 
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="SectionTitleText"
+                               Text="{Binding Title}"
                                Foreground="White"
                                FontSize="23"
                                FontWeight="Bold"/>
 
                     <TextBlock x:Name="SectionSubtitleText"
+                               Text="{Binding Subtitle}"
                                Foreground="#C8CBE2"
                                FontSize="11"
                                Margin="0,5,0,0"/>
@@ -226,6 +228,7 @@
 
                     <!-- SEARCH AND FILTERS -->
                     <Grid x:Name="FilterBar"
+                          Visibility="{Binding FilterBarVisibility}"
                           Margin="0,0,0,20">
 
                         <Grid.ColumnDefinitions>
@@ -260,7 +263,7 @@
                                          Background="Transparent"
                                          VerticalContentAlignment="Center"
                                          FontSize="11"
-                                         TextChanged="SearchBox_TextChanged"
+                                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                          ToolTip="Search records"/>
                             </Grid>
                         </Border>
@@ -279,7 +282,7 @@
                                       BorderThickness="0"
                                       Background="Transparent"
                                       VerticalContentAlignment="Center"
-                                      SelectionChanged="FilterChanged">
+                                      >
                                 <ComboBoxItem Content="All Classes"/>
                             </ComboBox>
                         </Border>
@@ -298,7 +301,7 @@
                                       BorderThickness="0"
                                       Background="Transparent"
                                       VerticalContentAlignment="Center"
-                                      SelectionChanged="FilterChanged">
+                                      >
                                 <ComboBoxItem Content="All Status"/>
                             </ComboBox>
                         </Border>
@@ -308,7 +311,7 @@
                     <!-- FACULTY BOOKING -->
                     <Border x:Name="BookingPanel"
                             Style="{StaticResource SectionCard}"
-                            Visibility="Collapsed">
+                            Visibility="{Binding BookingPanelVisibility}">
 
                         <StackPanel>
                             <TextBlock Text="Facility Reservation"
@@ -351,6 +354,7 @@
 
                                         <DataGrid x:Name="FacilitiesGrid"
                                                   Grid.Row="2"
+                                                  ItemsSource="{Binding FacilityData}"
                                                   Style="{StaticResource SectionDataGrid}"
                                                   MinHeight="300"
                                                   MaxHeight="430"
@@ -384,14 +388,16 @@
                                                    Style="{StaticResource FormLabel}"/>
 
                                         <TextBox x:Name="FacilityIdBox"
-                                                 Style="{StaticResource FieldBox}"/>
+                                                 Style="{StaticResource FieldBox}"
+                                                 Text="{Binding FacilityId, UpdateSourceTrigger=PropertyChanged}"/>
 
                                         <TextBlock Text="Reservation Date (yyyy-MM-dd)"
                                                    Style="{StaticResource FormLabel}"
                                                    Margin="0,16,0,7"/>
 
                                         <TextBox x:Name="ReservationDateBox"
-                                                 Style="{StaticResource FieldBox}"/>
+                                                 Style="{StaticResource FieldBox}"
+                                                 Text="{Binding ReservationDate, UpdateSourceTrigger=PropertyChanged}"/>
 
                                         <Grid Margin="0,16,0,0">
                                             <Grid.ColumnDefinitions>
@@ -403,7 +409,8 @@
                                                 <TextBlock Text="Start Time"
                                                            Style="{StaticResource FormLabel}"/>
                                                 <TextBox x:Name="ReservationStartBox"
-                                                         Style="{StaticResource FieldBox}"/>
+                                                         Style="{StaticResource FieldBox}"
+                                                         Text="{Binding ReservationStart, UpdateSourceTrigger=PropertyChanged}"/>
                                             </StackPanel>
 
                                             <StackPanel Grid.Column="1"
@@ -411,7 +418,8 @@
                                                 <TextBlock Text="End Time"
                                                            Style="{StaticResource FormLabel}"/>
                                                 <TextBox x:Name="ReservationEndBox"
-                                                         Style="{StaticResource FieldBox}"/>
+                                                         Style="{StaticResource FieldBox}"
+                                                         Text="{Binding ReservationEnd, UpdateSourceTrigger=PropertyChanged}"/>
                                             </StackPanel>
                                         </Grid>
 
@@ -421,6 +429,7 @@
 
                                         <TextBox x:Name="ReservationPurposeBox"
                                                  Style="{StaticResource FieldBox}"
+                                                 Text="{Binding ReservationPurpose, UpdateSourceTrigger=PropertyChanged}"
                                                  Height="75"
                                                  AcceptsReturn="True"
                                                  TextWrapping="Wrap"
@@ -428,7 +437,7 @@
 
                                         <Button Content="Submit Booking Request"
                                                 Style="{StaticResource GoldButton}"
-                                                Click="SubmitBooking_Click"
+                                                Command="{Binding SubmitBookingCommand}"
                                                 Height="43"
                                                 Margin="0,20,0,0"/>
                                     </StackPanel>
@@ -440,7 +449,7 @@
                     <!-- SUBMISSIONS -->
                     <Border x:Name="SubmissionPanel"
                             Style="{StaticResource SectionCard}"
-                            Visibility="Collapsed">
+                            Visibility="{Binding SubmissionPanelVisibility}">
 
                         <StackPanel>
                             <TextBlock Text="Submit Assignment"
@@ -463,7 +472,8 @@
                                                        Style="{StaticResource FormLabel}"/>
                                             <TextBox x:Name="SubmissionActivityBox"
                                                      Style="{StaticResource FieldBox}"
-                                                     ToolTip="Activity ID"/>
+                                                     ToolTip="Activity ID"
+                                                     Text="{Binding SubmissionActivityId, UpdateSourceTrigger=PropertyChanged}"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1"
@@ -472,7 +482,8 @@
                                                        Style="{StaticResource FormLabel}"/>
                                             <TextBox x:Name="SubmissionFileBox"
                                                      Style="{StaticResource FieldBox}"
-                                                     ToolTip="File path"/>
+                                                     ToolTip="File path"
+                                                     Text="{Binding SubmissionFilePath, UpdateSourceTrigger=PropertyChanged}"/>
                                         </StackPanel>
                                     </Grid>
 
@@ -482,6 +493,7 @@
 
                                     <TextBox x:Name="SubmissionContentBox"
                                              Style="{StaticResource FieldBox}"
+                                             Text="{Binding SubmissionContent, UpdateSourceTrigger=PropertyChanged}"
                                              Height="85"
                                              AcceptsReturn="True"
                                              TextWrapping="Wrap"
@@ -490,7 +502,7 @@
 
                                     <Button Content="Submit Assignment"
                                             Style="{StaticResource GoldButton}"
-                                            Click="SubmitAssignment_Click"
+                                            Command="{Binding SubmitAssignmentCommand}"
                                             Width="190"
                                             Height="42"
                                             HorizontalAlignment="Right"
@@ -503,7 +515,7 @@
                     <!-- LEARNING MATERIALS -->
                     <Border x:Name="MaterialPanel"
                             Style="{StaticResource SectionCard}"
-                            Visibility="Collapsed">
+                            Visibility="{Binding MaterialPanelVisibility}">
 
                         <StackPanel>
                             <Grid Margin="0,0,0,18">
@@ -553,7 +565,11 @@
                                                        Style="{StaticResource FormLabel}"/>
                                             <ComboBox x:Name="MaterialCourseBox"
                                                       Style="{StaticResource FilterCombo}"
-                                                      ToolTip="Select a class"/>
+                                                      ToolTip="Select a class"
+                                                      ItemsSource="{Binding CourseOptions}"
+                                                      DisplayMemberPath="CourseLabel"
+                                                      SelectedValuePath="CourseId"
+                                                      SelectedValue="{Binding MaterialCourseId, Mode=TwoWay}"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1"
@@ -562,7 +578,8 @@
                                                        Style="{StaticResource FormLabel}"/>
                                             <TextBox x:Name="MaterialTitleBox"
                                                      Style="{StaticResource FieldBox}"
-                                                     ToolTip="Title"/>
+                                                     ToolTip="Title"
+                                                     Text="{Binding MaterialTitle, UpdateSourceTrigger=PropertyChanged}"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="2"
@@ -571,7 +588,8 @@
                                                        Style="{StaticResource FormLabel}"/>
                                             <TextBox x:Name="MaterialDescriptionBox"
                                                      Style="{StaticResource FieldBox}"
-                                                     ToolTip="Description"/>
+                                                     ToolTip="Description"
+                                                     Text="{Binding MaterialDescription, UpdateSourceTrigger=PropertyChanged}"/>
                                         </StackPanel>
                                     </Grid>
 
@@ -588,7 +606,8 @@
 
                                         <TextBox x:Name="MaterialPathBox"
                                                  Style="{StaticResource FieldBox}"
-                                                 ToolTip="File path"/>
+                                                 ToolTip="File path"
+                                                 Text="{Binding MaterialPath, UpdateSourceTrigger=PropertyChanged}"/>
 
                                         <Button Grid.Column="1"
                                                 Content="Choose File"
@@ -601,7 +620,7 @@
                                         <Button Grid.Column="2"
                                                 Content="Upload Material"
                                                 Style="{StaticResource GoldButton}"
-                                                Click="UploadMaterial_Click"
+                                                Command="{Binding UploadMaterialCommand}"
                                                 Height="40"
                                                 Margin="10,4,0,4"
                                                 Padding="16,5"/>
@@ -614,7 +633,7 @@
                     <!-- ANNOUNCEMENTS -->
                     <Border x:Name="AnnouncementPanel"
                             Style="{StaticResource SectionCard}"
-                            Visibility="Collapsed">
+                            Visibility="{Binding AnnouncementPanelVisibility}">
 
                         <StackPanel>
                             <TextBlock Text="Post Announcement"
@@ -637,7 +656,11 @@
                                                        Style="{StaticResource FormLabel}"/>
                                             <ComboBox x:Name="AnnouncementCourseBox"
                                                       Style="{StaticResource FilterCombo}"
-                                                      ToolTip="Select a class"/>
+                                                      ToolTip="Select a class"
+                                                      ItemsSource="{Binding CourseOptions}"
+                                                      DisplayMemberPath="CourseLabel"
+                                                      SelectedValuePath="CourseId"
+                                                      SelectedValue="{Binding AnnouncementCourseId, Mode=TwoWay}"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1"
@@ -646,7 +669,8 @@
                                                        Style="{StaticResource FormLabel}"/>
                                             <TextBox x:Name="AnnouncementTitleBox"
                                                      Style="{StaticResource FieldBox}"
-                                                     ToolTip="Title"/>
+                                                     ToolTip="Title"
+                                                     Text="{Binding AnnouncementTitle, UpdateSourceTrigger=PropertyChanged}"/>
                                         </StackPanel>
                                     </Grid>
 
@@ -656,6 +680,7 @@
 
                                     <TextBox x:Name="AnnouncementContentBox"
                                              Style="{StaticResource FieldBox}"
+                                             Text="{Binding AnnouncementContent, UpdateSourceTrigger=PropertyChanged}"
                                              Height="110"
                                              AcceptsReturn="True"
                                              TextWrapping="Wrap"
@@ -664,7 +689,7 @@
 
                                     <Button Content="Publish Announcement"
                                             Style="{StaticResource GoldButton}"
-                                            Click="PostAnnouncement_Click"
+                                            Command="{Binding PostAnnouncementCommand}"
                                             Width="210"
                                             Height="42"
                                             HorizontalAlignment="Right"
@@ -677,7 +702,7 @@
                     <!-- ACTIVITIES -->
                     <Border x:Name="ActivityPanel"
                             Style="{StaticResource SectionCard}"
-                            Visibility="Collapsed">
+                            Visibility="{Binding ActivityPanelVisibility}">
 
                         <StackPanel>
                             <Grid Margin="0,0,0,18">
@@ -726,7 +751,11 @@
                                                        Style="{StaticResource FormLabel}"/>
                                             <ComboBox x:Name="ActivityCourseBox"
                                                       Style="{StaticResource FilterCombo}"
-                                                      ToolTip="Select a class"/>
+                                                      ToolTip="Select a class"
+                                                      ItemsSource="{Binding CourseOptions}"
+                                                      DisplayMemberPath="CourseLabel"
+                                                      SelectedValuePath="CourseId"
+                                                      SelectedValue="{Binding ActivityCourseId, Mode=TwoWay}"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1"
@@ -735,7 +764,8 @@
                                                        Style="{StaticResource FormLabel}"/>
                                             <TextBox x:Name="ActivityTitleBox"
                                                      Style="{StaticResource FieldBox}"
-                                                     ToolTip="Title"/>
+                                                     ToolTip="Title"
+                                                     Text="{Binding ActivityTitle, UpdateSourceTrigger=PropertyChanged}"/>
                                         </StackPanel>
                                     </Grid>
 
@@ -745,6 +775,7 @@
 
                                     <TextBox x:Name="ActivityDescriptionBox"
                                              Style="{StaticResource FieldBox}"
+                                             Text="{Binding ActivityDescription, UpdateSourceTrigger=PropertyChanged}"
                                              Height="80"
                                              AcceptsReturn="True"
                                              TextWrapping="Wrap"
@@ -763,7 +794,8 @@
                                                        Style="{StaticResource FormLabel}"/>
                                             <TextBox x:Name="ActivityTypeBox"
                                                      Style="{StaticResource FieldBox}"
-                                                     ToolTip="Type"/>
+                                                     ToolTip="Type"
+                                                     Text="{Binding ActivityType, UpdateSourceTrigger=PropertyChanged}"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1"
@@ -772,7 +804,8 @@
                                                        Style="{StaticResource FormLabel}"/>
                                             <TextBox x:Name="ActivityDueDateBox"
                                                      Style="{StaticResource FieldBox}"
-                                                     ToolTip="Due: yyyy-MM-dd HH:mm"/>
+                                                     ToolTip="Due: yyyy-MM-dd HH:mm"
+                                                     Text="{Binding ActivityDueDate, UpdateSourceTrigger=PropertyChanged}"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="2"
@@ -781,13 +814,14 @@
                                                        Style="{StaticResource FormLabel}"/>
                                             <TextBox x:Name="ActivityMaxScoreBox"
                                                      Style="{StaticResource FieldBox}"
-                                                     ToolTip="Max score"/>
+                                                     ToolTip="Max score"
+                                                     Text="{Binding ActivityMaxScore, UpdateSourceTrigger=PropertyChanged}"/>
                                         </StackPanel>
                                     </Grid>
 
                                     <Button Content="Create Activity"
                                             Style="{StaticResource GoldButton}"
-                                            Click="CreateActivity_Click"
+                                            Command="{Binding CreateActivityCommand}"
                                             Width="170"
                                             Height="42"
                                             HorizontalAlignment="Right"
@@ -800,7 +834,7 @@
                     <!-- GRADING -->
                     <Border x:Name="GradePanel"
                             Style="{StaticResource SectionCard}"
-                            Visibility="Collapsed">
+                            Visibility="{Binding GradePanelVisibility}">
 
                         <StackPanel>
                             <TextBlock Text="Grade Submission"
@@ -824,7 +858,8 @@
                                                    Style="{StaticResource FormLabel}"/>
                                         <TextBox x:Name="GradeActivityBox"
                                                  Style="{StaticResource FieldBox}"
-                                                 ToolTip="Activity ID"/>
+                                                 ToolTip="Activity ID"
+                                                 Text="{Binding GradeActivityId, UpdateSourceTrigger=PropertyChanged}"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="1"
@@ -833,7 +868,8 @@
                                                    Style="{StaticResource FormLabel}"/>
                                         <TextBox x:Name="GradeUserBox"
                                                  Style="{StaticResource FieldBox}"
-                                                 ToolTip="Student ID"/>
+                                                 ToolTip="Student ID"
+                                                 Text="{Binding GradeUserId, UpdateSourceTrigger=PropertyChanged}"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="2"
@@ -842,13 +878,14 @@
                                                    Style="{StaticResource FormLabel}"/>
                                         <TextBox x:Name="GradeScoreBox"
                                                  Style="{StaticResource FieldBox}"
-                                                 ToolTip="Grade"/>
+                                                 ToolTip="Grade"
+                                                 Text="{Binding GradeScore, UpdateSourceTrigger=PropertyChanged}"/>
                                     </StackPanel>
 
                                     <Button Grid.Column="3"
                                             Content="Save Grade"
                                             Style="{StaticResource GoldButton}"
-                                            Click="GradeSubmission_Click"
+                                            Command="{Binding GradeSubmissionCommand}"
                                             Height="40"
                                             Margin="14,23,0,0"
                                             Padding="18,5"/>
@@ -892,6 +929,7 @@
                             <DataGrid x:Name="ItemsGrid"
                                       Style="{StaticResource SectionDataGrid}"
                                       MinHeight="360"
+                                      ItemsSource="{Binding SectionData}"
                                       MouseDoubleClick="ItemsGrid_MouseDoubleClick"/>
                         </StackPanel>
                     </Border>
@@ -905,6 +943,7 @@
                             Margin="0,0,0,10">
 
                         <TextBlock x:Name="StatusText"
+                                   Text="{Binding StatusMessage}"
                                    Foreground="#946200"
                                    TextWrapping="Wrap"
                                    FontSize="11"/>
