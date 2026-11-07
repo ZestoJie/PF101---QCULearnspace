@@ -245,6 +245,14 @@
 
             </StackPanel>
 
+            <TextBlock Text="{Binding StatusMessage}"
+                       Foreground="#2E7D32"
+                       Margin="4,4,4,0"
+                       TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="#C62828"
+                       Margin="4,2,4,0"
+                       TextWrapping="Wrap"/>
 
             <DataGrid x:Name="ResultsGrid"
                       Margin="4,10,4,0"

@@ -160,6 +160,7 @@ Public Class FacultyBookingViewModel
             End If
         Catch ex As Exception
             ErrorMessage = "Unable to load active facilities: " & ex.Message
+            StatusMessage = ErrorMessage
         End Try
     End Sub
 
@@ -237,6 +238,7 @@ Public Class FacultyBookingViewModel
                             ". Your request will be sent to an administrator for approval."
         Catch ex As Exception
             ErrorMessage = "Unable to check availability: " & ex.Message
+            StatusMessage = ErrorMessage
         End Try
     End Sub
 
@@ -294,6 +296,7 @@ Public Class FacultyBookingViewModel
             Purpose = String.Empty
         Catch ex As Exception
             ErrorMessage = "Unable to submit reservation: " & ex.Message
+            StatusMessage = ErrorMessage
         End Try
     End Sub
 
