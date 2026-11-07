@@ -87,7 +87,7 @@
                         DockPanel.Dock="Right"
                         Width="150"
                         Height="38"
-                        Click="CreateCourse_Save_Click"
+                        Command="{Binding SaveCommand}"
                         Background="#F4B400"
                         Foreground="#111111"
                         FontWeight="Bold"
@@ -122,6 +122,7 @@
                                    Foreground="{StaticResource BrandTextBrush}"
                                    Margin="0,0,0,6"/>
                         <TextBox x:Name="CourseCodeBox"
+                                 Text="{Binding CourseCode, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FieldBox}" />
                     </StackPanel>
 
@@ -131,6 +132,7 @@
                                    Foreground="{StaticResource BrandTextBrush}"
                                    Margin="0,0,0,6"/>
                         <TextBox x:Name="ClassCodeBox"
+                                 Text="{Binding ClassCode, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FieldBox}" />
                     </StackPanel>
 
@@ -140,11 +142,13 @@
                                    Foreground="{StaticResource BrandTextBrush}"
                                    Margin="0,0,0,6"/>
                         <TextBox x:Name="CourseNameBox"
+                                 Text="{Binding CourseName, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FieldBox}" />
                     </StackPanel>
 
                     <Grid Grid.Row="1" Grid.ColumnSpan="3" Margin="0,0,0,18">
                         <TextBox x:Name="CourseDescriptionBox"
+                                 Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FieldBox}"
                                  Height="60"
                                  AcceptsReturn="True"
@@ -159,11 +163,9 @@
 
                     <TextBlock Grid.Row="3"
                                Grid.ColumnSpan="3"
-                               Text="Course code, class code, and class name are required."
+                               Text="{Binding ErrorMessage}"
                                Foreground="#B45309"
-                               TextWrapping="Wrap"
-                               Visibility="Collapsed"
-                               x:Name="ValidationMessage" />
+                               TextWrapping="Wrap" />
                 </Grid>
             </Border>
         </Grid>

@@ -1,0 +1,5 @@
+Public Interface IAuthenticationService
+    Function Authenticate(email As String, password As String) As (Success As Boolean, User As Session.UserInfo, ErrorMessage As String)
+    Function CreateUser(fullName As String, email As String, password As String, ByRef message As String) As Boolean
+    Function ResetPassword(email As String, newPassword As String, ByRef message As String) As Boolean
+End Interface

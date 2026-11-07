@@ -72,12 +72,12 @@
                                Margin="0,10,0,0" />
                 </StackPanel>
 
-                <Button Content="⌂   Dashboard" Style="{StaticResource SidebarButton}" Click="Dashboard_Click" />
+                <Button Content="⌂   Dashboard" Style="{StaticResource SidebarButton}" Command="{Binding HomeCommand}" />
                 <Button Content="▣   My Classes" Style="{StaticResource SidebarButton}" Background="{StaticResource BrandGoldBrush}" Foreground="{StaticResource BrandDarkNavyBrush}" />
-                <Button Content="▤   Class Materials" Style="{StaticResource SidebarButton}" Click="Materials_Click" />
-                <Button Content="◈   Announcements" Style="{StaticResource SidebarButton}" Click="Announcements_Click" />
-                <Button Content="☑   Assignments" Style="{StaticResource SidebarButton}" Click="Assignments_Click" />
-                <Button Content="⌂   Facility Booking" Style="{StaticResource SidebarButton}" Click="Booking_Click" />
+                <Button Content="▤   Class Materials" Style="{StaticResource SidebarButton}" Command="{Binding MaterialsCommand}" />
+                <Button Content="◈   Announcements" Style="{StaticResource SidebarButton}" Command="{Binding AnnouncementsCommand}" />
+                <Button Content="☑   Assignments" Style="{StaticResource SidebarButton}" Command="{Binding ActivitiesCommand}" />
+                <Button Content="⌂   Facility Booking" Style="{StaticResource SidebarButton}" Command="{Binding BookingCommand}" />
             </StackPanel>
         </Border>
 
@@ -108,7 +108,8 @@
             DockPanel.Dock="Right"
             Width="150"
             Height="38"
-            Click="CreateCourse_Click"
+            Visibility="{Binding TeacherVisibility}"
+            Command="{Binding CreateCourseCommand}"
             Background="#F4B400"
             Foreground="#111111"
             FontWeight="Bold"
@@ -119,7 +120,7 @@
 
             <Border x:Name="JoinClassPanel" 
                     Grid.Row="1" Style="{StaticResource CardBorder}" 
-                    Visibility="Collapsed">
+                    Visibility="{Binding StudentVisibility}">
                 <StackPanel Orientation="Horizontal" 
                             VerticalAlignment="Center">
                     <TextBlock Text="Join a Class" 
@@ -128,10 +129,11 @@
                                Margin="0,0,12,0" />
                     <TextBox x:Name="JoinClassCodeBox" 
                              Width="200" Style="{StaticResource FieldBox}" 
-                             ToolTip="Enter class code" />
+                             ToolTip="Enter class code"
+                             Text="{Binding JoinClassCode, UpdateSourceTrigger=PropertyChanged}" />
                     <Button Content="Join Class" 
                             Style="{StaticResource GoldButton}" 
-                            Click="JoinClass_Click" 
+                            Command="{Binding JoinClassCommand}"
                             Margin="10,0,0,0" />
                 </StackPanel>
             </Border>
@@ -143,15 +145,16 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <TextBox x:Name="SearchBox" Height="38" Style="{StaticResource FieldBox}" TextChanged="SearchBox_TextChanged" ToolTip="Search classes" />
-                <ComboBox x:Name="SemesterComboBox" Grid.Column="1" Height="38" Margin="12,4,0,4" SelectedIndex="0" SelectionChanged="SemesterComboBox_SelectionChanged">
+                <TextBox x:Name="SearchBox" Height="38" Style="{StaticResource FieldBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search classes" />
+                <ComboBox x:Name="SemesterComboBox" Grid.Column="1" Height="38" Margin="12,4,0,4" SelectedIndex="0">
                     <ComboBoxItem>All Semesters</ComboBoxItem>
                     <ComboBoxItem>Current Semester</ComboBoxItem>
                 </ComboBox>
-                <Button x:Name="CopyInviteCodeButton" Grid.Column="2" Content="Copy Invite Code" Style="{StaticResource GoldButton}" Click="CopyInviteCode_Click" Margin="12,4,0,4" Padding="12,5" Visibility="Collapsed" />
+                <Button x:Name="CopyInviteCodeButton" Grid.Column="2" Content="Copy Invite Code" Style="{StaticResource GoldButton}" Command="{Binding CopyInviteCodeCommand}" CommandParameter="{Binding SelectedItem, ElementName=CoursesGrid}" Margin="12,4,0,4" Padding="12,5" Visibility="{Binding TeacherVisibility}" />
             </Grid>
 
             <DataGrid x:Name="CoursesGrid"
+                      ItemsSource="{Binding Courses}"
                       Grid.Row="3"
                       AutoGenerateColumns="False"
                       IsReadOnly="True"
@@ -160,8 +163,12 @@
                       GridLinesVisibility="Horizontal"
                       RowHeight="52"
                       Background="White"
-                      BorderBrush="#D9DCE7"
-                      MouseDoubleClick="CoursesGrid_MouseDoubleClick">
+                      BorderBrush="#D9DCE7">
+                <DataGrid.InputBindings>
+                    <MouseBinding MouseAction="LeftDoubleClick"
+                                  Command="{Binding DataContext.OpenCourseCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                  CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}" />
+                </DataGrid.InputBindings>
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Class Code" Binding="{Binding CourseCode}" Width="110" />
                     <DataGridTextColumn Header="Class Title" Binding="{Binding CourseName}" Width="2*" />
@@ -174,6 +181,7 @@
             </DataGrid>
 
             <TextBlock x:Name="StatusText"
+                       Text="{Binding StatusText}"
                        Grid.Row="3"
                        Foreground="#B45309"
                        TextWrapping="Wrap"

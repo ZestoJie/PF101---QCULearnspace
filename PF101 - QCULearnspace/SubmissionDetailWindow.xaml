@@ -39,7 +39,7 @@
                 <Button DockPanel.Dock="Bottom"
                         Content="⇦    Logout"
                         Style="{StaticResource SidebarButton}"
-                        Click="Logout_Click"/>
+                        Command="{Binding LogoutCommand}"/>
 
                 <StackPanel>
                     <Button Content="⌂    Dashboard" Style="{StaticResource SidebarButton}"/>
@@ -88,7 +88,7 @@
 
                     <TextBlock Grid.Column="1"
                                x:Name="StudentNameText"
-                               Text="Dela Cruz, Juan"
+                               Text="{Binding StudentName}"
                                Foreground="White"
                                FontSize="17"
                                FontWeight="Bold"
@@ -101,7 +101,7 @@
                             Padding="12,4"
                             VerticalAlignment="Center">
                         <TextBlock x:Name="StatusText"
-                                   Text="On Time"
+                                   Text="{Binding SubmissionStatus}"
                                    Foreground="White"
                                    FontWeight="Bold"
                                    FontSize="11"/>
@@ -134,11 +134,11 @@
                                    FontSize="16"/>
 
                         <TextBlock x:Name="ActivityText"
-                                   Text="PA 1 - DSA"
+                                   Text="{Binding ActivityName}"
                                    Margin="0,5,0,0"/>
 
                         <TextBlock x:Name="InstructionsText"
-                                   Text="Implement a linked list with the following operations"
+                                   Text="{Binding Instructions}"
                                    TextWrapping="Wrap"
                                    FontSize="12"/>
                     </StackPanel>
@@ -162,12 +162,12 @@
                                            FontSize="12"/>
 
                                 <TextBlock x:Name="FileNameText"
-                                           Text="Dela Cruz_Juan_BSCS2B.pdf"
+                                           Text="{Binding FileName}"
                                            Margin="0,6,0,0"
                                            FontSize="12"/>
 
                                 <TextBlock x:Name="FileSizeText"
-                                           Text="2.4 mb"
+                                           Text="{Binding FileSize}"
                                            FontSize="10"/>
                             </StackPanel>
 
@@ -176,7 +176,7 @@
                                     Width="85"
                                     Height="30"
                                     VerticalAlignment="Center"
-                                    Click="Download_Click"/>
+                                    Command="{Binding DownloadCommand}"/>
                         </Grid>
                     </Border>
 
@@ -198,7 +198,7 @@
                             <TextBox x:Name="ScoreBox"
                                      Width="70"
                                      Height="34"
-                                     Text="95"
+                                     Text="{Binding Score, UpdateSourceTrigger=PropertyChanged}"
                                      HorizontalAlignment="Left"
                                      TextAlignment="Center"
                                      FontWeight="Bold"
@@ -219,7 +219,8 @@
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      VerticalScrollBarVisibility="Auto"
-                                     Margin="0,5,0,0"/>
+                                     Margin="0,5,0,0"
+                                     Text="{Binding Feedback, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
                     </Grid>
 
@@ -235,7 +236,13 @@
                             FontWeight="Bold"
                             BorderThickness="0"
                             Margin="0,12,0,0"
-                            Click="SubmitGrade_Click"/>
+                            Command="{Binding SubmitGradeCommand}"/>
+                    <TextBlock Grid.Row="4"
+                               Text="{Binding StatusMessage}"
+                               Foreground="#946200"
+                               VerticalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Margin="0,12,145,0"/>
                 </Grid>
             </Border>
         </Grid>

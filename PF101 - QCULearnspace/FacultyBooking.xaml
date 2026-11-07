@@ -111,7 +111,7 @@
                         Background="Transparent"
                         Foreground="White"
                         BorderThickness="0"
-                        Click="Logout_Click"/>
+                        Command="{Binding LogoutCommand}"/>
             </DockPanel>
         </Border>
 
@@ -249,14 +249,15 @@
                                          Margin="0,0,6,0"
                                          VerticalContentAlignment="Center"
                                          ToolTip="Search facilities"
-                                         TextChanged="SearchBox_TextChanged"/>
+                                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
 
                                 <ComboBox x:Name="TypeFilter"
                                           Grid.Column="1"
                                           Height="30"
                                           VerticalContentAlignment="Center"
                                           SelectedIndex="0"
-                                          SelectionChanged="TypeFilter_SelectionChanged">
+                                          SelectedValuePath="Content"
+                                          SelectedValue="{Binding SelectedType, UpdateSourceTrigger=PropertyChanged}">
                                     <ComboBoxItem Content="All Types"/>
                                     <ComboBoxItem Content="Laboratory"/>
                                     <ComboBoxItem Content="Collaboration Room"/>
@@ -267,7 +268,8 @@
                             <ListBox x:Name="FacilityList"
                                      Grid.Row="2"
                                      BorderThickness="0"
-                                     SelectionChanged="FacilityList_SelectionChanged"
+                                     ItemsSource="{Binding Facilities}"
+                                     SelectedItem="{Binding SelectedFacility, Mode=TwoWay}"
                                      ScrollViewer.VerticalScrollBarVisibility="Auto">
 
                                 <ListBox.ItemTemplate>
@@ -310,8 +312,8 @@
 
                                                 <Button Grid.Column="2"
                                                         Content="View"
-                                                        Tag="{Binding}"
-                                                        Click="ViewFacility_Click"
+                                                        Command="{Binding DataContext.SelectFacilityCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                        CommandParameter="{Binding}"
                                                         Background="#FFAE00"
                                                         Foreground="#172554"
                                                         FontWeight="Bold"
@@ -355,24 +357,24 @@
                                 </Border>
 
                                 <TextBlock x:Name="DetailName"
-                                           Text="Computer Laboratory"
+                                           Text="{Binding DetailName}"
                                            FontSize="14"
                                            FontWeight="SemiBold"
                                            TextWrapping="Wrap"
                                            Margin="0,0,0,5"/>
 
                                 <TextBlock x:Name="DetailType"
-                                           Text="• Type: Laboratory"
+                                           Text="{Binding DetailType}"
                                            FontSize="11"
                                            Margin="0,0,0,3"/>
 
                                 <TextBlock x:Name="DetailCapacity"
-                                           Text="• Capacity: 20"
+                                           Text="{Binding DetailCapacity}"
                                            FontSize="11"
                                            Margin="0,0,0,3"/>
 
                                 <TextBlock x:Name="DetailLocation"
-                                           Text="• Location: Academic Building | 2nd Floor"
+                                           Text="{Binding DetailLocation}"
                                            FontSize="11"
                                            TextWrapping="Wrap"
                                            Margin="0,0,0,15"/>
@@ -382,7 +384,7 @@
                                            Margin="0,0,0,5"/>
 
                                 <DatePicker x:Name="BookingDatePicker"
-                                            SelectedDate="{x:Static sys:DateTime.Today}"
+                                            SelectedDate="{Binding BookingDate, Mode=TwoWay}"
                                             Height="32"
                                             Margin="0,0,0,10"/>
 
@@ -393,6 +395,8 @@
                                 <ComboBox x:Name="StartTimeCombo"
                                           Height="32"
                                           SelectedIndex="0"
+                                          SelectedValuePath="Content"
+                                          SelectedValue="{Binding StartTime, Mode=TwoWay}"
                                           Margin="0,0,0,8">
                                     <ComboBoxItem Content="08:00 AM"/>
                                     <ComboBoxItem Content="09:00 AM"/>
@@ -411,6 +415,8 @@
                                 <ComboBox x:Name="EndTimeCombo"
                                           Height="32"
                                           SelectedIndex="1"
+                                          SelectedValuePath="Content"
+                                          SelectedValue="{Binding EndTime, Mode=TwoWay}"
                                           Margin="0,0,0,12">
                                     <ComboBoxItem Content="09:00 AM"/>
                                     <ComboBoxItem Content="10:00 AM"/>
@@ -431,7 +437,8 @@
                                          Padding="8,5"
                                          Margin="0,0,0,12"
                                          VerticalContentAlignment="Center"
-                                         ToolTip="Reason for the reservation"/>
+                                         ToolTip="Reason for the reservation"
+                                         Text="{Binding Purpose, UpdateSourceTrigger=PropertyChanged}"/>
 
                                 <Button Content="Check Availability"
                                         Height="38"
@@ -439,7 +446,7 @@
                                         Foreground="White"
                                         FontWeight="Bold"
                                         BorderThickness="0"
-                                        Click="CheckAvailability_Click"/>
+                                        Command="{Binding CheckAvailabilityCommand}"/>
 
                                 <Button Content="Reserve &amp; Submit"
                                         Height="38"
@@ -448,10 +455,10 @@
                                         Foreground="#172554"
                                         FontWeight="Bold"
                                         BorderThickness="0"
-                                        Click="Reserve_Click"/>
+                                        Command="{Binding ReserveCommand}"/>
 
                                 <TextBlock x:Name="AvailabilityText"
-                                           Text=""
+                                           Text="{Binding StatusMessage}"
                                            TextWrapping="Wrap"
                                            Foreground="#243D79"
                                            FontSize="11"

@@ -5,43 +5,18 @@ Partial Public Class LoginView
     Inherits UserControl
 
     Private _registerWindow As RegisterWindow
+    Private ReadOnly _viewModel As LoginViewModel
 
     Public Sub New()
         InitializeComponent()
+        _viewModel = New LoginViewModel(ApplicationServices.Current.Authentication,
+                                        ApplicationServices.Current.Session,
+                                        ApplicationServices.Current.Navigation)
+        DataContext = _viewModel
+        AddHandler _viewModel.RegisterRequested, AddressOf OpenRegistrationDialog
     End Sub
 
-    Private Sub ForgotPassword_Click(sender As Object, e As RoutedEventArgs)
-        AppNavigator.Navigate(New ForgotPasswordView())
-    End Sub
-
-    Private Sub LoginButton_Click(sender As Object, e As RoutedEventArgs)
-        Dim email = EmailTextBox.Text.Trim()
-        Dim password = PasswordBox.Password
-
-        Dim result = Auth.Authenticate(email, password)
-        If result.Success Then
-            Session.CurrentUser = result.User
-            Try
-                If result.User.Role.Equals("admin", StringComparison.OrdinalIgnoreCase) Then
-                    AppNavigator.Navigate(New AdminWindow())
-                ElseIf result.User.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase) Then
-                    AppNavigator.Navigate(New FacultyWindow())
-                Else
-                    AppNavigator.Navigate(New MainWindow())
-                End If
-            Catch ex As Exception
-                Dim detail = ex.ToString() & vbCrLf & If(ex.InnerException IsNot Nothing, "INNER: " & ex.InnerException.ToString(), "")
-                IO.File.WriteAllText(IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "admin_error.log"), detail)
-                MessageBox.Show(detail, "Portal Error", MessageBoxButton.OK, MessageBoxImage.Error)
-                Session.CurrentUser = Nothing
-                Return
-            End Try
-        Else
-            MessageBox.Show(result.ErrorMessage, "Sign-in failed", MessageBoxButton.OK, MessageBoxImage.Warning)
-        End If
-    End Sub
-
-    Private Sub RegisterButton_Click(sender As Object, e As RoutedEventArgs)
+    Private Sub OpenRegistrationDialog(sender As Object, e As EventArgs)
         If _registerWindow IsNot Nothing AndAlso _registerWindow.IsVisible Then
             _registerWindow.Activate()
             Return

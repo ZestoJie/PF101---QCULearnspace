@@ -65,47 +65,47 @@
                             Margin="0,0,0,16">
                     <Button Content="↪   Logout"
                             Style="{StaticResource SidebarButton}"
-                            Click="LogoutButton_Click"/>
+                            Command="{Binding LogoutCommand}"/>
                 </StackPanel>
 
                 <StackPanel>
                     <Button Content="⌂   Dashboard"
                             Style="{StaticResource SidebarButton}"
-                            Click="DashboardButton_Click"
+                            Command="{Binding DashboardCommand}"
                             Background="{StaticResource BrandGoldBrush}"
                             Foreground="{StaticResource BrandDarkNavyBrush}"/>
 
                     <Button Content="▣   My Classes"
                             Style="{StaticResource SidebarButton}"
-                            Click="MyCoursesButton_Click"/>
+                            Command="{Binding CoursesCommand}"/>
 
                     <Button Content="▤   Learning Materials"
                             Style="{StaticResource SidebarButton}"
-                            Click="MaterialsButton_Click"/>
+                            Command="{Binding OpenSectionCommand}" CommandParameter="materials"/>
 
                     <Button Content="◈   Announcements"
                             Style="{StaticResource SidebarButton}"
-                            Click="AnnouncementsButton_Click"/>
+                            Command="{Binding OpenSectionCommand}" CommandParameter="announcements"/>
 
                     <Button Content="☑   Activities"
                             Style="{StaticResource SidebarButton}"
-                            Click="AssignmentsButton_Click"/>
+                            Command="{Binding OpenSectionCommand}" CommandParameter="activities"/>
 
                     <Button Content="✎   Submissions"
                             Style="{StaticResource SidebarButton}"
-                            Click="SubmissionsButton_Click"/>
+                            Command="{Binding OpenSectionCommand}" CommandParameter="submissions"/>
 
                     <Button Content="⌂   Facility Booking"
                             Style="{StaticResource SidebarButton}"
-                            Click="BookingButton_Click"/>
+                            Command="{Binding OpenSectionCommand}" CommandParameter="booking"/>
 
                     <Button Content="▦   My Reservations"
                             Style="{StaticResource SidebarButton}"
-                            Click="ReservationsButton_Click"/>
+                            Command="{Binding OpenSectionCommand}" CommandParameter="reservations"/>
 
                     <Button Content="●   Profile"
                             Style="{StaticResource SidebarButton}"
-                            Click="ProfileButton_Click"/>
+                            Command="{Binding ProfileCommand}"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -132,7 +132,7 @@
 
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="WelcomeText"
-                                   Text="Welcome to QCU LearnSpace"
+                                   Text="{Binding WelcomeText}"
                                    Foreground="White"
                                    FontSize="23"
                                    FontWeight="Bold"/>
@@ -171,6 +171,7 @@
                                            FontWeight="Bold"/>
 
                                 <TextBlock x:Name="UserNameText"
+                                           Text="{Binding UserName}"
                                            Foreground="White"
                                            FontSize="12"
                                            FontWeight="SemiBold"
@@ -195,7 +196,7 @@
                             BorderThickness="1"
                             CornerRadius="12"
                             Padding="28"
-                            Visibility="Collapsed">
+                            Visibility="{Binding SignedOutVisibility}">
 
                         <StackPanel>
                             <TextBlock Text="Welcome to QCU LearnSpace"
@@ -210,18 +211,18 @@
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="Log In"
                                         Style="{StaticResource GoldButton}"
-                                        Click="LoginButton_Click"
+                                        Command="{Binding LoginCommand}"
                                         Margin="0,0,10,0"/>
 
                                 <Button Content="Register"
                                         Style="{StaticResource BrandButton}"
-                                        Click="RegisterButton_Click"/>
+                                        Command="{Binding RegisterCommand}"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
 
                     <!-- DASHBOARD -->
-                    <Grid x:Name="DashboardPanel">
+                    <Grid x:Name="DashboardPanel" Visibility="{Binding DashboardVisibility}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
@@ -258,7 +259,7 @@
                                                Foreground="{StaticResource BrandMutedTextBrush}"/>
 
                                     <TextBlock x:Name="EnrolledCountText"
-                                               Text="0"
+                                               Text="{Binding EnrolledCount}"
                                                FontSize="32"
                                                FontWeight="Bold"
                                                Foreground="{StaticResource BrandNavyBrush}"
@@ -281,7 +282,7 @@
                                                Foreground="{StaticResource BrandMutedTextBrush}"/>
 
                                     <TextBlock x:Name="PendingCountText"
-                                               Text="0"
+                                               Text="{Binding PendingCount}"
                                                FontSize="32"
                                                FontWeight="Bold"
                                                Foreground="#C17A00"
@@ -304,7 +305,7 @@
                                                Foreground="{StaticResource BrandMutedTextBrush}"/>
 
                                     <TextBlock x:Name="UpcomingCountText"
-                                               Text="0"
+                                               Text="{Binding UpcomingCount}"
                                                FontSize="32"
                                                FontWeight="Bold"
                                                Foreground="{StaticResource BrandNavyBrush}"
@@ -327,7 +328,7 @@
                                                Foreground="{StaticResource BrandMutedTextBrush}"/>
 
                                     <TextBlock x:Name="NotificationCountText"
-                                               Text="0"
+                                               Text="{Binding NotificationCount}"
                                                FontSize="32"
                                                FontWeight="Bold"
                                                Foreground="{StaticResource BrandGoldBrush}"
@@ -375,7 +376,7 @@
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center"
                                                 Style="{StaticResource GoldButton}"
-                                                Click="MyCoursesButton_Click"
+                                                Command="{Binding CoursesCommand}"
                                                 Padding="12,7"
                                                 FontSize="10"/>
                                     </Grid>
@@ -384,6 +385,7 @@
                                     <Grid Grid.Row="1">
 
                                         <ListView x:Name="CoursesList"
+                                                  ItemsSource="{Binding Courses}"
                                                   BorderThickness="0"
                                                   Background="Transparent"
                                                   Padding="0"
@@ -464,7 +466,7 @@
                                                    HorizontalAlignment="Center"
                                                    VerticalAlignment="Center"
                                                    TextAlignment="Center"
-                                                   Visibility="Collapsed"/>
+                                                   Visibility="{Binding CoursesEmptyVisibility}"/>
                                     </Grid>
                                 </Grid>
                             </Border>
@@ -496,7 +498,7 @@
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center"
                                                 Style="{StaticResource GoldButton}"
-                                                Click="AssignmentsButton_Click"
+                                                Command="{Binding OpenSectionCommand}" CommandParameter="activities"
                                                 Padding="12,7"
                                                 FontSize="10"/>
                                     </Grid>
@@ -507,7 +509,7 @@
                                         <ScrollViewer VerticalScrollBarVisibility="Auto"
                                                       HorizontalScrollBarVisibility="Disabled">
 
-                                            <ItemsControl x:Name="ActivitiesList">
+                                            <ItemsControl x:Name="ActivitiesList" ItemsSource="{Binding Activities}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Border Background="#F8F9FD"
@@ -572,7 +574,7 @@
                                                    HorizontalAlignment="Center"
                                                    VerticalAlignment="Center"
                                                    TextAlignment="Center"
-                                                   Visibility="Collapsed"/>
+                                                   Visibility="{Binding ActivitiesEmptyVisibility}"/>
                                     </Grid>
                                 </Grid>
                             </Border>
@@ -581,18 +583,21 @@
 
                     <!-- STATUS MESSAGE -->
                     <TextBlock x:Name="DataStatusText"
+                               Text="{Binding ErrorMessage}"
                                Foreground="#B45309"
                                TextWrapping="Wrap"
                                Margin="0,8,0,0"/>
 
                     <!-- EXISTING DATA CONTROLS -->
                     <ItemsControl x:Name="AnnouncementsList"
+                                  ItemsSource="{Binding Announcements}"
                                   Visibility="Collapsed"/>
 
                     <TextBlock x:Name="AnnouncementsEmptyText"
                                Visibility="Collapsed"/>
 
                     <ItemsControl x:Name="ReservationsList"
+                                  ItemsSource="{Binding Reservations}"
                                   Visibility="Collapsed"/>
 
                     <TextBlock x:Name="ReservationsEmptyText"

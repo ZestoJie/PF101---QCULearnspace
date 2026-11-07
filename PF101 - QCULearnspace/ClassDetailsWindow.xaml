@@ -6,28 +6,29 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <StackPanel>
-            <TextBlock x:Name="CourseTitleText" FontSize="27" FontWeight="Bold" Foreground="{StaticResource BrandTextBrush}" />
+            <TextBlock x:Name="CourseTitleText" Text="{Binding CourseTitle}" FontSize="27" FontWeight="Bold" Foreground="{StaticResource BrandTextBrush}" />
             <DockPanel Margin="0,4,0,18">
-                <Button x:Name="CopyInviteCodeButton" Content="Copy invite code" Click="CopyInviteCode_Click" DockPanel.Dock="Right" Visibility="Collapsed" />
-                <TextBlock x:Name="CourseMetaText" Foreground="{StaticResource BrandMutedTextBrush}" VerticalAlignment="Center" />
+                <Button x:Name="CopyInviteCodeButton" Content="Copy invite code" Command="{Binding CopyInviteCodeCommand}" DockPanel.Dock="Right" Visibility="{Binding CopyInviteVisibility}" />
+                <TextBlock x:Name="CourseMetaText" Text="{Binding CourseMeta}" Foreground="{StaticResource BrandMutedTextBrush}" VerticalAlignment="Center" />
             </DockPanel>
         </StackPanel>
         <Border Grid.Row="1" Style="{StaticResource CardBorder}">
             <StackPanel>
                 <TextBlock Text="Class overview" FontSize="18" FontWeight="Bold" />
-                <TextBlock x:Name="DescriptionText" TextWrapping="Wrap" Margin="0,8,0,0" />
-                <TextBlock x:Name="InstructorText" Foreground="{StaticResource BrandMutedTextBrush}" Margin="0,10,0,0" />
+                <TextBlock x:Name="DescriptionText" Text="{Binding Description}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <TextBlock x:Name="InstructorText" Text="{Binding Instructor}" Foreground="{StaticResource BrandMutedTextBrush}" Margin="0,10,0,0" />
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="#C0392B" TextWrapping="Wrap" Margin="0,8,0,0" />
             </StackPanel>
         </Border>
         <TabControl Grid.Row="2" Margin="0,14,0,0">
             <TabItem Header="Learning Materials">
-                <DataGrid x:Name="MaterialsGrid" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
+                <DataGrid x:Name="MaterialsGrid" ItemsSource="{Binding Materials}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
             </TabItem>
             <TabItem Header="Assignments">
-                <DataGrid x:Name="ActivitiesGrid" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
+                <DataGrid x:Name="ActivitiesGrid" ItemsSource="{Binding Activities}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
             </TabItem>
-            <TabItem x:Name="RosterTab" Header="Students" Visibility="Collapsed">
-                <DataGrid x:Name="StudentsGrid" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
+            <TabItem x:Name="RosterTab" Header="Students" Visibility="{Binding RosterVisibility}">
+                <DataGrid x:Name="StudentsGrid" ItemsSource="{Binding Students}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
             </TabItem>
         </TabControl>
     </Grid>
