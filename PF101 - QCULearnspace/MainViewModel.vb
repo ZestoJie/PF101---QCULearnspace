@@ -24,7 +24,6 @@ Public Class MainViewModel
         RegisterCommand = New RelayCommand(Sub(parameter) RaiseEvent RegisterRequested(Me, EventArgs.Empty))
         DashboardCommand = New RelayCommand(Sub(parameter) _navigation.NavigateHome())
         CoursesCommand = New RelayCommand(Sub(parameter) NavigateToCourses())
-        OpenSectionCommand = New RelayCommand(Sub(parameter) NavigateToSection(CStr(parameter)))
         ProfileCommand = New RelayCommand(Sub(parameter) ShowProfile())
         LogoutCommand = New RelayCommand(Sub(parameter)
                                              _session.CurrentUser = Nothing
@@ -41,7 +40,6 @@ Public Class MainViewModel
     Public ReadOnly Property RegisterCommand As RelayCommand
     Public ReadOnly Property DashboardCommand As RelayCommand
     Public ReadOnly Property CoursesCommand As RelayCommand
-    Public ReadOnly Property OpenSectionCommand As RelayCommand
     Public ReadOnly Property ProfileCommand As RelayCommand
     Public ReadOnly Property LogoutCommand As RelayCommand
 
@@ -187,10 +185,6 @@ Public Class MainViewModel
 
     Private Sub NavigateToCourses()
         If _session.CurrentUser IsNot Nothing Then _navigation.Navigate(New CoursesWindow())
-    End Sub
-
-    Private Sub NavigateToSection(section As String)
-        If _session.CurrentUser IsNot Nothing Then _navigation.Navigate(New StudentSectionWindow(section))
     End Sub
 
     Private Sub ShowProfile()

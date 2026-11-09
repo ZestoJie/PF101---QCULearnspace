@@ -1,17 +1,22 @@
-Imports System.Windows
+Imports Microsoft.Win32
+Imports System.Windows.Controls
 
 Partial Public Class ClassDetailsWindow
-    Inherits Window
+    Inherits UserControl
 
-    Public Sub New(courseCode As String)
+    Private ReadOnly _viewModel As ClassDetailsViewModel
+
+    Public Sub New(courseId As Integer)
         InitializeComponent()
-        Dim viewModel As New ClassDetailsViewModel(courseCode,
-                                                  ApplicationServices.Current.Database,
-                                                  ApplicationServices.Current.Session)
-        DataContext = viewModel
-        AddHandler viewModel.CopyInviteCodeRequested, Sub(sender, args)
-                                                          Clipboard.SetText(viewModel.InviteCode)
-                                                          MessageBox.Show("Invite code copied. Share it with your students.", "Class invitation", MessageBoxButton.OK, MessageBoxImage.Information)
-                                                      End Sub
+        _viewModel = New ClassDetailsViewModel(courseId,
+                                               ApplicationServices.Current.Database,
+                                               ApplicationServices.Current.Session)
+        DataContext = _viewModel
+        AddHandler _viewModel.CopyInviteCodeRequested, Sub(sender, args) Clipboard.SetText(_viewModel.InviteCode)
+    End Sub
+
+    Private Sub BrowseMaterial_Click(sender As Object, e As RoutedEventArgs)
+        Dim dialog As New OpenFileDialog()
+        If dialog.ShowDialog() = True Then _viewModel.MaterialPath = dialog.FileName
     End Sub
 End Class

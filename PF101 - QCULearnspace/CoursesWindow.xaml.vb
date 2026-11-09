@@ -13,7 +13,13 @@ Partial Public Class CoursesWindow
                                           ApplicationServices.Current.Navigation)
         DataContext = _viewModel
         AddHandler _viewModel.CreateCourseRequested, AddressOf CreateCourseDialog
+        AddHandler _viewModel.JoinClassRequested, AddressOf JoinClassDialog
         AddHandler _viewModel.InviteCodeCopyRequested, AddressOf CopyInviteCode
+    End Sub
+
+    Private Sub JoinClassDialog(sender As Object, e As EventArgs)
+        Dim joinWindow As New JoinClassWindow() With {.Owner = Window.GetWindow(Me)}
+        If joinWindow.ShowDialog() = True Then _viewModel.JoinClass(joinWindow.ClassCode)
     End Sub
 
     Private Sub CreateCourseDialog(sender As Object, e As EventArgs)

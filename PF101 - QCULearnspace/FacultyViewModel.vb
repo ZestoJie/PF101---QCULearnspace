@@ -26,7 +26,6 @@ Public Class FacultyViewModel
 
         DashboardCommand = New RelayCommand(Sub(parameter) LoadDashboard())
         ClassesCommand = New RelayCommand(Sub(parameter) _navigation.Navigate(New CoursesWindow()))
-        OpenSectionCommand = New RelayCommand(Sub(parameter) _navigation.Navigate(New StudentSectionWindow(CStr(parameter))))
         ProfileCommand = New RelayCommand(Sub(parameter) _navigation.ShowDialog(New ProfileWindow()))
         LogoutCommand = New RelayCommand(Sub(parameter)
                                              _session.CurrentUser = Nothing
@@ -47,7 +46,6 @@ Public Class FacultyViewModel
 
     Public ReadOnly Property DashboardCommand As RelayCommand
     Public ReadOnly Property ClassesCommand As RelayCommand
-    Public ReadOnly Property OpenSectionCommand As RelayCommand
     Public ReadOnly Property ProfileCommand As RelayCommand
     Public ReadOnly Property LogoutCommand As RelayCommand
 
