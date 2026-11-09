@@ -23,7 +23,6 @@ Public Class CoursesViewModel
         MaterialsCommand = New RelayCommand(Sub(parameter) OpenSection("materials"))
         AnnouncementsCommand = New RelayCommand(Sub(parameter) OpenSection("announcements"))
         ActivitiesCommand = New RelayCommand(Sub(parameter) OpenSection("activities"))
-        BookingCommand = New RelayCommand(Sub(parameter) OpenSection("booking"))
         JoinClassCommand = New RelayCommand(Sub(parameter) JoinClass(), Function(parameter) Not IsTeacher)
         CreateCourseCommand = New RelayCommand(Sub(parameter) RaiseEvent CreateCourseRequested(Me, EventArgs.Empty), Function(parameter) IsTeacher)
         CopyInviteCodeCommand = New RelayCommand(Sub(parameter) CopyInviteCode(TryCast(parameter, DataRowView)), Function(parameter) IsTeacher)
@@ -36,7 +35,6 @@ Public Class CoursesViewModel
     Public ReadOnly Property MaterialsCommand As RelayCommand
     Public ReadOnly Property AnnouncementsCommand As RelayCommand
     Public ReadOnly Property ActivitiesCommand As RelayCommand
-    Public ReadOnly Property BookingCommand As RelayCommand
     Public ReadOnly Property JoinClassCommand As RelayCommand
     Public ReadOnly Property CreateCourseCommand As RelayCommand
     Public ReadOnly Property CopyInviteCodeCommand As RelayCommand

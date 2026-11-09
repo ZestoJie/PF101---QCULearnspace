@@ -97,12 +97,6 @@
                 <Button Content="✎   Submissions"
                         Style="{StaticResource SidebarButton}"/>
 
-                <Button Content="⌂   Faculty Booking"
-                        Style="{StaticResource SidebarButton}"/>
-
-                <Button Content="▦   My Reservations"
-                        Style="{StaticResource SidebarButton}"/>
-
                 <Button Content="●   Profile"
                         Style="{StaticResource SidebarButton}"/>
 

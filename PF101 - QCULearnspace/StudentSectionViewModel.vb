@@ -1,6 +1,5 @@
 Imports System.Windows
 Imports System.Data
-Imports System.Globalization
 Imports MySql.Data.MySqlClient
 
 Public Class StudentSectionViewModel
@@ -15,11 +14,6 @@ Public Class StudentSectionViewModel
     Private _submissionActivityId As String
     Private _submissionFilePath As String
     Private _submissionContent As String
-    Private _facilityId As String
-    Private _reservationDate As String
-    Private _reservationStart As String
-    Private _reservationEnd As String
-    Private _reservationPurpose As String
     Private _materialCourseId As Integer?
     Private _materialTitle As String
     Private _materialDescription As String
@@ -37,7 +31,6 @@ Public Class StudentSectionViewModel
     Private _gradeUserId As String
     Private _gradeScore As String
     Private _sectionTable As DataTable
-    Private _facilityTable As DataTable
     Private _courseOptions As DataTable
 
     Public Sub New(section As String,
@@ -62,7 +55,6 @@ Public Class StudentSectionViewModel
                                              _navigation.NavigateToLogin()
                                          End Sub)
         SubmitAssignmentCommand = New RelayCommand(Sub(parameter) SubmitAssignment())
-        SubmitBookingCommand = New RelayCommand(Sub(parameter) SubmitBooking())
         UploadMaterialCommand = New RelayCommand(Sub(parameter) UploadMaterial())
         PostAnnouncementCommand = New RelayCommand(Sub(parameter) PostAnnouncement())
         CreateActivityCommand = New RelayCommand(Sub(parameter) CreateActivity())
@@ -77,7 +69,6 @@ Public Class StudentSectionViewModel
     Public ReadOnly Property ProfileCommand As RelayCommand
     Public ReadOnly Property LogoutCommand As RelayCommand
     Public ReadOnly Property SubmitAssignmentCommand As RelayCommand
-    Public ReadOnly Property SubmitBookingCommand As RelayCommand
     Public ReadOnly Property UploadMaterialCommand As RelayCommand
     Public ReadOnly Property PostAnnouncementCommand As RelayCommand
     Public ReadOnly Property CreateActivityCommand As RelayCommand
@@ -92,12 +83,6 @@ Public Class StudentSectionViewModel
     Public ReadOnly Property SectionData As DataView
         Get
             Return If(_sectionTable Is Nothing, Nothing, _sectionTable.DefaultView)
-        End Get
-    End Property
-
-    Public ReadOnly Property FacilityData As DataView
-        Get
-            Return If(_facilityTable Is Nothing, Nothing, _facilityTable.DefaultView)
         End Get
     End Property
 
@@ -149,51 +134,6 @@ Public Class StudentSectionViewModel
         End Get
         Set(value As String)
             SetProperty(_submissionContent, value)
-        End Set
-    End Property
-
-    Public Property FacilityId As String
-        Get
-            Return _facilityId
-        End Get
-        Set(value As String)
-            SetProperty(_facilityId, value)
-        End Set
-    End Property
-
-    Public Property ReservationDate As String
-        Get
-            Return _reservationDate
-        End Get
-        Set(value As String)
-            SetProperty(_reservationDate, value)
-        End Set
-    End Property
-
-    Public Property ReservationStart As String
-        Get
-            Return _reservationStart
-        End Get
-        Set(value As String)
-            SetProperty(_reservationStart, value)
-        End Set
-    End Property
-
-    Public Property ReservationEnd As String
-        Get
-            Return _reservationEnd
-        End Get
-        Set(value As String)
-            SetProperty(_reservationEnd, value)
-        End Set
-    End Property
-
-    Public Property ReservationPurpose As String
-        Get
-            Return _reservationPurpose
-        End Get
-        Set(value As String)
-            SetProperty(_reservationPurpose, value)
         End Set
     End Property
 
@@ -348,8 +288,6 @@ Public Class StudentSectionViewModel
                 Case "announcements" : Return "Announcements"
                 Case "activities" : Return "Activities"
                 Case "submissions" : Return "Submissions"
-                Case "booking" : Return "Faculty Booking"
-                Case "reservations" : Return "My Reservations"
                 Case Else : Return String.Empty
             End Select
         End Get
@@ -362,16 +300,8 @@ Public Class StudentSectionViewModel
                 Case "announcements" : Return "View important updates and announcements"
                 Case "activities" : Return "View and submit your class assignments"
                 Case "submissions" : Return "Track your submitted assignments"
-                Case "booking" : Return "Book campus facilities for academic and learning needs"
-                Case "reservations" : Return "View and manage your facility bookings"
                 Case Else : Return String.Empty
             End Select
-        End Get
-    End Property
-
-    Public ReadOnly Property BookingPanelVisibility As Visibility
-        Get
-            Return SectionVisibility("booking")
         End Get
     End Property
 
@@ -407,7 +337,7 @@ Public Class StudentSectionViewModel
 
     Public ReadOnly Property FilterBarVisibility As Visibility
         Get
-            Return If(_section = "booking", Visibility.Collapsed, Visibility.Visible)
+            Return Visibility.Visible
         End Get
     End Property
 
@@ -440,52 +370,6 @@ Public Class StudentSectionViewModel
                 End Using
             End Using
             StatusMessage = "Assignment submitted successfully."
-            RaiseEvent ReloadRequested(Me, EventArgs.Empty)
-        Catch ex As Exception
-            StatusMessage = ex.Message
-        End Try
-    End Sub
-
-    Private Sub SubmitBooking()
-        Try
-            Dim selectedFacilityId = RequiredInt(FacilityId, "Facility ID")
-            Dim dateValue As DateTime
-            Dim startValue As DateTime
-            Dim endValue As DateTime
-            If Not DateTime.TryParseExact(If(ReservationDate, String.Empty).Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dateValue) Then Throw New ArgumentException("Use yyyy-MM-dd for the date.")
-            If Not DateTime.TryParse(If(ReservationStart, String.Empty).Trim(), startValue) OrElse Not DateTime.TryParse(If(ReservationEnd, String.Empty).Trim(), endValue) Then Throw New ArgumentException("Enter valid start and end times.")
-            If endValue.TimeOfDay <= startValue.TimeOfDay Then Throw New ArgumentException("End time must be after start time.")
-            If dateValue.Date < Date.Today Then Throw New ArgumentException("Choose today or a future date.")
-            If dateValue.Date = Date.Today AndAlso startValue.TimeOfDay <= DateTime.Now.TimeOfDay Then Throw New ArgumentException("Choose a start time that has not passed.")
-            If String.IsNullOrWhiteSpace(ReservationPurpose) Then Throw New ArgumentException("Enter the purpose of the reservation.")
-
-            Using conn = _connectionFactory.CreateConnection()
-                conn.Open()
-                Using transaction As MySqlTransaction = conn.BeginTransaction()
-                    Using facilityLock As New MySqlCommand("SELECT facility_id FROM facilities WHERE facility_id = @facility_id AND is_active = 1 FOR UPDATE", conn, transaction)
-                        facilityLock.Parameters.AddWithValue("@facility_id", selectedFacilityId)
-                        If facilityLock.ExecuteScalar() Is Nothing Then Throw New ArgumentException("Select an active facility.")
-                    End Using
-                    Using conflict As New MySqlCommand("SELECT COUNT(*) FROM reservations WHERE facility_id = @facility AND reservation_date = @date AND status IN ('pending', 'approved') AND start_time < @end AND end_time > @start", conn, transaction)
-                        conflict.Parameters.AddWithValue("@facility", selectedFacilityId)
-                        conflict.Parameters.AddWithValue("@date", dateValue.Date)
-                        conflict.Parameters.AddWithValue("@start", startValue.TimeOfDay)
-                        conflict.Parameters.AddWithValue("@end", endValue.TimeOfDay)
-                        If Convert.ToInt32(conflict.ExecuteScalar()) > 0 Then Throw New ArgumentException("The facility is already requested or approved for that time.")
-                    End Using
-                    Using cmd As New MySqlCommand("INSERT INTO reservations (facility_id, user_id, reservation_date, start_time, end_time, purpose, status, created_at, updated_at) VALUES (@facility, @user_id, @date, @start, @end, @purpose, 'pending', NOW(), NOW())", conn, transaction)
-                        cmd.Parameters.AddWithValue("@facility", selectedFacilityId)
-                        cmd.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
-                        cmd.Parameters.AddWithValue("@date", dateValue.Date)
-                        cmd.Parameters.AddWithValue("@start", startValue.TimeOfDay)
-                        cmd.Parameters.AddWithValue("@end", endValue.TimeOfDay)
-                        cmd.Parameters.AddWithValue("@purpose", ReservationPurpose.Trim())
-                        cmd.ExecuteNonQuery()
-                    End Using
-                    transaction.Commit()
-                End Using
-            End Using
-            StatusMessage = "Booking request submitted and pending administrator approval."
             RaiseEvent ReloadRequested(Me, EventArgs.Empty)
         Catch ex As Exception
             StatusMessage = ex.Message
@@ -617,16 +501,6 @@ Public Class StudentSectionViewModel
                         _sectionTable = Query("SELECT s.submission_id AS ID, a.title AS Title, c.course_code AS Course, s.submitted_at AS 'Submitted Date', s.status AS Status, COALESCE(s.grade, '--') AS Grade, s.file_path AS FilePath FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id INNER JOIN courses c ON c.course_id = a.course_id WHERE s.user_id = @user_id ORDER BY s.submitted_at DESC",
                                               New MySqlParameter("@user_id", _session.CurrentUser.UserId))
                     End If
-                Case "booking"
-                    _facilityTable = Query("SELECT facility_id AS ID, name AS Facility, type AS Type, capacity AS Capacity, location AS Location, description AS Description FROM facilities WHERE is_active = 1 ORDER BY name")
-                    FacilityId = String.Empty
-                    StatusMessage = If(_facilityTable.Rows.Count = 0,
-                                       "No active facilities are available. Contact an administrator to add or activate a facility.",
-                                       _facilityTable.Rows.Count.ToString() & " active facilities available. Select one to book.")
-                    OnPropertyChanged(NameOf(FacilityData))
-                Case "reservations"
-                    _sectionTable = Query("SELECT r.reservation_id AS ID, f.name AS Facility, r.reservation_date AS 'Date', CONCAT(r.start_time, ' - ', r.end_time) AS 'Time', r.purpose AS Purpose, r.status AS Status FROM reservations r INNER JOIN facilities f ON f.facility_id = r.facility_id WHERE r.user_id = @user_id ORDER BY r.reservation_date, r.start_time",
-                                          New MySqlParameter("@user_id", _session.CurrentUser.UserId))
             End Select
 
             OnPropertyChanged(NameOf(SectionData))

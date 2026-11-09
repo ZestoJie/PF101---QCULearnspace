@@ -12,7 +12,6 @@ Public Class FacultyViewModel
     Private _recentSubmissions As DataTable
     Private _classesCount As String = "0"
     Private _pendingSubmissionsCount As String = "0"
-    Private _bookingsCount As String = "0"
     Private _upcomingClassesCount As String = "0"
 
     Public Sub New(connectionFactory As IDbConnectionFactory,
@@ -85,15 +84,6 @@ Public Class FacultyViewModel
         End Set
     End Property
 
-    Public Property BookingsCount As String
-        Get
-            Return _bookingsCount
-        End Get
-        Private Set(value As String)
-            SetProperty(_bookingsCount, value)
-        End Set
-    End Property
-
     Public Property UpcomingClassesCount As String
         Get
             Return _upcomingClassesCount
@@ -144,7 +134,6 @@ Public Class FacultyViewModel
                                        New MySqlParameter("@user_id", user.UserId))
             ClassesCount = _classes.Rows.Count.ToString()
             PendingSubmissionsCount = QueryScalar("SELECT COUNT(*) AS total FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id INNER JOIN courses c ON c.course_id = a.course_id WHERE c.instructor_id = @user_id AND s.status IN ('submitted', 'pending', 'late')", user.UserId)
-            BookingsCount = QueryScalar("SELECT COUNT(*) AS total FROM reservations WHERE user_id = @user_id", user.UserId)
             UpcomingClassesCount = _classes.Rows.Count.ToString()
             OnPropertyChanged(NameOf(Classes))
             OnPropertyChanged(NameOf(RecentSubmissions))

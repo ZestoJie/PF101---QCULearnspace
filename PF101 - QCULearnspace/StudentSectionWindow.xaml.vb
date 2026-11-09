@@ -19,11 +19,6 @@ Partial Public Class StudentSectionWindow
         AddHandler _viewModel.ReloadRequested, Sub(sender, args) _viewModel.ReloadSectionData()
     End Sub
 
-    Private Sub FacilitySelected(sender As Object, e As SelectionChangedEventArgs)
-        Dim row = TryCast(FacilitiesGrid.SelectedItem, DataRowView)
-        _viewModel.FacilityId = If(row Is Nothing, String.Empty, row("ID").ToString())
-    End Sub
-
     Private Sub ChooseMaterial_Click(sender As Object, e As RoutedEventArgs)
         Dim dialog As New OpenFileDialog()
         If dialog.ShowDialog() = True Then _viewModel.MaterialPath = dialog.FileName
@@ -33,10 +28,7 @@ Partial Public Class StudentSectionWindow
         Dim row = TryCast(ItemsGrid.SelectedItem, DataRowView)
         If row Is Nothing Then Return
 
-        If _section = "reservations" Then
-            ApplicationServices.Current.Navigation.ShowDialog(New ReservationDetailWindow(Convert.ToInt32(row("ID"))))
-            _viewModel.ReloadSectionData()
-        ElseIf _section = "submissions" Then
+        If _section = "submissions" Then
             ApplicationServices.Current.Navigation.ShowDialog(New SubmissionDetailWindow(Convert.ToInt32(row("ID"))))
             _viewModel.ReloadSectionData()
         End If

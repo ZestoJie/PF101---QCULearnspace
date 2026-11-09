@@ -57,8 +57,6 @@
                             HorizontalContentAlignment="Left"
                             Padding="14,0"/>
 
-                    <Button Content="▣    Faculty Booking" Style="{StaticResource SidebarButton}"/>
-                    <Button Content="▦    My Reservations" Style="{StaticResource SidebarButton}"/>
                     <Button Content="●    Profile" Style="{StaticResource SidebarButton}"/>
                 </StackPanel>
             </DockPanel>
