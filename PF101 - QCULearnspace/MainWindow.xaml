@@ -95,14 +95,6 @@
                             Style="{StaticResource SidebarButton}"
                             Command="{Binding OpenSectionCommand}" CommandParameter="submissions"/>
 
-                    <Button Content="⌂   Facility Booking"
-                            Style="{StaticResource SidebarButton}"
-                            Command="{Binding OpenSectionCommand}" CommandParameter="booking"/>
-
-                    <Button Content="▦   My Reservations"
-                            Style="{StaticResource SidebarButton}"
-                            Command="{Binding OpenSectionCommand}" CommandParameter="reservations"/>
-
                     <Button Content="●   Profile"
                             Style="{StaticResource SidebarButton}"
                             Command="{Binding ProfileCommand}"/>
@@ -594,13 +586,6 @@
                                   Visibility="Collapsed"/>
 
                     <TextBlock x:Name="AnnouncementsEmptyText"
-                               Visibility="Collapsed"/>
-
-                    <ItemsControl x:Name="ReservationsList"
-                                  ItemsSource="{Binding Reservations}"
-                                  Visibility="Collapsed"/>
-
-                    <TextBlock x:Name="ReservationsEmptyText"
                                Visibility="Collapsed"/>
 
                 </StackPanel>

@@ -74,16 +74,6 @@
                     Command="{Binding OpenSectionCommand}" CommandParameter="submissions"/>
                     
                     <Button 
-                        Content="⌂   Faculty Booking" 
-                        Style="{StaticResource SidebarButton}" 
-                        Command="{Binding OpenSectionCommand}" CommandParameter="booking"/>
-                    
-                    <Button 
-                        Content="▦   My Reservations" 
-                        Style="{StaticResource SidebarButton}" 
-                        Command="{Binding OpenSectionCommand}" CommandParameter="reservations"/>
-                    
-                    <Button 
                         Content="●   Profile" 
                         Style="{StaticResource SidebarButton}" 
                         Command="{Binding ProfileCommand}"/>
@@ -124,7 +114,7 @@
                            Foreground="{StaticResource BrandTextBrush}" 
                            Margin="0,0,0,16"/>
                     <UniformGrid 
-                        Columns="4">
+                        Columns="3">
                         <Border Style="{StaticResource CardBorder}">
                             <StackPanel>
                                 <TextBlock 
@@ -150,20 +140,6 @@
                                            Foreground="#FFDCA23D"/>
                                 <TextBlock Text="Assignment to review" 
                                     Foreground="Gray"/>
-                            </StackPanel>
-                        </Border>
-                        <Border 
-                        Style="{StaticResource CardBorder}">
-                            <StackPanel>
-                                <TextBlock Text="FACILITY BOOKINGS" 
-                                       Foreground="Gray" FontWeight="Bold"/>
-                                <TextBlock x:Name="BookingsCountText" 
-                                       Text="{Binding BookingsCount}" 
-                                       FontSize="28" 
-                                       FontWeight="Bold" 
-                                       Foreground="#FF1E246B"/>
-                                <TextBlock Text="Approved reservations" 
-                                Foreground="Gray"/>
                             </StackPanel>
                         </Border>
                         <Border 

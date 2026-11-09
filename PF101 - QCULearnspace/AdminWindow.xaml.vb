@@ -10,20 +10,15 @@ Partial Public Class AdminWindow
     ' =========================================================================
     Private usersTable As DataTable
     Private coursesTable As DataTable
-    Private facilitiesTable As DataTable
-    Private bookingsTable As DataTable
     Private ReadOnly _viewModel As AdminViewModel
 
     ' Pagination variables
     Private ReadOnly pageSize As Integer = 5
     Private usersCurrentPage As Integer = 1
     Private coursesCurrentPage As Integer = 1
-    Private facilitiesCurrentPage As Integer = 1
-    Private bookingsCurrentPage As Integer = 1
 
     ' Selected row identifiers
     Private selectedUserId As String = String.Empty
-    Private selectedBookingId As String = String.Empty
 
     ' =========================================================================
     ' CONSTRUCTOR & INITIALIZATION
@@ -63,23 +58,6 @@ Partial Public Class AdminWindow
         coursesTable.Columns.Add("Students", GetType(Integer))
         coursesTable.Columns.Add("CreatedAt", GetType(DateTime))
 
-        ' Initialize Facilities Table
-        facilitiesTable = New DataTable()
-        facilitiesTable.Columns.Add("ID", GetType(Integer))
-        facilitiesTable.Columns.Add("FacilityName", GetType(String))
-        facilitiesTable.Columns.Add("Type", GetType(String))
-        facilitiesTable.Columns.Add("Capacity", GetType(Integer))
-        facilitiesTable.Columns.Add("Location", GetType(String))
-        facilitiesTable.Columns.Add("Status", GetType(String))
-
-        ' Initialize Bookings Table
-        bookingsTable = New DataTable()
-        bookingsTable.Columns.Add("BookingID", GetType(String))
-        bookingsTable.Columns.Add("Facility", GetType(String))
-        bookingsTable.Columns.Add("RequestedBy", GetType(String))
-        bookingsTable.Columns.Add("Schedule", GetType(String))
-        bookingsTable.Columns.Add("Purpose", GetType(String))
-        bookingsTable.Columns.Add("Status", GetType(String))
     End Sub
 
     ' =========================================================================
@@ -91,8 +69,6 @@ Partial Public Class AdminWindow
         DashboardPanel.Visibility = Visibility.Collapsed
         UsersPanel.Visibility = Visibility.Collapsed
         CoursesPanel.Visibility = Visibility.Collapsed
-        FacilitiesPanel.Visibility = Visibility.Collapsed
-        BookingsPanel.Visibility = Visibility.Collapsed
         ReportsPanel.Visibility = Visibility.Collapsed
         SettingsPanel.Visibility = Visibility.Collapsed
 
@@ -118,16 +94,6 @@ Partial Public Class AdminWindow
         LoadInstructorOptions()
         LoadCoursesFromDatabase()
         RefreshCoursesGrid()
-    End Sub
-
-    Private Sub Facilities_Click(sender As Object, e As RoutedEventArgs)
-        ShowPanel(FacilitiesPanel, "Facility Management", "Manage campus facility and their availability")
-        LoadFacilitiesFromDatabase()
-    End Sub
-
-    Private Sub Bookings_Click(sender As Object, e As RoutedEventArgs)
-        ShowPanel(BookingsPanel, "Facility Bookings", "Review, schedule, and approve facility reservations")
-        RefreshBookingsGrid()
     End Sub
 
     Private Sub Reports_Click(sender As Object, e As RoutedEventArgs)
@@ -156,22 +122,10 @@ Partial Public Class AdminWindow
             Dim data = _viewModel.GetDashboardData()
             TotalUsersText.Text = data.TotalUsers.ToString()
             TotalCoursesText.Text = data.TotalCourses.ToString()
-            TotalBookingsText.Text = data.TotalBookings.ToString()
-            PendingBookingsText.Text = data.PendingBookings.ToString()
             RecentUsersList.ItemsSource = data.RecentUsers
-            RecentBookingsList.ItemsSource = data.RecentBookings
         Catch ex As Exception
             StatusText.Text = "Unable to load dashboard data: " & ex.Message
             RecentUsersList.ItemsSource = Nothing
-            RecentBookingsList.ItemsSource = Nothing
-        End Try
-    End Sub
-
-    Private Sub LoadBookingsFromDatabase()
-        Try
-            bookingsTable = _viewModel.LoadBookings()
-        Catch ex As Exception
-            If StatusText IsNot Nothing Then StatusText.Text = "Unable to load facility bookings: " & ex.Message
         End Try
     End Sub
 
@@ -419,235 +373,6 @@ Partial Public Class AdminWindow
     End Sub
 
     ' =========================================================================
-    ' 4. FACILITIES MANAGEMENT
-    ' =========================================================================
-    Private Sub LoadFacilitiesFromDatabase()
-        Try
-            facilitiesTable = _viewModel.LoadFacilities()
-            facilitiesCurrentPage = 1
-            RefreshFacilitiesGrid()
-            If facilitiesTable.Rows.Count = 0 Then
-                StatusText.Text = "No facilities are registered. Add a facility to make it available for booking."
-            End If
-        Catch ex As Exception
-            StatusText.Text = "Unable to load facilities: " & ex.Message
-        End Try
-    End Sub
-
-    Private Sub RefreshFacilitiesGrid()
-        If facilitiesTable Is Nothing OrElse AdminFacilitiesGrid Is Nothing Then Return
-
-        Dim keyword As String = If(FacilitySearchBox IsNot Nothing, FacilitySearchBox.Text.Trim().ToLower(), String.Empty)
-        Dim rows = facilitiesTable.Select("1=1")
-
-        If Not String.IsNullOrEmpty(keyword) Then
-            rows = rows.Where(Function(r) r("FacilityName").ToString().ToLower().Contains(keyword) OrElse r("Type").ToString().ToLower().Contains(keyword)).ToArray()
-        End If
-
-        Dim pagedRows = rows.Skip((facilitiesCurrentPage - 1) * pageSize).Take(pageSize)
-        If pagedRows.Any() Then
-            AdminFacilitiesGrid.ItemsSource = pagedRows.CopyToDataTable().DefaultView
-        Else
-            AdminFacilitiesGrid.ItemsSource = Nothing
-        End If
-
-        If FacilitiesPageNumbers IsNot Nothing Then
-            UpdatePagination(FacilitiesPageNumbers, facilitiesCurrentPage, Math.Max(1, CInt(Math.Ceiling(rows.Length / CDbl(pageSize)))), AddressOf FacilitiesPageSelect_Click)
-        End If
-    End Sub
-
-    Private Sub FacilitySearch_TextChanged(sender As Object, e As TextChangedEventArgs)
-        If facilitiesTable Is Nothing Then Return
-        facilitiesCurrentPage = 1
-        RefreshFacilitiesGrid()
-    End Sub
-
-    Private Sub AddFacility_Click(sender As Object, e As RoutedEventArgs)
-        If Not _viewModel.IsAdministrator Then
-            MessageBox.Show("Only an administrator can manage facilities.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-
-        Dim name = AdminFacilityNameBox.Text.Trim()
-        Dim fType = AdminFacilityTypeBox.Text.Trim()
-        Dim capStr = AdminFacilityCapacityBox.Text.Trim()
-        Dim loc = AdminFacilityLocationBox.Text.Trim()
-
-        Dim capacity As Integer = 0
-        If String.IsNullOrWhiteSpace(name) OrElse String.IsNullOrWhiteSpace(fType) OrElse String.IsNullOrWhiteSpace(loc) OrElse
-           Not Integer.TryParse(capStr, capacity) OrElse capacity <= 0 Then
-            MessageBox.Show("Enter a facility name, type, location, and a positive numeric capacity.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-
-        Try
-            _viewModel.AddFacility(name, fType, capacity, loc)
-
-            AdminFacilityNameBox.Clear()
-            AdminFacilityTypeBox.Clear()
-            AdminFacilityCapacityBox.Clear()
-            AdminFacilityLocationBox.Clear()
-            LoadFacilitiesFromDatabase()
-            StatusText.Text = $"Facility {name} added as active and is available for booking."
-        Catch ex As Exception
-            StatusText.Text = "Unable to add facility: " & ex.Message
-            MessageBox.Show(StatusText.Text, "Facility not added", MessageBoxButton.OK, MessageBoxImage.Warning)
-        End Try
-    End Sub
-
-    Private Sub ToggleFacilityActive_Click(sender As Object, e As RoutedEventArgs)
-        If Not _viewModel.IsAdministrator Then
-            MessageBox.Show("Only an administrator can manage facilities.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-
-        Dim selectedRow As DataRowView = TryCast(AdminFacilitiesGrid.SelectedItem, DataRowView)
-        If selectedRow Is Nothing Then
-            MessageBox.Show("Select a facility first.", "Notice", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-
-        Try
-            Dim facilityId = Convert.ToInt32(selectedRow("ID"))
-            Dim activate = selectedRow("Status").ToString() <> "Active"
-            _viewModel.SetFacilityActive(facilityId, activate)
-            LoadFacilitiesFromDatabase()
-            StatusText.Text = If(activate, "Facility activated and available for booking.", "Facility deactivated and hidden from new bookings.")
-        Catch ex As Exception
-            StatusText.Text = "Unable to update facility: " & ex.Message
-            MessageBox.Show(StatusText.Text, "Facility update failed", MessageBoxButton.OK, MessageBoxImage.Warning)
-        End Try
-    End Sub
-
-    Private Sub FacilitiesPrevPage_Click(sender As Object, e As RoutedEventArgs)
-        If facilitiesCurrentPage > 1 Then
-            facilitiesCurrentPage -= 1
-            RefreshFacilitiesGrid()
-        End If
-    End Sub
-
-    Private Sub FacilitiesNextPage_Click(sender As Object, e As RoutedEventArgs)
-        facilitiesCurrentPage += 1
-        RefreshFacilitiesGrid()
-    End Sub
-
-    Private Sub FacilitiesPageSelect_Click(sender As Object, e As RoutedEventArgs)
-        Dim btn = TryCast(sender, Button)
-        If btn IsNot Nothing Then
-            facilitiesCurrentPage = Integer.Parse(btn.Content.ToString())
-            RefreshFacilitiesGrid()
-        End If
-    End Sub
-
-    ' =========================================================================
-    ' 5. BOOKINGS MANAGEMENT
-    ' =========================================================================
-    Private Sub RefreshBookingsGrid()
-        If bookingsTable Is Nothing OrElse AdminBookingsGrid Is Nothing Then Return
-
-        LoadBookingsFromDatabase()
-
-        Dim statusFilter As String = If(BookingStatusFilter?.SelectedItem IsNot Nothing, CType(BookingStatusFilter.SelectedItem, ComboBoxItem).Content.ToString().ToLower(), "all status")
-        Dim keyword As String = If(BookingSearchBox IsNot Nothing, BookingSearchBox.Text.Trim().ToLower(), String.Empty)
-
-        Dim filterExpr As String = "1=1"
-        If statusFilter <> "all status" Then filterExpr &= $" AND Status = '{statusFilter}'"
-
-        Dim rows = bookingsTable.Select(filterExpr)
-        If Not String.IsNullOrEmpty(keyword) Then
-            rows = rows.Where(Function(r) r("Facility").ToString().ToLower().Contains(keyword) OrElse r("RequestedBy").ToString().ToLower().Contains(keyword)).ToArray()
-        End If
-
-        Dim pagedRows = rows.Skip((bookingsCurrentPage - 1) * pageSize).Take(pageSize)
-        If pagedRows.Any() Then
-            AdminBookingsGrid.ItemsSource = pagedRows.CopyToDataTable().DefaultView
-        Else
-            AdminBookingsGrid.ItemsSource = Nothing
-        End If
-
-        If BookingsPageNumbers IsNot Nothing Then
-            UpdatePagination(BookingsPageNumbers, bookingsCurrentPage, Math.Max(1, CInt(Math.Ceiling(rows.Length / CDbl(pageSize)))), AddressOf BookingsPageSelect_Click)
-        End If
-    End Sub
-
-    Private Sub BookingSearch_TextChanged(sender As Object, e As TextChangedEventArgs)
-        If bookingsTable Is Nothing Then Return
-        bookingsCurrentPage = 1
-        RefreshBookingsGrid()
-    End Sub
-
-    Private Sub BookingFilter_Changed(sender As Object, e As SelectionChangedEventArgs)
-        If bookingsTable Is Nothing Then Return
-        bookingsCurrentPage = 1
-        RefreshBookingsGrid()
-    End Sub
-
-    Private Sub BookingsGrid_SelectionChanged(sender As Object, e As SelectionChangedEventArgs)
-        If AdminBookingsGrid?.SelectedItem IsNot Nothing Then
-            Dim rowView As DataRowView = TryCast(AdminBookingsGrid.SelectedItem, DataRowView)
-            If rowView IsNot Nothing Then
-                selectedBookingId = rowView("BookingID").ToString()
-            End If
-        Else
-            selectedBookingId = String.Empty
-        End If
-    End Sub
-
-    Private Sub ApproveBooking_Click(sender As Object, e As RoutedEventArgs)
-        UpdateBookingStatus("approved")
-    End Sub
-
-    Private Sub DeclineBooking_Click(sender As Object, e As RoutedEventArgs)
-        UpdateBookingStatus("declined")
-    End Sub
-
-    Private Sub UpdateBookingStatus(newStatus As String)
-        If Not _viewModel.IsAdministrator Then
-            MessageBox.Show("Only an administrator can review facility bookings.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-        If newStatus <> "approved" AndAlso newStatus <> "declined" Then Return
-
-        Dim reservationId As Integer
-        If Not Integer.TryParse(selectedBookingId, reservationId) Then
-            MessageBox.Show("Please select a booking to review.", "Notice", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-
-        Try
-            _viewModel.ReviewBooking(reservationId, newStatus)
-
-            selectedBookingId = String.Empty
-            StatusText.Text = $"Booking {reservationId} has been {newStatus}."
-            RefreshBookingsGrid()
-        Catch ex As Exception
-            StatusText.Text = "Unable to review booking: " & ex.Message
-            MessageBox.Show(StatusText.Text, "Booking review failed", MessageBoxButton.OK, MessageBoxImage.Warning)
-            RefreshBookingsGrid()
-        End Try
-    End Sub
-
-    Private Sub BookingsPrevPage_Click(sender As Object, e As RoutedEventArgs)
-        If bookingsCurrentPage > 1 Then
-            bookingsCurrentPage -= 1
-            RefreshBookingsGrid()
-        End If
-    End Sub
-
-    Private Sub BookingsNextPage_Click(sender As Object, e As RoutedEventArgs)
-        bookingsCurrentPage += 1
-        RefreshBookingsGrid()
-    End Sub
-
-    Private Sub BookingsPageSelect_Click(sender As Object, e As RoutedEventArgs)
-        Dim btn = TryCast(sender, Button)
-        If btn IsNot Nothing Then
-            bookingsCurrentPage = Integer.Parse(btn.Content.ToString())
-            RefreshBookingsGrid()
-        End If
-    End Sub
-
-    ' =========================================================================
     ' 6. REPORTS & ANALYTICS
     ' =========================================================================
     Private Sub ReportTab_Click(sender As Object, e As RoutedEventArgs)
@@ -669,9 +394,6 @@ Partial Public Class AdminWindow
         If ReportTabUser Is Nothing Then Return
         ReportTabUser.Style = CType(FindResource("TabButton"), Style)
         ReportTabCourse.Style = CType(FindResource("TabButton"), Style)
-        ReportTabFacility.Style = CType(FindResource("TabButton"), Style)
-        ReportTabBooking.Style = CType(FindResource("TabButton"), Style)
-
         activeBtn.Style = CType(FindResource("TabButtonActive"), Style)
     End Sub
 

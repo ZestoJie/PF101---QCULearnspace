@@ -34,7 +34,6 @@ Public Class MainViewModel
         Courses = New ObservableCollection(Of CourseSummary)()
         Announcements = New ObservableCollection(Of AnnouncementSummary)()
         Activities = New ObservableCollection(Of ActivitySummary)()
-        Reservations = New ObservableCollection(Of ReservationSummary)()
         RefreshUserState()
     End Sub
 
@@ -51,7 +50,6 @@ Public Class MainViewModel
     Public ReadOnly Property Courses As ObservableCollection(Of CourseSummary)
     Public ReadOnly Property Announcements As ObservableCollection(Of AnnouncementSummary)
     Public ReadOnly Property Activities As ObservableCollection(Of ActivitySummary)
-    Public ReadOnly Property Reservations As ObservableCollection(Of ReservationSummary)
 
     Public Property IsSignedIn As Boolean
     Public Property UserName As String
@@ -92,12 +90,6 @@ Public Class MainViewModel
         End Get
     End Property
 
-    Public ReadOnly Property ReservationsEmptyVisibility As Visibility
-        Get
-            Return If(Reservations.Count = 0, Visibility.Visible, Visibility.Collapsed)
-        End Get
-    End Property
-
     Private Sub RefreshUserState()
         Dim user = _session.CurrentUser
         IsSignedIn = user IsNot Nothing
@@ -119,7 +111,6 @@ Public Class MainViewModel
                 LoadCourses(conn)
                 LoadAnnouncements(conn)
                 LoadActivities(conn)
-                LoadReservations(conn)
             End Using
             ErrorMessage = String.Empty
         Catch ex As Exception
@@ -194,25 +185,6 @@ Public Class MainViewModel
         OnPropertyChanged(NameOf(ActivitiesEmptyVisibility))
     End Sub
 
-    Private Sub LoadReservations(conn As MySqlConnection)
-        Reservations.Clear()
-        Const sql As String = "SELECT f.name, r.reservation_date, r.start_time, r.end_time, r.status FROM reservations r INNER JOIN facilities f ON f.facility_id = r.facility_id " &
-                              "WHERE r.user_id = @user_id AND r.reservation_date >= CURDATE() ORDER BY r.reservation_date, r.start_time LIMIT 5"
-        Using cmd As New MySqlCommand(sql, conn)
-            cmd.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
-            Using reader = cmd.ExecuteReader()
-                While reader.Read()
-                    Reservations.Add(New ReservationSummary With {
-                        .FacilityName = reader.GetString(0),
-                        .Schedule = reader.GetDateTime(1).ToString("MMM d, yyyy") & " " & reader.GetValue(2).ToString() & " - " & reader.GetValue(3).ToString(),
-                        .Status = reader.GetString(4)
-                    })
-                End While
-            End Using
-        End Using
-        OnPropertyChanged(NameOf(ReservationsEmptyVisibility))
-    End Sub
-
     Private Sub NavigateToCourses()
         If _session.CurrentUser IsNot Nothing Then _navigation.Navigate(New CoursesWindow())
     End Sub
@@ -247,8 +219,3 @@ Public Class ActivitySummary
     Public Property CourseName As String
 End Class
 
-Public Class ReservationSummary
-    Public Property FacilityName As String
-    Public Property Schedule As String
-    Public Property Status As String
-End Class

@@ -56,12 +56,6 @@
                     <Button Content="▽    Submissions"
                             Style="{StaticResource SidebarButton}"/>
 
-                    <Button Content="▣    Faculty Booking"
-                            Style="{StaticResource SidebarButton}"/>
-
-                    <Button Content="▦    My Reservations"
-                            Style="{StaticResource SidebarButton}"/>
-
                     <Button Content="●    Profile"
                             Background="White"
                             Foreground="#17233B"

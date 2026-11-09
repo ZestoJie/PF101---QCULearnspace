@@ -77,7 +77,6 @@
                 <Button Content="▤   Class Materials" Style="{StaticResource SidebarButton}" Command="{Binding MaterialsCommand}" />
                 <Button Content="◈   Announcements" Style="{StaticResource SidebarButton}" Command="{Binding AnnouncementsCommand}" />
                 <Button Content="☑   Assignments" Style="{StaticResource SidebarButton}" Command="{Binding ActivitiesCommand}" />
-                <Button Content="⌂   Facility Booking" Style="{StaticResource SidebarButton}" Command="{Binding BookingCommand}" />
             </StackPanel>
         </Border>
 

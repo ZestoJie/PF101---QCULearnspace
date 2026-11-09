@@ -53,8 +53,6 @@
                 <Button Content="☑   Assignments"
                         Style="{StaticResource SidebarButton}" />
 
-                <Button Content="⌂   Facility Booking"
-                        Style="{StaticResource SidebarButton}" />
             </StackPanel>
         </Border>
 
