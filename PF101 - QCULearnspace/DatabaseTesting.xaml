@@ -111,8 +111,8 @@
 
                 <TextBox x:Name="DbNameTextBox"
                          Grid.Column="1"
-                         Text="VBNetDBtest"
-                         Margin="5"/>
+                         Margin="5"
+                         Text="{Binding DatabaseName, UpdateSourceTrigger=PropertyChanged}"/>
 
 
                 <TextBlock Grid.Column="2"
@@ -122,8 +122,8 @@
 
                 <TextBox x:Name="TableNameTextBox"
                          Grid.Column="3"
-                         Text="test_table"
-                         Margin="5"/>
+                         Margin="5"
+                         Text="{Binding TableName, UpdateSourceTrigger=PropertyChanged}"/>
 
             </Grid>
 
@@ -138,12 +138,12 @@
             <Button x:Name="CreateDatabase_btn"
                     Content="Create Database"
                     Style="{StaticResource CreateButton}"
-                    Click="CreateDatabase"/>
+                    Command="{Binding CreateDatabaseCommand}"/>
 
             <Button x:Name="DeleteDatabase_btn"
                     Content="Delete Database"
                     Style="{StaticResource DeleteButton}"
-                    Click="DeleteDatabase"/>
+                    Command="{Binding DeleteDatabaseCommand}"/>
 
             <Separator Width="10"
                        Visibility="Hidden"/>
@@ -151,12 +151,12 @@
             <Button x:Name="CreateTable_btn"
                     Content="Create Table"
                     Style="{StaticResource CreateButton}"
-                    Click="CreateTable"/>
+                    Command="{Binding CreateTableCommand}"/>
 
             <Button x:Name="DeleteTable_btn"
                     Content="Delete Table"
                     Style="{StaticResource DeleteButton}"
-                    Click="DeleteTable"/>
+                    Command="{Binding DeleteTableCommand}"/>
 
         </StackPanel>
 
@@ -187,7 +187,8 @@
 
                 <TextBox x:Name="IdTextBox"
                          Grid.Column="1"
-                         Margin="5"/>
+                         Margin="5"
+                         Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"/>
 
 
                 <TextBlock Grid.Column="2"
@@ -197,7 +198,8 @@
 
                 <TextBox x:Name="NameTextBox"
                          Grid.Column="3"
-                         Margin="5"/>
+                         Margin="5"
+                         Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
 
 
                 <TextBlock Grid.Column="4"
@@ -207,7 +209,8 @@
 
                 <TextBox x:Name="ValueTextBox"
                          Grid.Column="5"
-                         Margin="5"/>
+                         Margin="5"
+                         Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"/>
 
             </Grid>
 
@@ -223,31 +226,40 @@
                 <Button x:Name="Read_btn"
                         Content="READ"
                         Style="{StaticResource ReadButton}"
-                        Click="ReadData"/>
+                        Command="{Binding ReadCommand}"/>
 
                 <Button x:Name="Write_btn"
                         Content="WRITE"
                         Style="{StaticResource CreateButton}"
-                        Click="WriteData"/>
+                        Command="{Binding WriteCommand}"/>
 
                 <Button x:Name="Update_btn"
                         Content="UPDATE"
                         Style="{StaticResource UpdateButton}"
-                        Click="UpdateData"/>
+                        Command="{Binding UpdateCommand}"/>
 
                 <Button x:Name="Clear_btn"
                         Content="CLEAR"
                         Style="{StaticResource ActionButton}"
-                        Click="ClearFields"/>
+                        Command="{Binding ClearCommand}"/>
 
             </StackPanel>
 
+            <TextBlock Text="{Binding StatusMessage}"
+                       Foreground="#2E7D32"
+                       Margin="4,4,4,0"
+                       TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="#C62828"
+                       Margin="4,2,4,0"
+                       TextWrapping="Wrap"/>
 
             <DataGrid x:Name="ResultsGrid"
                       Margin="4,10,4,0"
                       AutoGenerateColumns="True"
                       IsReadOnly="True"
-                      SelectionChanged="ResultsGrid_SelectionChanged"
+                      ItemsSource="{Binding Results}"
+                      SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                       GridLinesVisibility="Horizontal"
                       AlternatingRowBackground="#F5F5F5"/>
 

@@ -13,7 +13,7 @@
         WindowFullscreenBehavior.Initialize()
         Dim shell As New AppShellWindow()
         MainWindow = shell
-        AppNavigator.Navigate(New LoginView())
+        ApplicationServices.Current.Navigation.NavigateToLogin()
         shell.Show()
     End Sub
 

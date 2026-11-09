@@ -3,21 +3,29 @@ Imports System.Data
 Imports MySql.Data.MySqlClient
 
 Public Class DbConnector
+    Private ReadOnly _connectionFactory As IDbConnectionFactory
     Private _conn As MySqlConnection
+
+    Public Sub New()
+        Me.New(ApplicationServices.Current.Database)
+    End Sub
+
+    Public Sub New(connectionFactory As IDbConnectionFactory)
+        If connectionFactory Is Nothing Then Throw New ArgumentNullException(NameOf(connectionFactory))
+        _connectionFactory = connectionFactory
+    End Sub
 
     Public Function GetConnection() As MySqlConnection
         If _conn IsNot Nothing AndAlso _conn.State = ConnectionState.Open Then
             Return _conn
         End If
 
-        _conn = New MySqlConnection()
         Try
-            _conn.ConnectionString = "Server=localhost;User ID=root;Password=;Database=QCULearnspace;SslMode=Disabled"
+            _conn = _connectionFactory.CreateConnection()
             _conn.Open()
-            Console.WriteLine("Connected to MySQL")
             Return _conn
-        Catch ex As Exception
-            Console.WriteLine("MySQL connection error: " & ex.Message)
+        Catch
+            _conn?.Dispose()
             _conn = Nothing
             Return Nothing
         End Try
@@ -25,10 +33,7 @@ Public Class DbConnector
 
     Public Sub CloseConnection()
         If _conn IsNot Nothing Then
-            Try
-                _conn.Close()
-            Catch
-            End Try
+            _conn.Dispose()
             _conn = Nothing
         End If
     End Sub

@@ -1,16 +1,23 @@
 Imports System.Security.Cryptography
 Imports MySql.Data.MySqlClient
 
-Public Module Auth
-    Public ConnectionString As String = "Server=localhost;User ID=root;Password=;Database=QCULearnspace;SslMode=Disabled"
+Public Class AuthenticationService
+    Implements IAuthenticationService
 
-    Public Function Authenticate(email As String, password As String) As (Success As Boolean, User As Session.UserInfo, ErrorMessage As String)
+    Private ReadOnly _connectionFactory As IDbConnectionFactory
+
+    Public Sub New(connectionFactory As IDbConnectionFactory)
+        If connectionFactory Is Nothing Then Throw New ArgumentNullException(NameOf(connectionFactory))
+        _connectionFactory = connectionFactory
+    End Sub
+
+    Public Function Authenticate(email As String, password As String) As (Success As Boolean, User As Session.UserInfo, ErrorMessage As String) Implements IAuthenticationService.Authenticate
         If String.IsNullOrWhiteSpace(email) OrElse String.IsNullOrEmpty(password) Then
             Return (False, Nothing, "Email and password are required.")
         End If
 
         Try
-            Using conn As New MySqlConnection(ConnectionString)
+            Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
                 Const sql As String = "SELECT u.user_id, u.full_name, u.email, u.password_hash, r.role_name " &
                                       "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
@@ -38,7 +45,7 @@ Public Module Auth
         End Try
     End Function
 
-    Public Function CreateUser(fullName As String, email As String, password As String, ByRef message As String) As Boolean
+    Public Function CreateUser(fullName As String, email As String, password As String, ByRef message As String) As Boolean Implements IAuthenticationService.CreateUser
         message = String.Empty
         If String.IsNullOrWhiteSpace(fullName) OrElse String.IsNullOrWhiteSpace(email) OrElse String.IsNullOrEmpty(password) Then
             message = "Full name, email, and password are required."
@@ -46,7 +53,7 @@ Public Module Auth
         End If
 
         Try
-            Using conn As New MySqlConnection(ConnectionString)
+            Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
                 Dim roleId As Object
                 Using roleCmd As New MySqlCommand("SELECT role_id FROM roles WHERE role_name = @role_name LIMIT 1", conn)
@@ -89,7 +96,7 @@ Public Module Auth
 
     Public Function ResetPassword(email As String,
                               newPassword As String,
-                              ByRef message As String) As Boolean
+                              ByRef message As String) As Boolean Implements IAuthenticationService.ResetPassword
 
         message = String.Empty
 
@@ -101,7 +108,7 @@ Public Module Auth
         End If
 
         Try
-            Using conn As New MySqlConnection(ConnectionString)
+            Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
 
                 Const sql As String =
@@ -156,4 +163,12 @@ Public Module Auth
         Return CryptographicOperations.FixedTimeEquals(actual, expected)
     End Function
 
+End Class
+
+Public Module Auth
+    Public ReadOnly Property ConnectionString As String
+        Get
+            Return ApplicationServices.Current.Database.ConnectionString
+        End Get
+    End Property
 End Module

@@ -1,5 +1,12 @@
 Public Module Session
-    Public CurrentUser As UserInfo = Nothing
+    Public Property CurrentUser As UserInfo
+        Get
+            Return ApplicationServices.Current.Session.CurrentUser
+        End Get
+        Set(value As UserInfo)
+            ApplicationServices.Current.Session.CurrentUser = value
+        End Set
+    End Property
 
     Public Class UserInfo
         Public Property UserId As Integer

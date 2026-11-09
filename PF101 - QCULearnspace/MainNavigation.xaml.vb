@@ -1,0 +1,70 @@
+Imports System.Windows
+Imports System.Windows.Controls
+
+Partial Public Class MainNavigation
+    Inherits UserControl
+
+    Public Shared ReadOnly CurrentPageProperty As DependencyProperty =
+        DependencyProperty.Register(NameOf(CurrentPage), GetType(String), GetType(MainNavigation), New PropertyMetadata("Dashboard", AddressOf OnCurrentPageChanged))
+
+    Public Sub New()
+        InitializeComponent()
+        AddHandler Loaded, AddressOf MainNavigation_Loaded
+    End Sub
+
+    Public Property CurrentPage As String
+        Get
+            Return CStr(GetValue(CurrentPageProperty))
+        End Get
+        Set(value As String)
+            SetValue(CurrentPageProperty, value)
+        End Set
+    End Property
+
+    Private Shared Sub OnCurrentPageChanged(sender As DependencyObject, e As DependencyPropertyChangedEventArgs)
+        Dim navigation = TryCast(sender, MainNavigation)
+        If navigation IsNot Nothing Then navigation.UpdateSelection()
+    End Sub
+
+    Private Sub MainNavigation_Loaded(sender As Object, e As RoutedEventArgs)
+        Dim user = ApplicationServices.Current.Session.CurrentUser
+        PortalTitleText.Text = If(user Is Nothing, "LEARNING PORTAL", If(user.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase), "FACULTY PORTAL", "STUDENT PORTAL"))
+        UpdateSelection()
+    End Sub
+
+    Private Sub UpdateSelection()
+        If DashboardButton Is Nothing Then Return
+        For Each button In {DashboardButton, ClassesButton, ProfileButton}
+            Dim selected = String.Equals(button.Tag.ToString(), CurrentPage, StringComparison.OrdinalIgnoreCase)
+            button.Background = If(selected, CType(FindResource("BrandGoldBrush"), Media.Brush), Media.Brushes.Transparent)
+            button.Foreground = If(selected, CType(FindResource("BrandDarkNavyBrush"), Media.Brush), Media.Brushes.White)
+        Next
+    End Sub
+
+    Private Sub Dashboard_Click(sender As Object, e As RoutedEventArgs)
+        ApplicationServices.Current.Navigation.NavigateHome()
+        CloseDialogWindow()
+    End Sub
+
+    Private Sub Classes_Click(sender As Object, e As RoutedEventArgs)
+        ApplicationServices.Current.Navigation.Navigate(New CoursesWindow())
+        CloseDialogWindow()
+    End Sub
+
+    Private Sub Profile_Click(sender As Object, e As RoutedEventArgs)
+        If Not String.Equals(CurrentPage, "Profile", StringComparison.OrdinalIgnoreCase) Then
+            ApplicationServices.Current.Navigation.ShowDialog(New ProfileWindow())
+        End If
+    End Sub
+
+    Private Sub Logout_Click(sender As Object, e As RoutedEventArgs)
+        ApplicationServices.Current.Session.CurrentUser = Nothing
+        ApplicationServices.Current.Navigation.NavigateToLogin()
+        CloseDialogWindow()
+    End Sub
+
+    Private Sub CloseDialogWindow()
+        Dim parentWindow = Window.GetWindow(Me)
+        If parentWindow IsNot Nothing AndAlso Not ReferenceEquals(parentWindow, Application.Current.MainWindow) Then parentWindow.Close()
+    End Sub
+End Class

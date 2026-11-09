@@ -8,5 +8,5 @@
         MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BrandBackgroundBrush}">
-    <ContentControl x:Name="ScreenHost" />
+    <ContentControl Content="{Binding CurrentView}" />
 </Window>

@@ -1,6 +1,7 @@
 ﻿<Window x:Class="CreateCourseWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:PF101___QCULearnspace"
         Title="Create Class"
         Height="700"
         Width="1100"
@@ -15,48 +16,7 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- SIDEBAR -->
-        <Border Grid.Column="0"
-                Background="{StaticResource BrandNavyBrush}">
-            <StackPanel>
-                <StackPanel Margin="18,24,18,30">
-                    <Border Width="52" Height="52"
-                            CornerRadius="26"
-                            Background="White">
-                        <TextBlock Text="QCU"
-                                   Foreground="{StaticResource BrandNavyBrush}"
-                                   FontWeight="Bold"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
-                    </Border>
-
-                    <TextBlock Text="QCU LearnSpace"
-                               Foreground="White"
-                               FontWeight="Bold"
-                               Margin="0,10,0,0" />
-                </StackPanel>
-
-                <Button Content="⌂   Dashboard"
-                        Style="{StaticResource SidebarButton}" />
-
-                <Button Content="▣   My Classes"
-                        Style="{StaticResource SidebarButton}"
-                        Background="{StaticResource BrandGoldBrush}"
-                        Foreground="{StaticResource BrandDarkNavyBrush}" />
-
-                <Button Content="▤   Class Materials"
-                        Style="{StaticResource SidebarButton}" />
-
-                <Button Content="◈   Announcements"
-                        Style="{StaticResource SidebarButton}" />
-
-                <Button Content="☑   Assignments"
-                        Style="{StaticResource SidebarButton}" />
-
-                <Button Content="⌂   Facility Booking"
-                        Style="{StaticResource SidebarButton}" />
-            </StackPanel>
-        </Border>
+        <local:MainNavigation Grid.Column="0" CurrentPage="Classes" />
 
         <!-- MAIN CONTENT -->
         <Grid Grid.Column="1" Margin="28">
@@ -87,7 +47,7 @@
                         DockPanel.Dock="Right"
                         Width="150"
                         Height="38"
-                        Click="CreateCourse_Save_Click"
+                        Command="{Binding SaveCommand}"
                         Background="#F4B400"
                         Foreground="#111111"
                         FontWeight="Bold"
@@ -122,6 +82,7 @@
                                    Foreground="{StaticResource BrandTextBrush}"
                                    Margin="0,0,0,6"/>
                         <TextBox x:Name="CourseCodeBox"
+                                 Text="{Binding CourseCode, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FieldBox}" />
                     </StackPanel>
 
@@ -131,6 +92,7 @@
                                    Foreground="{StaticResource BrandTextBrush}"
                                    Margin="0,0,0,6"/>
                         <TextBox x:Name="ClassCodeBox"
+                                 Text="{Binding ClassCode, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FieldBox}" />
                     </StackPanel>
 
@@ -140,11 +102,13 @@
                                    Foreground="{StaticResource BrandTextBrush}"
                                    Margin="0,0,0,6"/>
                         <TextBox x:Name="CourseNameBox"
+                                 Text="{Binding CourseName, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FieldBox}" />
                     </StackPanel>
 
                     <Grid Grid.Row="1" Grid.ColumnSpan="3" Margin="0,0,0,18">
                         <TextBox x:Name="CourseDescriptionBox"
+                                 Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FieldBox}"
                                  Height="60"
                                  AcceptsReturn="True"
@@ -159,11 +123,9 @@
 
                     <TextBlock Grid.Row="3"
                                Grid.ColumnSpan="3"
-                               Text="Course code, class code, and class name are required."
+                               Text="{Binding ErrorMessage}"
                                Foreground="#B45309"
-                               TextWrapping="Wrap"
-                               Visibility="Collapsed"
-                               x:Name="ValidationMessage" />
+                               TextWrapping="Wrap" />
                 </Grid>
             </Border>
         </Grid>

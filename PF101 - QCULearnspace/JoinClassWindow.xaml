@@ -1,0 +1,27 @@
+<Window x:Class="JoinClassWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Join a Class"
+        Width="420"
+        Height="260"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BrandBackgroundBrush}">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Text="Join a class" FontSize="22" FontWeight="Bold" Foreground="{StaticResource BrandTextBrush}" />
+        <TextBlock Grid.Row="1" Text="Enter the class invite code provided by your instructor." Foreground="{StaticResource BrandMutedTextBrush}" TextWrapping="Wrap" Margin="0,6,0,16" />
+        <TextBox x:Name="ClassCodeBox" Grid.Row="2" Height="40" Style="{StaticResource FieldBox}" ToolTip="Class invite code" />
+        <TextBlock x:Name="ValidationText" Grid.Row="3" Foreground="#B45309" TextWrapping="Wrap" Margin="0,8,0,0" />
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Width="90" Height="36" IsCancel="True" Margin="0,0,8,0" />
+            <Button Content="Join class" Width="110" Height="36" Style="{StaticResource GoldButton}" Click="Join_Click" />
+        </StackPanel>
+    </Grid>
+</Window>
