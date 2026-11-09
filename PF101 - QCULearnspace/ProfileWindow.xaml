@@ -14,61 +14,7 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- SIDEBAR -->
-        <Border Grid.Column="0" Background="#1C286B">
-            <DockPanel>
-
-                <StackPanel DockPanel.Dock="Top"
-                            Margin="18,20,18,25">
-
-                    <TextBlock Text="◉  QCU LearnSpace"
-                               Foreground="White"
-                               FontSize="17"
-                               FontWeight="Bold"/>
-
-                </StackPanel>
-
-                <StackPanel DockPanel.Dock="Bottom"
-                            Margin="0,0,0,18">
-
-                    <Button Content="⇦    Logout"
-                            Style="{StaticResource SidebarButton}"
-                            Command="{Binding LogoutCommand}"/>
-
-                </StackPanel>
-
-                <StackPanel>
-                    <Button Content="⌂    Dashboard"
-                            Style="{StaticResource SidebarButton}"/>
-
-                    <Button Content="◆    My Courses"
-                            Style="{StaticResource SidebarButton}"/>
-
-                    <Button Content="▤    Learning Materials"
-                            Style="{StaticResource SidebarButton}"/>
-
-                    <Button Content="⚑    Announcements"
-                            Style="{StaticResource SidebarButton}"/>
-
-                    <Button Content="♧    Activities"
-                            Style="{StaticResource SidebarButton}"/>
-
-                    <Button Content="▽    Submissions"
-                            Style="{StaticResource SidebarButton}"/>
-
-                    <Button Content="●    Profile"
-                            Background="White"
-                            Foreground="#17233B"
-                            FontWeight="Bold"
-                            BorderThickness="0"
-                            Height="38"
-                            HorizontalContentAlignment="Left"
-                            Padding="15,0"
-                            Margin="0,2"/>
-
-                </StackPanel>
-            </DockPanel>
-        </Border>
+        <local:MainNavigation Grid.Column="0" CurrentPage="Profile" />
 
         <!-- MAIN CONTENT -->
         <Grid Grid.Column="1">

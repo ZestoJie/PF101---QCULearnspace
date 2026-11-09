@@ -7,25 +7,57 @@ Public Class ClassDetailsViewModel
 
     Private ReadOnly _connectionFactory As IDbConnectionFactory
     Private ReadOnly _session As SessionService
+    Private ReadOnly _courseId As Integer
     Private _courseTitle As String
     Private _courseMeta As String
     Private _description As String
     Private _instructor As String
     Private _inviteCode As String
     Private _materials As DataTable
+    Private _announcements As DataTable
     Private _activities As DataTable
+    Private _submissions As DataTable
     Private _students As DataTable
     Private _canManageCourse As Boolean
+    Private _isStudent As Boolean
+    Private _materialTitle As String
+    Private _materialDescription As String
+    Private _materialPath As String
+    Private _announcementTitle As String
+    Private _announcementContent As String
+    Private _activityTitle As String
+    Private _activityDescription As String
+    Private _activityType As String
+    Private _activityDueDate As String
+    Private _activityMaxScore As String
+    Private _selectedActivityId As Integer?
+    Private _submissionFilePath As String
+    Private _submissionContent As String
+    Private _gradeScore As String
+    Private _statusMessage As String
 
-    Public Sub New(courseCode As String, connectionFactory As IDbConnectionFactory, session As SessionService)
-        If String.IsNullOrWhiteSpace(courseCode) Then Throw New ArgumentException("A course code is required.", NameOf(courseCode))
+    Public Sub New(courseId As Integer, connectionFactory As IDbConnectionFactory, session As SessionService)
+        If courseId <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(courseId))
+        If connectionFactory Is Nothing Then Throw New ArgumentNullException(NameOf(connectionFactory))
+        If session Is Nothing Then Throw New ArgumentNullException(NameOf(session))
+        _courseId = courseId
         _connectionFactory = connectionFactory
         _session = session
-        CopyInviteCodeCommand = New RelayCommand(Sub(parameter) RaiseEvent CopyInviteCodeRequested(Me, EventArgs.Empty), Function(parameter) CanCopyInviteCode)
-        LoadClass(courseCode)
+        CopyInviteCodeCommand = New RelayCommand(Sub(parameter) RaiseEvent CopyInviteCodeRequested(Me, EventArgs.Empty), Function(parameter) _canManageCourse AndAlso Not String.IsNullOrWhiteSpace(InviteCode))
+        UploadMaterialCommand = New RelayCommand(Sub(parameter) UploadMaterial())
+        PostAnnouncementCommand = New RelayCommand(Sub(parameter) PostAnnouncement())
+        CreateActivityCommand = New RelayCommand(Sub(parameter) CreateActivity())
+        SubmitAssignmentCommand = New RelayCommand(Sub(parameter) SubmitAssignment())
+        GradeSubmissionCommand = New RelayCommand(Sub(parameter) GradeSubmission(TryCast(parameter, DataRowView)))
+        LoadClass()
     End Sub
 
     Public ReadOnly Property CopyInviteCodeCommand As RelayCommand
+    Public ReadOnly Property UploadMaterialCommand As RelayCommand
+    Public ReadOnly Property PostAnnouncementCommand As RelayCommand
+    Public ReadOnly Property CreateActivityCommand As RelayCommand
+    Public ReadOnly Property SubmitAssignmentCommand As RelayCommand
+    Public ReadOnly Property GradeSubmissionCommand As RelayCommand
     Public Event CopyInviteCodeRequested As EventHandler
 
     Public Property CourseTitle As String
@@ -79,9 +111,21 @@ Public Class ClassDetailsViewModel
         End Get
     End Property
 
+    Public ReadOnly Property Announcements As DataView
+        Get
+            Return If(_announcements Is Nothing, Nothing, _announcements.DefaultView)
+        End Get
+    End Property
+
     Public ReadOnly Property Activities As DataView
         Get
             Return If(_activities Is Nothing, Nothing, _activities.DefaultView)
+        End Get
+    End Property
+
+    Public ReadOnly Property Submissions As DataView
+        Get
+            Return If(_submissions Is Nothing, Nothing, _submissions.DefaultView)
         End Get
     End Property
 
@@ -91,65 +135,223 @@ Public Class ClassDetailsViewModel
         End Get
     End Property
 
+    Public ReadOnly Property InstructorVisibility As Visibility
+        Get
+            Return If(_canManageCourse, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+
+    Public ReadOnly Property StudentVisibility As Visibility
+        Get
+            Return If(_isStudent, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+
     Public ReadOnly Property CopyInviteVisibility As Visibility
         Get
-            Return If(CanCopyInviteCode, Visibility.Visible, Visibility.Collapsed)
+            Return If(_canManageCourse, Visibility.Visible, Visibility.Collapsed)
         End Get
     End Property
 
     Public ReadOnly Property RosterVisibility As Visibility
         Get
-            Return CopyInviteVisibility
+            Return InstructorVisibility
         End Get
     End Property
 
-    Private ReadOnly Property CanCopyInviteCode As Boolean
+    Public Property MaterialTitle As String
         Get
-            Return _canManageCourse AndAlso Not String.IsNullOrWhiteSpace(InviteCode)
+            Return _materialTitle
         End Get
+        Set(value As String)
+            SetProperty(_materialTitle, value)
+        End Set
     End Property
 
-    Private Sub LoadClass(courseCode As String)
+    Public Property MaterialDescription As String
+        Get
+            Return _materialDescription
+        End Get
+        Set(value As String)
+            SetProperty(_materialDescription, value)
+        End Set
+    End Property
+
+    Public Property MaterialPath As String
+        Get
+            Return _materialPath
+        End Get
+        Set(value As String)
+            SetProperty(_materialPath, value)
+        End Set
+    End Property
+
+    Public Property AnnouncementTitle As String
+        Get
+            Return _announcementTitle
+        End Get
+        Set(value As String)
+            SetProperty(_announcementTitle, value)
+        End Set
+    End Property
+
+    Public Property AnnouncementContent As String
+        Get
+            Return _announcementContent
+        End Get
+        Set(value As String)
+            SetProperty(_announcementContent, value)
+        End Set
+    End Property
+
+    Public Property ActivityTitle As String
+        Get
+            Return _activityTitle
+        End Get
+        Set(value As String)
+            SetProperty(_activityTitle, value)
+        End Set
+    End Property
+
+    Public Property ActivityDescription As String
+        Get
+            Return _activityDescription
+        End Get
+        Set(value As String)
+            SetProperty(_activityDescription, value)
+        End Set
+    End Property
+
+    Public Property ActivityType As String
+        Get
+            Return _activityType
+        End Get
+        Set(value As String)
+            SetProperty(_activityType, value)
+        End Set
+    End Property
+
+    Public Property ActivityDueDate As String
+        Get
+            Return _activityDueDate
+        End Get
+        Set(value As String)
+            SetProperty(_activityDueDate, value)
+        End Set
+    End Property
+
+    Public Property ActivityMaxScore As String
+        Get
+            Return _activityMaxScore
+        End Get
+        Set(value As String)
+            SetProperty(_activityMaxScore, value)
+        End Set
+    End Property
+
+    Public Property SelectedActivityId As Integer?
+        Get
+            Return _selectedActivityId
+        End Get
+        Set(value As Integer?)
+            SetProperty(_selectedActivityId, value)
+        End Set
+    End Property
+
+    Public Property SubmissionFilePath As String
+        Get
+            Return _submissionFilePath
+        End Get
+        Set(value As String)
+            SetProperty(_submissionFilePath, value)
+        End Set
+    End Property
+
+    Public Property SubmissionContent As String
+        Get
+            Return _submissionContent
+        End Get
+        Set(value As String)
+            SetProperty(_submissionContent, value)
+        End Set
+    End Property
+
+    Public Property GradeScore As String
+        Get
+            Return _gradeScore
+        End Get
+        Set(value As String)
+            SetProperty(_gradeScore, value)
+        End Set
+    End Property
+
+    Public Property StatusMessage As String
+        Get
+            Return _statusMessage
+        End Get
+        Set(value As String)
+            SetProperty(_statusMessage, value)
+        End Set
+    End Property
+
+    Private Sub LoadClass()
         Try
+            Dim user = _session.CurrentUser
+            If user Is Nothing Then Throw New UnauthorizedAccessException("Sign in to open a class.")
+            Dim isInstructor = user.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase)
+            _isStudent = user.Role.Equals("student", StringComparison.OrdinalIgnoreCase)
+            If Not isInstructor AndAlso Not _isStudent Then Throw New UnauthorizedAccessException("Only students and instructors can open a class.")
+
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
-                Dim courseId As Integer
                 Dim instructorId As Integer
-                Using cmd As New MySqlCommand("SELECT c.course_id, c.course_name, c.class_code, c.description, u.full_name, c.instructor_id FROM courses c INNER JOIN users u ON u.user_id = c.instructor_id WHERE c.course_code = @code", conn)
-                    cmd.Parameters.AddWithValue("@code", courseCode)
+                Using cmd As New MySqlCommand("SELECT c.course_id, c.course_code, c.course_name, c.class_code, c.description, u.full_name, c.instructor_id FROM courses c INNER JOIN users u ON u.user_id = c.instructor_id WHERE c.course_id = @course_id AND ((@is_instructor = 1 AND c.instructor_id = @user_id) OR (@is_instructor = 0 AND EXISTS (SELECT 1 FROM course_members cm WHERE cm.course_id = c.course_id AND cm.user_id = @user_id AND cm.role_in_course = 'student')))", conn)
+                    cmd.Parameters.AddWithValue("@course_id", _courseId)
+                    cmd.Parameters.AddWithValue("@user_id", user.UserId)
+                    cmd.Parameters.AddWithValue("@is_instructor", If(isInstructor, 1, 0))
                     Using reader = cmd.ExecuteReader()
-                        If Not reader.Read() Then Throw New InvalidOperationException("Class not found.")
-                        courseId = reader.GetInt32(0)
-                        CourseTitle = reader.GetString(1)
-                        InviteCode = reader.GetString(2)
-                        CourseMeta = "Invite code: " & InviteCode & "  •  " & courseCode
-                        Description = If(reader.IsDBNull(3), "No class description provided.", reader.GetString(3))
-                        Instructor = "Teacher: " & reader.GetString(4)
-                        instructorId = reader.GetInt32(5)
+                        If Not reader.Read() Then Throw New UnauthorizedAccessException("You are not enrolled in or the instructor of this class.")
+                        CourseMeta = reader.GetString(1)
+                        CourseTitle = reader.GetString(2)
+                        InviteCode = reader.GetString(3)
+                        Description = If(reader.IsDBNull(4), "No class description provided.", reader.GetString(4))
+                        Instructor = "Instructor: " & reader.GetString(5)
+                        instructorId = reader.GetInt32(6)
                     End Using
                 End Using
 
-                _materials = GetTable(conn, "SELECT title AS 'File Title', description AS Description, file_type AS Type, uploaded_at AS Date, file_path AS FilePath FROM learning_materials WHERE course_id = @course_id ORDER BY uploaded_at DESC", courseId)
-                _activities = GetTable(conn, "SELECT activity_id AS ID, title AS Title, type AS Type, due_date AS 'Due Date', max_score AS 'Max Score' FROM activities WHERE course_id = @course_id ORDER BY due_date", courseId)
-                Dim user = _session.CurrentUser
-                Dim isOwner = user IsNot Nothing AndAlso user.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase) AndAlso user.UserId = instructorId
-                _canManageCourse = isOwner
-                If isOwner Then _students = GetTable(conn, "SELECT u.full_name AS Student, u.email AS Email, cm.joined_at AS 'Joined At' FROM course_members cm INNER JOIN users u ON u.user_id = cm.user_id WHERE cm.course_id = @course_id AND cm.role_in_course = 'student' ORDER BY u.full_name", courseId)
-                OnPropertyChanged(NameOf(Materials))
-                OnPropertyChanged(NameOf(Activities))
-                OnPropertyChanged(NameOf(Students))
-                OnPropertyChanged(NameOf(CopyInviteVisibility))
-                OnPropertyChanged(NameOf(RosterVisibility))
-                CopyInviteCodeCommand.NotifyCanExecuteChanged()
+                _canManageCourse = isInstructor AndAlso user.UserId = instructorId
+                _materials = GetTable(conn, "SELECT lm.title AS Title, lm.description AS Description, lm.file_type AS Type, lm.uploaded_at AS Date, lm.file_path AS FilePath, u.full_name AS 'Uploaded By' FROM learning_materials lm INNER JOIN users u ON u.user_id = lm.uploaded_by WHERE lm.course_id = @course_id ORDER BY lm.uploaded_at DESC")
+                _announcements = GetTable(conn, "SELECT a.title AS Title, a.content AS Content, u.full_name AS Author, a.created_at AS Date FROM announcements a INNER JOIN users u ON u.user_id = a.posted_by WHERE a.course_id = @course_id AND a.is_active = 1 ORDER BY a.created_at DESC")
+                _activities = GetTable(conn, "SELECT activity_id AS ID, title AS Title, description AS Description, type AS Type, due_date AS 'Due Date', max_score AS 'Max Score' FROM activities WHERE course_id = @course_id ORDER BY due_date")
+                If _canManageCourse Then
+                    _submissions = GetTable(conn, "SELECT s.activity_id AS ActivityId, s.user_id AS UserId, u.full_name AS Student, a.title AS Assignment, s.submitted_at AS 'Submitted At', s.status AS Status, COALESCE(s.grade, '--') AS Grade, s.file_path AS 'File Path', s.content AS Content FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id INNER JOIN users u ON u.user_id = s.user_id WHERE a.course_id = @course_id ORDER BY s.submitted_at DESC")
+                    _students = GetTable(conn, "SELECT u.full_name AS Student, u.email AS Email, cm.joined_at AS 'Joined At' FROM course_members cm INNER JOIN users u ON u.user_id = cm.user_id WHERE cm.course_id = @course_id AND cm.role_in_course = 'student' ORDER BY u.full_name")
+                Else
+                    _submissions = GetTable(conn, "SELECT s.activity_id AS ActivityId, a.title AS Assignment, s.submitted_at AS 'Submitted At', s.status AS Status, COALESCE(s.grade, '--') AS Grade, s.file_path AS 'File Path', s.content AS Content FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id WHERE a.course_id = @course_id AND s.user_id = @user_id ORDER BY s.submitted_at DESC", user.UserId)
+                End If
             End Using
+
+            OnPropertyChanged(NameOf(Materials))
+            OnPropertyChanged(NameOf(Announcements))
+            OnPropertyChanged(NameOf(Activities))
+            OnPropertyChanged(NameOf(Submissions))
+            OnPropertyChanged(NameOf(Students))
+            OnPropertyChanged(NameOf(InstructorVisibility))
+            OnPropertyChanged(NameOf(StudentVisibility))
+            OnPropertyChanged(NameOf(CopyInviteVisibility))
+            OnPropertyChanged(NameOf(RosterVisibility))
+            CopyInviteCodeCommand.NotifyCanExecuteChanged()
+            ErrorMessage = String.Empty
         Catch ex As Exception
             ErrorMessage = ex.Message
         End Try
     End Sub
 
-    Private Function GetTable(conn As MySqlConnection, sql As String, courseId As Integer) As DataTable
+    Private Function GetTable(conn As MySqlConnection, sql As String, Optional userId As Integer? = Nothing) As DataTable
         Using cmd As New MySqlCommand(sql, conn)
-            cmd.Parameters.AddWithValue("@course_id", courseId)
+            cmd.Parameters.AddWithValue("@course_id", _courseId)
+            If userId.HasValue Then cmd.Parameters.AddWithValue("@user_id", userId.Value)
             Using adapter As New MySqlDataAdapter(cmd)
                 Dim result As New DataTable()
                 adapter.Fill(result)
@@ -157,4 +359,113 @@ Public Class ClassDetailsViewModel
             End Using
         End Using
     End Function
+
+    Private Sub UploadMaterial()
+        Try
+            EnsureInstructorOwnsClass()
+            If String.IsNullOrWhiteSpace(MaterialTitle) OrElse String.IsNullOrWhiteSpace(MaterialPath) Then Throw New ArgumentException("Enter a title and select a material file.")
+            Execute("INSERT INTO learning_materials (course_id, uploaded_by, title, description, file_path, file_type, uploaded_at) VALUES (@course_id, @user_id, @title, @description, @path, @type, NOW())",
+                    New MySqlParameter("@user_id", _session.CurrentUser.UserId), New MySqlParameter("@title", MaterialTitle.Trim()), New MySqlParameter("@description", If(MaterialDescription, String.Empty).Trim()), New MySqlParameter("@path", MaterialPath.Trim()), New MySqlParameter("@type", IO.Path.GetExtension(MaterialPath.Trim())))
+            StatusMessage = "Learning material added to this class."
+            LoadClass()
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub PostAnnouncement()
+        Try
+            EnsureInstructorOwnsClass()
+            If String.IsNullOrWhiteSpace(AnnouncementTitle) OrElse String.IsNullOrWhiteSpace(AnnouncementContent) Then Throw New ArgumentException("Enter an announcement title and message.")
+            Execute("INSERT INTO announcements (course_id, posted_by, title, content, is_active, created_at, updated_at) VALUES (@course_id, @user_id, @title, @content, 1, NOW(), NOW())",
+                    New MySqlParameter("@user_id", _session.CurrentUser.UserId), New MySqlParameter("@title", AnnouncementTitle.Trim()), New MySqlParameter("@content", AnnouncementContent.Trim()))
+            StatusMessage = "Announcement posted to this class."
+            LoadClass()
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub CreateActivity()
+        Try
+            EnsureInstructorOwnsClass()
+            Dim dueDate As DateTime
+            Dim maxScore As Decimal
+            If String.IsNullOrWhiteSpace(ActivityTitle) Then Throw New ArgumentException("Enter an assignment title.")
+            If Not DateTime.TryParse(If(ActivityDueDate, String.Empty).Trim(), dueDate) Then Throw New ArgumentException("Enter a valid due date.")
+            If Not Decimal.TryParse(If(ActivityMaxScore, String.Empty).Trim(), maxScore) OrElse maxScore <= 0 Then Throw New ArgumentException("Maximum score must be a positive number.")
+            Execute("INSERT INTO activities (course_id, created_by, title, description, type, due_date, max_score, created_at) VALUES (@course_id, @user_id, @title, @description, @type, @due_date, @max_score, NOW())",
+                    New MySqlParameter("@user_id", _session.CurrentUser.UserId), New MySqlParameter("@title", ActivityTitle.Trim()), New MySqlParameter("@description", If(ActivityDescription, String.Empty).Trim()), New MySqlParameter("@type", If(String.IsNullOrWhiteSpace(ActivityType), "assignment", ActivityType.Trim())), New MySqlParameter("@due_date", dueDate), New MySqlParameter("@max_score", maxScore))
+            StatusMessage = "Assignment added to this class."
+            LoadClass()
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub SubmitAssignment()
+        Try
+            If Not _isStudent Then Throw New UnauthorizedAccessException("Only enrolled students can submit assignments.")
+            If Not SelectedActivityId.HasValue Then Throw New ArgumentException("Select an assignment first.")
+            If String.IsNullOrWhiteSpace(SubmissionFilePath) AndAlso String.IsNullOrWhiteSpace(SubmissionContent) Then Throw New ArgumentException("Attach a file or enter submission content.")
+            Using conn = _connectionFactory.CreateConnection()
+                conn.Open()
+                Using activity As New MySqlCommand("SELECT COUNT(*) FROM activities a INNER JOIN course_members cm ON cm.course_id = a.course_id WHERE a.activity_id = @activity_id AND a.course_id = @course_id AND cm.user_id = @user_id AND cm.role_in_course = 'student'", conn)
+                    activity.Parameters.AddWithValue("@activity_id", SelectedActivityId.Value)
+                    activity.Parameters.AddWithValue("@course_id", _courseId)
+                    activity.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
+                    If Convert.ToInt32(activity.ExecuteScalar()) = 0 Then Throw New UnauthorizedAccessException("That assignment is not part of this class.")
+                End Using
+                Using cmd As New MySqlCommand("INSERT INTO submissions (activity_id, user_id, file_path, content, submitted_at, status) VALUES (@activity_id, @user_id, @file_path, @content, NOW(), 'submitted') ON DUPLICATE KEY UPDATE file_path = @file_path, content = @content, submitted_at = NOW(), status = 'submitted'", conn)
+                    cmd.Parameters.AddWithValue("@activity_id", SelectedActivityId.Value)
+                    cmd.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
+                    cmd.Parameters.AddWithValue("@file_path", If(SubmissionFilePath, String.Empty).Trim())
+                    cmd.Parameters.AddWithValue("@content", If(SubmissionContent, String.Empty).Trim())
+                    cmd.ExecuteNonQuery()
+                End Using
+            End Using
+            StatusMessage = "Assignment submitted successfully."
+            LoadClass()
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub GradeSubmission(row As DataRowView)
+        Try
+            EnsureInstructorOwnsClass()
+            If row Is Nothing Then Throw New ArgumentException("Select a submission first.")
+            Dim score As Decimal
+            If Not Decimal.TryParse(If(GradeScore, String.Empty).Trim(), score) Then Throw New ArgumentException("Enter a valid grade.")
+            Using conn = _connectionFactory.CreateConnection()
+                conn.Open()
+                Using cmd As New MySqlCommand("UPDATE submissions s INNER JOIN activities a ON a.activity_id = s.activity_id SET s.grade = @grade, s.status = 'graded' WHERE s.activity_id = @activity_id AND s.user_id = @user_id AND a.course_id = @course_id", conn)
+                    cmd.Parameters.AddWithValue("@grade", score)
+                    cmd.Parameters.AddWithValue("@activity_id", row("ActivityId"))
+                    cmd.Parameters.AddWithValue("@user_id", row("UserId"))
+                    cmd.Parameters.AddWithValue("@course_id", _courseId)
+                    If cmd.ExecuteNonQuery() = 0 Then Throw New InvalidOperationException("The selected submission was not found in this class.")
+                End Using
+            End Using
+            StatusMessage = "Submission graded."
+            LoadClass()
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub EnsureInstructorOwnsClass()
+        If Not _canManageCourse OrElse _session.CurrentUser Is Nothing Then Throw New UnauthorizedAccessException("Only the instructor who created this class can manage it.")
+    End Sub
+
+    Private Sub Execute(sql As String, ParamArray parameters() As MySqlParameter)
+        Using conn = _connectionFactory.CreateConnection()
+            conn.Open()
+            Using cmd As New MySqlCommand(sql, conn)
+                cmd.Parameters.AddWithValue("@course_id", _courseId)
+                cmd.Parameters.AddRange(parameters)
+                cmd.ExecuteNonQuery()
+            End Using
+        End Using
+    End Sub
 End Class

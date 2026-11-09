@@ -10,7 +10,6 @@ Public Class CoursesViewModel
     Private ReadOnly _navigation As INavigationService
     Private _courses As DataTable
     Private _searchText As String
-    Private _joinClassCode As String
     Private _statusText As String
 
     Public Sub New(connectionFactory As IDbConnectionFactory,
@@ -19,11 +18,7 @@ Public Class CoursesViewModel
         _connectionFactory = connectionFactory
         _session = session
         _navigation = navigation
-        HomeCommand = New RelayCommand(Sub(parameter) _navigation.NavigateHome())
-        MaterialsCommand = New RelayCommand(Sub(parameter) OpenSection("materials"))
-        AnnouncementsCommand = New RelayCommand(Sub(parameter) OpenSection("announcements"))
-        ActivitiesCommand = New RelayCommand(Sub(parameter) OpenSection("activities"))
-        JoinClassCommand = New RelayCommand(Sub(parameter) JoinClass(), Function(parameter) Not IsTeacher)
+        JoinClassCommand = New RelayCommand(Sub(parameter) RaiseEvent JoinClassRequested(Me, EventArgs.Empty), Function(parameter) Not IsTeacher)
         CreateCourseCommand = New RelayCommand(Sub(parameter) RaiseEvent CreateCourseRequested(Me, EventArgs.Empty), Function(parameter) IsTeacher)
         CopyInviteCodeCommand = New RelayCommand(Sub(parameter) CopyInviteCode(TryCast(parameter, DataRowView)), Function(parameter) IsTeacher)
         OpenCourseCommand = New RelayCommand(Sub(parameter) OpenCourse(TryCast(parameter, DataRowView)))
@@ -31,16 +26,13 @@ Public Class CoursesViewModel
         LoadCourses()
     End Sub
 
-    Public ReadOnly Property HomeCommand As RelayCommand
-    Public ReadOnly Property MaterialsCommand As RelayCommand
-    Public ReadOnly Property AnnouncementsCommand As RelayCommand
-    Public ReadOnly Property ActivitiesCommand As RelayCommand
     Public ReadOnly Property JoinClassCommand As RelayCommand
     Public ReadOnly Property CreateCourseCommand As RelayCommand
     Public ReadOnly Property CopyInviteCodeCommand As RelayCommand
     Public ReadOnly Property OpenCourseCommand As RelayCommand
 
     Public Event CreateCourseRequested As EventHandler
+    Public Event JoinClassRequested As EventHandler
     Public Event InviteCodeCopyRequested As EventHandler(Of InviteCodeEventArgs)
 
     Public ReadOnly Property IsTeacher As Boolean
@@ -74,15 +66,6 @@ Public Class CoursesViewModel
         End Get
         Set(value As String)
             If SetProperty(_searchText, value) Then ApplyFilter()
-        End Set
-    End Property
-
-    Public Property JoinClassCode As String
-        Get
-            Return _joinClassCode
-        End Get
-        Set(value As String)
-            SetProperty(_joinClassCode, value)
         End Set
     End Property
 
@@ -148,10 +131,14 @@ Public Class CoursesViewModel
         End If
     End Sub
 
-    Private Sub JoinClass()
+    Public Sub JoinClass(classCode As String)
         StatusText = String.Empty
-        If String.IsNullOrWhiteSpace(JoinClassCode) Then
+        If String.IsNullOrWhiteSpace(classCode) Then
             StatusText = "Enter a class code."
+            Return
+        End If
+        If IsTeacher OrElse _session.CurrentUser Is Nothing Then
+            StatusText = "Only students can join a class."
             Return
         End If
 
@@ -161,13 +148,19 @@ Public Class CoursesViewModel
 
                 Dim courseId As Object
                 Using find As New MySqlCommand("SELECT course_id FROM courses WHERE class_code = @class_code", conn)
-                    find.Parameters.AddWithValue("@class_code", JoinClassCode.Trim())
+                    find.Parameters.AddWithValue("@class_code", classCode.Trim())
                     courseId = find.ExecuteScalar()
                 End Using
 
                 If courseId Is Nothing OrElse courseId Is DBNull.Value Then
                     Throw New ArgumentException("Class code was not found.")
                 End If
+
+                Using membership As New MySqlCommand("SELECT COUNT(*) FROM course_members WHERE course_id = @course_id AND user_id = @user_id", conn)
+                    membership.Parameters.AddWithValue("@course_id", courseId)
+                    membership.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
+                    If Convert.ToInt32(membership.ExecuteScalar()) > 0 Then Throw New InvalidOperationException("You have already joined this class.")
+                End Using
 
                 Using join As New MySqlCommand("INSERT INTO course_members (course_id, user_id, role_in_course, joined_at) VALUES (@course_id, @user_id, 'student', NOW())", conn)
                     join.Parameters.AddWithValue("@course_id", courseId)
@@ -194,12 +187,9 @@ Public Class CoursesViewModel
 
     Private Sub OpenCourse(row As DataRowView)
         If row Is Nothing Then Return
-        _navigation.ShowDialog(New ClassDetailsWindow(row("CourseCode").ToString()))
+        _navigation.Navigate(New ClassDetailsWindow(Convert.ToInt32(row("CourseId"))))
     End Sub
 
-    Private Sub OpenSection(section As String)
-        _navigation.Navigate(New StudentSectionWindow(section))
-    End Sub
 End Class
 
 Public Class InviteCodeEventArgs
