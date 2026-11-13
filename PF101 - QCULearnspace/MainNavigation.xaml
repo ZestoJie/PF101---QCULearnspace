@@ -16,6 +16,7 @@
             <StackPanel>
                 <Button x:Name="DashboardButton" Content="⌂   Dashboard" Tag="Dashboard" Style="{StaticResource SidebarButton}" Click="Dashboard_Click" />
                 <Button x:Name="ClassesButton" Content="▣   My Classes" Tag="Classes" Style="{StaticResource SidebarButton}" Click="Classes_Click" />
+                <Button x:Name="CalendarButton" Content="▦   Calendar" Tag="Calendar" Style="{StaticResource SidebarButton}" Click="Calendar_Click" />
                 <Button x:Name="ProfileButton" Content="●   Profile" Tag="Profile" Style="{StaticResource SidebarButton}" Click="Profile_Click" />
             </StackPanel>
         </DockPanel>

@@ -40,70 +40,9 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- HEADER -->
-            <Border Grid.Row="0"
-                    Background="{StaticResource BrandDarkNavyBrush}"
-                    BorderBrush="{StaticResource BrandGoldBrush}"
-                    BorderThickness="0,0,0,3"
-                    Padding="30,0">
-
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="WelcomeText"
-                                   Text="{Binding WelcomeText}"
-                                   Foreground="White"
-                                   FontSize="23"
-                                   FontWeight="Bold"/>
-
-                        <TextBlock Text="Your learning journey starts here."
-                                   Foreground="#C8CBE2"
-                                   FontSize="12"
-                                   Margin="0,5,0,0"/>
-                    </StackPanel>
-
-                    <Border Grid.Column="1"
-                            Background="#252B67"
-                            BorderBrush="#41477F"
-                            BorderThickness="1"
-                            CornerRadius="24"
-                            Padding="13,8"
-                            VerticalAlignment="Center">
-
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="34"
-                                    Height="34"
-                                    CornerRadius="17"
-                                    Background="{StaticResource BrandGoldBrush}">
-                                <TextBlock Text="●"
-                                           Foreground="{StaticResource BrandDarkNavyBrush}"
-                                           FontSize="15"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"/>
-                            </Border>
-
-                            <StackPanel VerticalAlignment="Center"
-                                        Margin="10,0,0,0">
-                                <TextBlock Text="SIGNED IN AS"
-                                           Foreground="#BFC5E2"
-                                           FontSize="8"
-                                           FontWeight="Bold"/>
-
-                                <TextBlock x:Name="UserNameText"
-                                           Text="{Binding UserName}"
-                                           Foreground="White"
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           Margin="0,2,0,0"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                </Grid>
-            </Border>
+            <local:UniversalHeader Grid.Row="0"
+                                   PageTitle="{Binding WelcomeText}"
+                                   PageSubtitle="Your learning journey starts here." />
 
             <!-- PAGE CONTENT -->
             <ScrollViewer Grid.Row="1"

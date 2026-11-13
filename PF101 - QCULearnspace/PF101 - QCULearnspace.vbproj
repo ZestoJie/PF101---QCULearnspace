@@ -23,4 +23,8 @@
     <PackageReference Include="MySql.Data" Version="26.7.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Assets\SplashLogo.png" Condition="Exists('Assets\SplashLogo.png')" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

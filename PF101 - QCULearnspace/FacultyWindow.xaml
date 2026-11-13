@@ -19,23 +19,9 @@
                 <RowDefinition Height="76"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <Border Grid.Row="0" 
-                Background="{StaticResource BrandDarkNavyBrush}" 
-                Padding="28,0">
-                <StackPanel 
-                    VerticalAlignment="Center">
-                    <TextBlock x:Name="WelcomeText" 
-                               Text="{Binding WelcomeText}"
-                               Foreground="White" 
-                               FontSize="24" 
-                               FontWeight="Bold"/>
-
-                    <TextBlock Text="Faculty | QCU Learning Portal" 
-                           Foreground="#D9DCEF" 
-                           FontSize="11"/>
-                </StackPanel>
-
-            </Border>
+            <local:UniversalHeader Grid.Row="0"
+                                   PageTitle="{Binding WelcomeText}"
+                                   PageSubtitle="Faculty | QCU Learning Portal" />
             <ScrollViewer Grid.Row="1">
                 <StackPanel Margin="26">
                     <TextBlock Text="Dashboard" 

@@ -6,11 +6,12 @@ Partial Public Class ClassDetailsWindow
 
     Private ReadOnly _viewModel As ClassDetailsViewModel
 
-    Public Sub New(courseId As Integer)
+    Public Sub New(courseId As Integer, Optional selectedActivityId As Integer? = Nothing)
         InitializeComponent()
         _viewModel = New ClassDetailsViewModel(courseId,
                                                ApplicationServices.Current.Database,
-                                               ApplicationServices.Current.Session)
+                                               ApplicationServices.Current.Session,
+                                               selectedActivityId)
         DataContext = _viewModel
         AddHandler _viewModel.CopyInviteCodeRequested, Sub(sender, args) Clipboard.SetText(_viewModel.InviteCode)
     End Sub
