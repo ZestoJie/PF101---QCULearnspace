@@ -34,7 +34,7 @@ Partial Public Class MainNavigation
 
     Private Sub UpdateSelection()
         If DashboardButton Is Nothing Then Return
-        For Each button In {DashboardButton, ClassesButton, ProfileButton}
+        For Each button In {DashboardButton, ClassesButton, CalendarButton, ProfileButton}
             Dim selected = String.Equals(button.Tag.ToString(), CurrentPage, StringComparison.OrdinalIgnoreCase)
             button.Background = If(selected, CType(FindResource("BrandGoldBrush"), Media.Brush), Media.Brushes.Transparent)
             button.Foreground = If(selected, CType(FindResource("BrandDarkNavyBrush"), Media.Brush), Media.Brushes.White)
@@ -48,6 +48,11 @@ Partial Public Class MainNavigation
 
     Private Sub Classes_Click(sender As Object, e As RoutedEventArgs)
         ApplicationServices.Current.Navigation.Navigate(New CoursesWindow())
+        CloseDialogWindow()
+    End Sub
+
+    Private Sub Calendar_Click(sender As Object, e As RoutedEventArgs)
+        ApplicationServices.Current.Navigation.Navigate(New CalendarWindow())
         CloseDialogWindow()
     End Sub
 

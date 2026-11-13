@@ -8,6 +8,7 @@ Public Class ClassDetailsViewModel
     Private ReadOnly _connectionFactory As IDbConnectionFactory
     Private ReadOnly _session As SessionService
     Private ReadOnly _courseId As Integer
+    Private ReadOnly _selectedTabIndex As Integer
     Private _courseTitle As String
     Private _courseMeta As String
     Private _description As String
@@ -36,13 +37,15 @@ Public Class ClassDetailsViewModel
     Private _gradeScore As String
     Private _statusMessage As String
 
-    Public Sub New(courseId As Integer, connectionFactory As IDbConnectionFactory, session As SessionService)
+    Public Sub New(courseId As Integer, connectionFactory As IDbConnectionFactory, session As SessionService, Optional selectedActivityId As Integer? = Nothing)
         If courseId <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(courseId))
         If connectionFactory Is Nothing Then Throw New ArgumentNullException(NameOf(connectionFactory))
         If session Is Nothing Then Throw New ArgumentNullException(NameOf(session))
         _courseId = courseId
         _connectionFactory = connectionFactory
         _session = session
+        _selectedActivityId = selectedActivityId
+        _selectedTabIndex = If(selectedActivityId.HasValue, 2, 0)
         CopyInviteCodeCommand = New RelayCommand(Sub(parameter) RaiseEvent CopyInviteCodeRequested(Me, EventArgs.Empty), Function(parameter) _canManageCourse AndAlso Not String.IsNullOrWhiteSpace(InviteCode))
         UploadMaterialCommand = New RelayCommand(Sub(parameter) UploadMaterial())
         PostAnnouncementCommand = New RelayCommand(Sub(parameter) PostAnnouncement())
@@ -67,6 +70,12 @@ Public Class ClassDetailsViewModel
         Private Set(value As String)
             SetProperty(_courseTitle, value)
         End Set
+    End Property
+
+    Public ReadOnly Property SelectedTabIndex As Integer
+        Get
+            Return _selectedTabIndex
+        End Get
     End Property
 
     Public Property CourseMeta As String

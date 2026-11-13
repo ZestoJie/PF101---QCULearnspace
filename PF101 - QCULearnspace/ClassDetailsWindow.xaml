@@ -1,4 +1,8 @@
-<UserControl x:Class="ClassDetailsWindow"
+
+   
+    
+    
+    <UserControl x:Class="ClassDetailsWindow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PF101___QCULearnspace"
@@ -9,7 +13,15 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <local:MainNavigation Grid.Column="0" CurrentPage="Classes" />
-        <Grid Grid.Column="1" Margin="26">
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="76" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <local:UniversalHeader Grid.Row="0"
+                                   PageTitle="Class Details"
+                                   PageSubtitle="{Binding CourseTitle}" />
+            <Grid Grid.Row="1" Margin="26">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -30,7 +42,7 @@
                     <Button Grid.Column="1" Content="Copy invite code" Command="{Binding CopyInviteCodeCommand}" Visibility="{Binding CopyInviteVisibility}" VerticalAlignment="Top" Margin="12,0,0,0" />
                 </Grid>
             </Border>
-            <TabControl Grid.Row="1">
+            <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex, Mode=OneWay}">
                 <TabItem Header="Announcements">
                     <Grid Margin="10">
                         <Grid.RowDefinitions>
@@ -75,7 +87,7 @@
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <DataGrid ItemsSource="{Binding Activities}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
+                        <DataGrid ItemsSource="{Binding Activities}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" SelectedValuePath="ID" SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}" />
                         <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,10,0,0" Visibility="{Binding InstructorVisibility}">
                             <StackPanel>
                                 <TextBlock Text="Create an assignment" FontWeight="Bold" FontSize="15" Margin="0,0,0,8" />
@@ -125,6 +137,7 @@
                 <TextBlock Text="{Binding StatusMessage}" Foreground="#946200" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding ErrorMessage}" Foreground="#C0392B" TextWrapping="Wrap" />
             </StackPanel>
+            </Grid>
         </Grid>
     </Grid>
 </UserControl>

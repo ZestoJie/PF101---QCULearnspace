@@ -24,24 +24,9 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- HEADER -->
-            <Border Grid.Row="0"
-                    Background="#080D45"
-                    Padding="28,0">
-
-                <StackPanel VerticalAlignment="Center">
-
-                    <TextBlock Text="Profile"
-                               Foreground="White"
-                               FontSize="24"
-                               FontWeight="Bold"/>
-
-                    <TextBlock Text="Manage your account information"
-                               Foreground="#D9DCEF"
-                               FontSize="12"/>
-
-                </StackPanel>
-            </Border>
+            <local:UniversalHeader Grid.Row="0"
+                                   PageTitle="Profile"
+                                   PageSubtitle="Manage your account information" />
 
             <!-- PROFILE CONTENT -->
             <Grid Grid.Row="1" Margin="25">
@@ -112,7 +97,6 @@
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
 
                                     <StackPanel Grid.Row="0"
@@ -158,21 +142,7 @@
                                                  Text="{Binding Role}"/>
                                     </StackPanel>
 
-                                    <StackPanel Grid.Row="1"
-                                                Grid.Column="1"
-                                                Margin="0,0,0,15">
-
-                                        <TextBlock Text="Phone Number"
-                                                   FontWeight="Normal"/>
-
-                                        <TextBox x:Name="PhoneTextBox"
-                                                 Height="36"
-                                                 Margin="0,8,0,0"
-                                                 FontSize="14"
-                                                 Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"/>
-                                    </StackPanel>
-
-                                    <Button Grid.Row="2"
+                                    <Button Grid.Row="1"
                                             Grid.Column="1"
                                             Content="Save Changes"
                                             Width="125"
@@ -184,7 +154,7 @@
                                             BorderThickness="0"
                                             Command="{Binding SaveProfileCommand}"/>
 
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding StatusMessage}" Foreground="#946200" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding StatusMessage}" Foreground="#946200" VerticalAlignment="Center" TextWrapping="Wrap"/>
 
                                 </Grid>
                             </TabItem>
