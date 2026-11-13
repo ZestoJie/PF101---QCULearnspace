@@ -1,5 +1,6 @@
 Imports System.Windows
 Imports System.Windows.Controls
+Imports System.Windows.Input
 
 Partial Public Class CoursesWindow
     Inherits UserControl
@@ -12,20 +13,12 @@ Partial Public Class CoursesWindow
                                           ApplicationServices.Current.Session,
                                           ApplicationServices.Current.Navigation)
         DataContext = _viewModel
-        AddHandler _viewModel.CreateCourseRequested, AddressOf CreateCourseDialog
-        AddHandler _viewModel.JoinClassRequested, AddressOf JoinClassDialog
         AddHandler _viewModel.InviteCodeCopyRequested, AddressOf CopyInviteCode
+        AddHandler PreviewKeyDown, AddressOf CoursesWindow_PreviewKeyDown
     End Sub
 
-    Private Sub JoinClassDialog(sender As Object, e As EventArgs)
-        Dim joinWindow As New JoinClassWindow() With {.Owner = Window.GetWindow(Me)}
-        If joinWindow.ShowDialog() = True Then _viewModel.JoinClass(joinWindow.ClassCode)
-    End Sub
-
-    Private Sub CreateCourseDialog(sender As Object, e As EventArgs)
-        Dim createWindow As New CreateCourseWindow() With {.Owner = Window.GetWindow(Me)}
-        createWindow.ShowDialog()
-        _viewModel.ReloadCourses()
+    Private Sub CoursesWindow_PreviewKeyDown(sender As Object, e As KeyEventArgs)
+        If e.Key = Key.Escape Then _viewModel.ClosePopups()
     End Sub
 
     Private Sub CopyInviteCode(sender As Object, e As InviteCodeEventArgs)
