@@ -31,44 +31,24 @@
         </Grid.ColumnDefinitions>
 
         <Grid.RowDefinitions>
-            <RowDefinition Height="126"/>
+            <RowDefinition Height="76"/>
+            <RowDefinition Height="58"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <local:MainNavigation Grid.Column="0" Grid.RowSpan="2" CurrentPage="Classes" />
+        <local:MainNavigation Grid.Column="0" Grid.RowSpan="3" CurrentPage="Classes" />
 
-        <!-- TOP HEADER -->
-        <Grid Grid.Column="1"
-              Grid.Row="0"
-              Background="#080D4B">
+        <local:UniversalHeader Grid.Column="1"
+                               Grid.Row="0"
+                               PageTitle="Announcements"
+                               PageSubtitle="Very important updates and announcements" />
 
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <!-- TITLE AND SUBTITLE -->
-            <StackPanel Grid.Column="0"
-                        VerticalAlignment="Center"
-                        Margin="28,0,10,0">
-
-                <TextBlock Text="Announcements"
-                           FontSize="28"
-                           FontWeight="Bold"
-                           Foreground="White"/>
-
-                <TextBlock Text="Very important updates and announcements"
-                           FontSize="15"
-                           Foreground="White"
-                           Margin="2,7,0,0"/>
-            </StackPanel>
-
-            <!-- CREATE ANNOUNCEMENTS BUTTON -->
-            <Button Grid.Column="1"
+        <Button Grid.Column="1"
+                Grid.Row="1"
                     Content="✚  Create Announcements"
                     Width="241"
                     Height="36"
-                    Margin="0,0,18,0"
+                    Margin="0,0,26,0"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center"
                     Background="#FFB000"
@@ -89,12 +69,11 @@
                         </Border>
                     </ControlTemplate>
                 </Button.Template>
-            </Button>
-        </Grid>
+        </Button>
 
         <!-- MAIN CONTENT -->
         <Grid Grid.Column="1"
-              Grid.Row="1"
+              Grid.Row="2"
               Margin="26,24,26,24">
 
             <Grid.RowDefinitions>

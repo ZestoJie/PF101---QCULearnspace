@@ -73,8 +73,8 @@ Partial Public Class AdminWindow
         SettingsPanel.Visibility = Visibility.Collapsed
 
         activeGrid.Visibility = Visibility.Visible
-        If PageTitleText IsNot Nothing Then PageTitleText.Text = title
-        If PageSubtitleText IsNot Nothing Then PageSubtitleText.Text = subtitle
+        If PageHeader IsNot Nothing Then PageHeader.PageTitle = title
+        If PageHeader IsNot Nothing Then PageHeader.PageSubtitle = subtitle
         If StatusText IsNot Nothing Then StatusText.Text = $"Viewing {title}."
     End Sub
 

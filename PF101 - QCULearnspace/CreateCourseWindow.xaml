@@ -21,30 +21,18 @@
         <!-- MAIN CONTENT -->
         <Grid Grid.Column="1" Margin="28">
             <Grid.RowDefinitions>
+                <RowDefinition Height="76"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- HEADER -->
-            <DockPanel Grid.Row="0"
-                       Margin="0,0,0,18"
-                       LastChildFill="True">
+            <local:UniversalHeader Grid.Row="0"
+                                   PageTitle="Create Class"
+                                   PageSubtitle="Add a new course and share your class invite code" />
 
-                <StackPanel DockPanel.Dock="Left"
-                            VerticalAlignment="Center">
-                    <TextBlock Text="Create Class"
-                               FontSize="28"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource BrandTextBrush}" />
-
-                    <TextBlock Text="Add a new course and share your class invite code"
-                               Foreground="{StaticResource BrandMutedTextBrush}"
-                               Margin="0,4,0,0" />
-                </StackPanel>
-
-                <Button Content="Save Class"
-                        DockPanel.Dock="Right"
+            <Button Grid.Row="1"
+                        Content="Save Class"
                         Width="150"
                         Height="38"
                         Command="{Binding SaveCommand}"
@@ -53,11 +41,11 @@
                         FontWeight="Bold"
                         BorderThickness="0"
                         Cursor="Hand"
-                        HorizontalAlignment="Right" />
-            </DockPanel>
+                        HorizontalAlignment="Right"
+                        Margin="0,12,0,12" />
 
             <!-- FORM CARD -->
-            <Border Grid.Row="1"
+            <Border Grid.Row="2"
                     Style="{StaticResource CardBorder}"
                     Padding="20">
 

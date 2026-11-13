@@ -143,6 +143,55 @@ Public Class AuthenticationService
 
     End Function
 
+    Public Function ChangePassword(userId As Integer,
+                                   currentPassword As String,
+                                   newPassword As String,
+                                   ByRef message As String) As Boolean Implements IAuthenticationService.ChangePassword
+        message = String.Empty
+        If userId <= 0 OrElse String.IsNullOrEmpty(currentPassword) OrElse String.IsNullOrEmpty(newPassword) Then
+            message = "User and password values are required."
+            Return False
+        End If
+
+        Try
+            Using conn = _connectionFactory.CreateConnection()
+                conn.Open()
+
+                Dim storedHash As String
+                Using cmd As New MySqlCommand("SELECT password_hash FROM users WHERE user_id = @user_id AND is_active = 1 LIMIT 1", conn)
+                    cmd.Parameters.AddWithValue("@user_id", userId)
+                    Dim result = cmd.ExecuteScalar()
+                    If result Is Nothing OrElse result Is DBNull.Value Then
+                        message = "Account not found or inactive."
+                        Return False
+                    End If
+                    storedHash = Convert.ToString(result)
+                End Using
+
+                If Not VerifyPassword(currentPassword, storedHash) Then
+                    message = "Current password is incorrect."
+                    Return False
+                End If
+
+                Const sql As String = "UPDATE users SET password_hash = @password_hash, updated_at = NOW() WHERE user_id = @user_id AND is_active = 1"
+                Using cmd As New MySqlCommand(sql, conn)
+                    cmd.Parameters.AddWithValue("@password_hash", HashPassword(newPassword))
+                    cmd.Parameters.AddWithValue("@user_id", userId)
+                    If cmd.ExecuteNonQuery() = 0 Then
+                        message = "Account not found or inactive."
+                        Return False
+                    End If
+                End Using
+            End Using
+
+            message = "Password updated successfully."
+            Return True
+        Catch ex As Exception
+            message = "Password change failed: " & ex.Message
+            Return False
+        End Try
+    End Function
+
     Private Function HashPassword(password As String) As String
         Const iterations As Integer = 100000
         Dim salt(15) As Byte

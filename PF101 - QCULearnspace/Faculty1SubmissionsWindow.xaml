@@ -38,22 +38,9 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- HEADER -->
-            <Border Grid.Row="0"
-                    Background="#080D45"
-                    Padding="32,0">
-
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Submissions"
-                               Foreground="White"
-                               FontSize="26"
-                               FontWeight="Bold"/>
-
-                    <TextBlock Text="Track your submitted activities"
-                               Foreground="#D9DCEF"
-                               FontSize="13"/>
-                </StackPanel>
-            </Border>
+            <local:UniversalHeader Grid.Row="0"
+                                   PageTitle="Submissions"
+                                   PageSubtitle="Track your submitted activities" />
 
             <!-- FILTERS AND TABLE -->
             <Grid Grid.Row="1" Margin="24,20">

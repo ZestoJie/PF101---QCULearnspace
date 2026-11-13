@@ -1,19 +1,30 @@
+Imports MySql.Data.MySqlClient
+
 Public Class ProfileViewModel
     Inherits ViewModelBase
 
+    Private ReadOnly _connectionFactory As IDbConnectionFactory
+    Private ReadOnly _authentication As IAuthenticationService
     Private ReadOnly _session As SessionService
     Private ReadOnly _navigation As INavigationService
-    Private _fullName As String = "Juan Dela Cruz"
-    Private _email As String = "juan.delacruz@qcu.edu.ph"
-    Private _role As String = "Faculty"
-    Private _phone As String = "09XXXXXXXXX"
+    Private _fullName As String
+    Private _email As String
+    Private _role As String
     Private _currentPassword As String
     Private _newPassword As String
     Private _confirmPassword As String
 
-    Public Sub New(session As SessionService, navigation As INavigationService)
+    Public Sub New(connectionFactory As IDbConnectionFactory,
+                   authentication As IAuthenticationService,
+                   session As SessionService,
+                   navigation As INavigationService)
+        If connectionFactory Is Nothing Then Throw New ArgumentNullException(NameOf(connectionFactory))
+        If authentication Is Nothing Then Throw New ArgumentNullException(NameOf(authentication))
         If session Is Nothing Then Throw New ArgumentNullException(NameOf(session))
         If navigation Is Nothing Then Throw New ArgumentNullException(NameOf(navigation))
+
+        _connectionFactory = connectionFactory
+        _authentication = authentication
         _session = session
         _navigation = navigation
         SaveProfileCommand = New RelayCommand(Sub(parameter) SaveProfile())
@@ -23,6 +34,7 @@ Public Class ProfileViewModel
                                              _navigation.NavigateToLogin()
                                              RaiseEvent CloseRequested(Me, EventArgs.Empty)
                                          End Sub)
+        LoadProfile()
     End Sub
 
     Public ReadOnly Property SaveProfileCommand As RelayCommand
@@ -35,7 +47,7 @@ Public Class ProfileViewModel
             Return _fullName
         End Get
         Set(value As String)
-            SetProperty(_fullName, value)
+            If SetProperty(_fullName, value) Then OnPropertyChanged(NameOf(ProfileName))
         End Set
     End Property
 
@@ -54,15 +66,6 @@ Public Class ProfileViewModel
         End Get
         Set(value As String)
             SetProperty(_role, value)
-        End Set
-    End Property
-
-    Public Property Phone As String
-        Get
-            Return _phone
-        End Get
-        Set(value As String)
-            SetProperty(_phone, value)
         End Set
     End Property
 
@@ -99,14 +102,82 @@ Public Class ProfileViewModel
         End Set
     End Property
 
-    Private Sub SaveProfile()
-        If String.IsNullOrWhiteSpace(FullName) OrElse String.IsNullOrWhiteSpace(Email) OrElse String.IsNullOrWhiteSpace(Phone) Then
-            StatusMessage = "Please complete all account information."
+    Private Sub LoadProfile()
+        Dim user = _session.CurrentUser
+        If user Is Nothing Then
+            StatusMessage = "Please sign in to view your profile."
             Return
         End If
 
-        OnPropertyChanged(NameOf(ProfileName))
-        StatusMessage = "Profile updated successfully!"
+        Try
+            Using conn = _connectionFactory.CreateConnection()
+                conn.Open()
+                Const sql As String = "SELECT u.full_name, u.email, r.role_name " &
+                                      "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
+                                      "WHERE u.user_id = @user_id AND u.is_active = 1 LIMIT 1"
+                Using cmd As New MySqlCommand(sql, conn)
+                    cmd.Parameters.AddWithValue("@user_id", user.UserId)
+                    Using reader = cmd.ExecuteReader()
+                        If Not reader.Read() Then
+                            StatusMessage = "Your account could not be found or is inactive."
+                            Return
+                        End If
+
+                        FullName = reader.GetString(0)
+                        Email = reader.GetString(1)
+                        Role = reader.GetString(2)
+                    End Using
+                End Using
+            End Using
+
+            user.FullName = FullName
+            user.Email = Email
+        Catch ex As Exception
+            StatusMessage = "Unable to load profile: " & ex.Message
+        End Try
+    End Sub
+
+    Private Sub SaveProfile()
+        If String.IsNullOrWhiteSpace(FullName) OrElse String.IsNullOrWhiteSpace(Email) Then
+            StatusMessage = "Please enter your full name and email address."
+            Return
+        End If
+
+        Dim user = _session.CurrentUser
+        If user Is Nothing Then
+            StatusMessage = "Please sign in again before saving your profile."
+            Return
+        End If
+
+        Try
+            Using conn = _connectionFactory.CreateConnection()
+                conn.Open()
+                Const sql As String = "UPDATE users SET full_name = @full_name, email = @email, updated_at = NOW() " &
+                                      "WHERE user_id = @user_id AND is_active = 1"
+                Using cmd As New MySqlCommand(sql, conn)
+                    cmd.Parameters.AddWithValue("@full_name", FullName.Trim())
+                    cmd.Parameters.AddWithValue("@email", Email.Trim())
+                    cmd.Parameters.AddWithValue("@user_id", user.UserId)
+                    cmd.ExecuteNonQuery()
+                End Using
+
+                Using cmd As New MySqlCommand("SELECT COUNT(*) FROM users WHERE user_id = @user_id AND is_active = 1", conn)
+                    cmd.Parameters.AddWithValue("@user_id", user.UserId)
+                    If Convert.ToInt32(cmd.ExecuteScalar()) = 0 Then
+                        StatusMessage = "Your account could not be found or is inactive."
+                        Return
+                    End If
+                End Using
+            End Using
+
+            FullName = FullName.Trim()
+            Email = Email.Trim()
+            user.FullName = FullName
+            user.Email = Email
+            StatusMessage = "Profile updated successfully."
+        Catch ex As Exception
+            StatusMessage = "Unable to update profile: " & ex.Message
+        End Try
     End Sub
 
     Private Sub ChangePassword()
@@ -125,9 +196,18 @@ Public Class ProfileViewModel
             Return
         End If
 
-        StatusMessage = "Password validation successful. Database connection is not yet implemented."
-        CurrentPassword = String.Empty
-        NewPassword = String.Empty
-        ConfirmPassword = String.Empty
+        Dim user = _session.CurrentUser
+        If user Is Nothing Then
+            StatusMessage = "Please sign in again before changing your password."
+            Return
+        End If
+
+        Dim message As String = String.Empty
+        If _authentication.ChangePassword(user.UserId, CurrentPassword, NewPassword, message) Then
+            CurrentPassword = String.Empty
+            NewPassword = String.Empty
+            ConfirmPassword = String.Empty
+        End If
+        StatusMessage = message
     End Sub
 End Class
