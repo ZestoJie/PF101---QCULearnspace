@@ -36,6 +36,10 @@ Public Class ClassDetailsViewModel
     Private _submissionContent As String
     Private _gradeScore As String
     Private _statusMessage As String
+    Private _activePopup As String
+    Private _gradeActivityId As Integer
+    Private _gradeUserId As Integer
+    Private _gradeTarget As String
 
     Public Sub New(courseId As Integer, connectionFactory As IDbConnectionFactory, session As SessionService, Optional selectedActivityId As Integer? = Nothing)
         If courseId <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(courseId))
@@ -52,6 +56,12 @@ Public Class ClassDetailsViewModel
         CreateActivityCommand = New RelayCommand(Sub(parameter) CreateActivity())
         SubmitAssignmentCommand = New RelayCommand(Sub(parameter) SubmitAssignment())
         GradeSubmissionCommand = New RelayCommand(Sub(parameter) GradeSubmission(TryCast(parameter, DataRowView)))
+        OpenMaterialPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("material"))
+        OpenAnnouncementPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("announcement"))
+        OpenAssignmentPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("assignment"))
+        OpenSubmitPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("submit"))
+        OpenGradePopupCommand = New RelayCommand(Sub(parameter) OpenGradePopup(TryCast(parameter, DataRowView)))
+        ClosePopupCommand = New RelayCommand(Sub(parameter) ShowPopup(String.Empty))
         LoadClass()
     End Sub
 
@@ -61,6 +71,12 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property CreateActivityCommand As RelayCommand
     Public ReadOnly Property SubmitAssignmentCommand As RelayCommand
     Public ReadOnly Property GradeSubmissionCommand As RelayCommand
+    Public ReadOnly Property OpenMaterialPopupCommand As RelayCommand
+    Public ReadOnly Property OpenAnnouncementPopupCommand As RelayCommand
+    Public ReadOnly Property OpenAssignmentPopupCommand As RelayCommand
+    Public ReadOnly Property OpenSubmitPopupCommand As RelayCommand
+    Public ReadOnly Property OpenGradePopupCommand As RelayCommand
+    Public ReadOnly Property ClosePopupCommand As RelayCommand
     Public Event CopyInviteCodeRequested As EventHandler
 
     Public Property CourseTitle As String
@@ -285,6 +301,51 @@ Public Class ClassDetailsViewModel
         End Set
     End Property
 
+    Public Property GradeTarget As String
+        Get
+            Return _gradeTarget
+        End Get
+        Private Set(value As String)
+            SetProperty(_gradeTarget, value)
+        End Set
+    End Property
+
+    Public ReadOnly Property AnyPopupVisibility As Visibility
+        Get
+            Return If(String.IsNullOrEmpty(_activePopup), Visibility.Collapsed, Visibility.Visible)
+        End Get
+    End Property
+
+    Public ReadOnly Property MaterialPopupVisibility As Visibility
+        Get
+            Return PopupVisibility("material")
+        End Get
+    End Property
+
+    Public ReadOnly Property AnnouncementPopupVisibility As Visibility
+        Get
+            Return PopupVisibility("announcement")
+        End Get
+    End Property
+
+    Public ReadOnly Property AssignmentPopupVisibility As Visibility
+        Get
+            Return PopupVisibility("assignment")
+        End Get
+    End Property
+
+    Public ReadOnly Property SubmitPopupVisibility As Visibility
+        Get
+            Return PopupVisibility("submit")
+        End Get
+    End Property
+
+    Public ReadOnly Property GradePopupVisibility As Visibility
+        Get
+            Return PopupVisibility("grade")
+        End Get
+    End Property
+
     Public Property GradeScore As String
         Get
             Return _gradeScore
@@ -376,7 +437,11 @@ Public Class ClassDetailsViewModel
             Execute("INSERT INTO learning_materials (course_id, uploaded_by, title, description, file_path, file_type, uploaded_at) VALUES (@course_id, @user_id, @title, @description, @path, @type, NOW())",
                     New MySqlParameter("@user_id", _session.CurrentUser.UserId), New MySqlParameter("@title", MaterialTitle.Trim()), New MySqlParameter("@description", If(MaterialDescription, String.Empty).Trim()), New MySqlParameter("@path", MaterialPath.Trim()), New MySqlParameter("@type", IO.Path.GetExtension(MaterialPath.Trim())))
             StatusMessage = "Learning material added to this class."
+            MaterialTitle = String.Empty
+            MaterialDescription = String.Empty
+            MaterialPath = String.Empty
             LoadClass()
+            ShowPopup(String.Empty)
         Catch ex As Exception
             StatusMessage = ex.Message
         End Try
@@ -389,7 +454,10 @@ Public Class ClassDetailsViewModel
             Execute("INSERT INTO announcements (course_id, posted_by, title, content, is_active, created_at, updated_at) VALUES (@course_id, @user_id, @title, @content, 1, NOW(), NOW())",
                     New MySqlParameter("@user_id", _session.CurrentUser.UserId), New MySqlParameter("@title", AnnouncementTitle.Trim()), New MySqlParameter("@content", AnnouncementContent.Trim()))
             StatusMessage = "Announcement posted to this class."
+            AnnouncementTitle = String.Empty
+            AnnouncementContent = String.Empty
             LoadClass()
+            ShowPopup(String.Empty)
         Catch ex As Exception
             StatusMessage = ex.Message
         End Try
@@ -406,7 +474,12 @@ Public Class ClassDetailsViewModel
             Execute("INSERT INTO activities (course_id, created_by, title, description, type, due_date, max_score, created_at) VALUES (@course_id, @user_id, @title, @description, @type, @due_date, @max_score, NOW())",
                     New MySqlParameter("@user_id", _session.CurrentUser.UserId), New MySqlParameter("@title", ActivityTitle.Trim()), New MySqlParameter("@description", If(ActivityDescription, String.Empty).Trim()), New MySqlParameter("@type", If(String.IsNullOrWhiteSpace(ActivityType), "assignment", ActivityType.Trim())), New MySqlParameter("@due_date", dueDate), New MySqlParameter("@max_score", maxScore))
             StatusMessage = "Assignment added to this class."
+            ActivityTitle = String.Empty
+            ActivityDescription = String.Empty
+            ActivityDueDate = String.Empty
+            ActivityMaxScore = String.Empty
             LoadClass()
+            ShowPopup(String.Empty)
         Catch ex As Exception
             StatusMessage = ex.Message
         End Try
@@ -434,30 +507,69 @@ Public Class ClassDetailsViewModel
                 End Using
             End Using
             StatusMessage = "Assignment submitted successfully."
+            SubmissionFilePath = String.Empty
+            SubmissionContent = String.Empty
             LoadClass()
+            ShowPopup(String.Empty)
         Catch ex As Exception
             StatusMessage = ex.Message
         End Try
     End Sub
 
+    Private Sub OpenGradePopup(row As DataRowView)
+        If row Is Nothing Then
+            StatusMessage = "Select a submission first."
+            Return
+        End If
+
+        _gradeActivityId = Convert.ToInt32(row("ActivityId"))
+        _gradeUserId = Convert.ToInt32(row("UserId"))
+        GradeTarget = row("Student").ToString() & " — " & row("Assignment").ToString()
+        GradeScore = String.Empty
+        ShowPopup("grade")
+    End Sub
+
+    Private Sub ShowPopup(kind As String)
+        _activePopup = If(kind, String.Empty)
+        If _activePopup <> String.Empty Then StatusMessage = String.Empty
+        OnPropertyChanged(NameOf(AnyPopupVisibility))
+        OnPropertyChanged(NameOf(MaterialPopupVisibility))
+        OnPropertyChanged(NameOf(AnnouncementPopupVisibility))
+        OnPropertyChanged(NameOf(AssignmentPopupVisibility))
+        OnPropertyChanged(NameOf(SubmitPopupVisibility))
+        OnPropertyChanged(NameOf(GradePopupVisibility))
+    End Sub
+
+    Private Function PopupVisibility(kind As String) As Visibility
+        Return If(String.Equals(_activePopup, kind, StringComparison.Ordinal), Visibility.Visible, Visibility.Collapsed)
+    End Function
+
     Private Sub GradeSubmission(row As DataRowView)
         Try
             EnsureInstructorOwnsClass()
-            If row Is Nothing Then Throw New ArgumentException("Select a submission first.")
+            Dim activityId = _gradeActivityId
+            Dim userId = _gradeUserId
+            If row IsNot Nothing Then
+                activityId = Convert.ToInt32(row("ActivityId"))
+                userId = Convert.ToInt32(row("UserId"))
+            End If
+            If activityId <= 0 OrElse userId <= 0 Then Throw New ArgumentException("Select a submission first.")
             Dim score As Decimal
             If Not Decimal.TryParse(If(GradeScore, String.Empty).Trim(), score) Then Throw New ArgumentException("Enter a valid grade.")
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
                 Using cmd As New MySqlCommand("UPDATE submissions s INNER JOIN activities a ON a.activity_id = s.activity_id SET s.grade = @grade, s.status = 'graded' WHERE s.activity_id = @activity_id AND s.user_id = @user_id AND a.course_id = @course_id", conn)
                     cmd.Parameters.AddWithValue("@grade", score)
-                    cmd.Parameters.AddWithValue("@activity_id", row("ActivityId"))
-                    cmd.Parameters.AddWithValue("@user_id", row("UserId"))
+                    cmd.Parameters.AddWithValue("@activity_id", activityId)
+                    cmd.Parameters.AddWithValue("@user_id", userId)
                     cmd.Parameters.AddWithValue("@course_id", _courseId)
                     If cmd.ExecuteNonQuery() = 0 Then Throw New InvalidOperationException("The selected submission was not found in this class.")
                 End Using
             End Using
             StatusMessage = "Submission graded."
+            GradeScore = String.Empty
             LoadClass()
+            ShowPopup(String.Empty)
         Catch ex As Exception
             StatusMessage = ex.Message
         End Try
