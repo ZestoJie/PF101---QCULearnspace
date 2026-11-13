@@ -5,12 +5,23 @@ Imports MySql.Data.MySqlClient
 Public Class CoursesViewModel
     Inherits ViewModelBase
 
+    Private Shared ReadOnly ClassIcons As String() = {
+        ChrW(&HE8A5),
+        ChrW(&HE943),
+        ChrW(&HE9D2),
+        ChrW(&HE968),
+        ChrW(&HE790)
+    }
+
     Private ReadOnly _connectionFactory As IDbConnectionFactory
     Private ReadOnly _session As SessionService
     Private ReadOnly _navigation As INavigationService
     Private _courses As DataTable
     Private _searchText As String
     Private _statusText As String
+    Private _joinClassCode As String
+    Private _isJoinPopupOpen As Boolean
+    Private _isCreatePopupOpen As Boolean
 
     Public Sub New(connectionFactory As IDbConnectionFactory,
                    session As SessionService,
@@ -18,21 +29,26 @@ Public Class CoursesViewModel
         _connectionFactory = connectionFactory
         _session = session
         _navigation = navigation
-        JoinClassCommand = New RelayCommand(Sub(parameter) RaiseEvent JoinClassRequested(Me, EventArgs.Empty), Function(parameter) Not IsTeacher)
-        CreateCourseCommand = New RelayCommand(Sub(parameter) RaiseEvent CreateCourseRequested(Me, EventArgs.Empty), Function(parameter) IsTeacher)
+        JoinClassCommand = New RelayCommand(Sub(parameter) OpenJoinPopup(), Function(parameter) Not IsTeacher)
+        ConfirmJoinCommand = New RelayCommand(Sub(parameter) ConfirmJoin())
+        CreateCourseCommand = New RelayCommand(Sub(parameter) OpenCreatePopup(), Function(parameter) IsTeacher)
+        ClosePopupsCommand = New RelayCommand(Sub(parameter) ClosePopups())
         CopyInviteCodeCommand = New RelayCommand(Sub(parameter) CopyInviteCode(TryCast(parameter, DataRowView)), Function(parameter) IsTeacher)
         OpenCourseCommand = New RelayCommand(Sub(parameter) OpenCourse(TryCast(parameter, DataRowView)))
+        CreateForm = New CreateCourseViewModel(connectionFactory, session)
+        AddHandler CreateForm.CloseRequested, AddressOf CreateFormClosed
 
         LoadCourses()
     End Sub
 
     Public ReadOnly Property JoinClassCommand As RelayCommand
+    Public ReadOnly Property ConfirmJoinCommand As RelayCommand
     Public ReadOnly Property CreateCourseCommand As RelayCommand
+    Public ReadOnly Property ClosePopupsCommand As RelayCommand
     Public ReadOnly Property CopyInviteCodeCommand As RelayCommand
     Public ReadOnly Property OpenCourseCommand As RelayCommand
+    Public Property CreateForm As CreateCourseViewModel
 
-    Public Event CreateCourseRequested As EventHandler
-    Public Event JoinClassRequested As EventHandler
     Public Event InviteCodeCopyRequested As EventHandler(Of InviteCodeEventArgs)
 
     Public ReadOnly Property IsTeacher As Boolean
@@ -78,8 +94,43 @@ Public Class CoursesViewModel
         End Set
     End Property
 
+    Public Property JoinClassCode As String
+        Get
+            Return _joinClassCode
+        End Get
+        Set(value As String)
+            SetProperty(_joinClassCode, value)
+        End Set
+    End Property
+
+    Public ReadOnly Property JoinPopupVisibility As Visibility
+        Get
+            Return If(_isJoinPopupOpen, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+
+    Public ReadOnly Property CreatePopupVisibility As Visibility
+        Get
+            Return If(_isCreatePopupOpen, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+
+    Public ReadOnly Property EmptyVisibility As Visibility
+        Get
+            Dim count = If(_courses Is Nothing, 0, _courses.DefaultView.Count)
+            Return If(count = 0, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+
     Public Sub ReloadCourses()
         LoadCourses()
+    End Sub
+
+    Public Sub ClosePopups()
+        _isJoinPopupOpen = False
+        _isCreatePopupOpen = False
+        OnPropertyChanged(NameOf(JoinPopupVisibility))
+        OnPropertyChanged(NameOf(CreatePopupVisibility))
     End Sub
 
     Private Sub LoadCourses()
@@ -111,12 +162,30 @@ Public Class CoursesViewModel
                 End Using
             End Using
 
+            DecorateCourses()
             OnPropertyChanged(NameOf(Courses))
             ApplyFilter()
             StatusText = String.Empty
         Catch ex As Exception
             StatusText = "Unable to load classes: " & ex.Message
         End Try
+    End Sub
+
+    Private Sub DecorateCourses()
+        If _courses Is Nothing Then Return
+        If Not _courses.Columns.Contains("IconGlyph") Then _courses.Columns.Add("IconGlyph", GetType(String))
+        If Not _courses.Columns.Contains("MetaLine") Then _courses.Columns.Add("MetaLine", GetType(String))
+        If Not _courses.Columns.Contains("DetailLine") Then _courses.Columns.Add("DetailLine", GetType(String))
+
+        For Each row As DataRow In _courses.Rows
+            Dim courseId = 0
+            Integer.TryParse(row("CourseId").ToString(), courseId)
+            row("IconGlyph") = ClassIcons(Math.Abs(courseId) Mod ClassIcons.Length)
+            row("MetaLine") = row("ClassCode").ToString() & "  ·  " & row("InstructorName").ToString()
+            Dim students = row("StudentCount").ToString() & " students"
+            Dim progress = row("Progress").ToString()
+            row("DetailLine") = If(String.IsNullOrWhiteSpace(progress), students, students & "   |   " & progress & " complete")
+        Next
     End Sub
 
     Private Sub ApplyFilter()
@@ -129,17 +198,53 @@ Public Class CoursesViewModel
             Dim escapedText = text.Replace("'", "''").Replace("[", "[[]").Replace("]", "[]]").Replace("%", "[%]").Replace("*", "[*]")
             _courses.DefaultView.RowFilter = $"CourseCode LIKE '%{escapedText}%' OR CourseName LIKE '%{escapedText}%' OR ClassCode LIKE '%{escapedText}%' OR InstructorName LIKE '%{escapedText}%'"
         End If
+
+        OnPropertyChanged(NameOf(EmptyVisibility))
     End Sub
 
-    Public Sub JoinClass(classCode As String)
+    Private Sub OpenJoinPopup()
+        JoinClassCode = String.Empty
+        StatusText = String.Empty
+        _isCreatePopupOpen = False
+        _isJoinPopupOpen = True
+        OnPropertyChanged(NameOf(JoinPopupVisibility))
+        OnPropertyChanged(NameOf(CreatePopupVisibility))
+    End Sub
+
+    Private Sub OpenCreatePopup()
+        If CreateForm IsNot Nothing Then RemoveHandler CreateForm.CloseRequested, AddressOf CreateFormClosed
+        CreateForm = New CreateCourseViewModel(_connectionFactory, _session)
+        AddHandler CreateForm.CloseRequested, AddressOf CreateFormClosed
+        OnPropertyChanged(NameOf(CreateForm))
+        StatusText = String.Empty
+        _isJoinPopupOpen = False
+        _isCreatePopupOpen = True
+        OnPropertyChanged(NameOf(JoinPopupVisibility))
+        OnPropertyChanged(NameOf(CreatePopupVisibility))
+    End Sub
+
+    Private Sub CreateFormClosed(sender As Object, e As EventArgs)
+        ClosePopups()
+        LoadCourses()
+        StatusText = "Class created. Share the invite code with your students."
+    End Sub
+
+    Private Sub ConfirmJoin()
+        If JoinClass(JoinClassCode) Then
+            JoinClassCode = String.Empty
+            ClosePopups()
+        End If
+    End Sub
+
+    Public Function JoinClass(classCode As String) As Boolean
         StatusText = String.Empty
         If String.IsNullOrWhiteSpace(classCode) Then
             StatusText = "Enter a class code."
-            Return
+            Return False
         End If
         If IsTeacher OrElse _session.CurrentUser Is Nothing Then
             StatusText = "Only students can join a class."
-            Return
+            Return False
         End If
 
         Try
@@ -169,12 +274,14 @@ Public Class CoursesViewModel
                 End Using
             End Using
 
-            StatusText = "You joined the class."
             LoadCourses()
+            StatusText = "You joined the class."
+            Return True
         Catch ex As Exception
             StatusText = ex.Message
+            Return False
         End Try
-    End Sub
+    End Function
 
     Private Sub CopyInviteCode(row As DataRowView)
         If row Is Nothing Then
