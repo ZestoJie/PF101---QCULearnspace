@@ -129,7 +129,7 @@ Public Class CalendarViewModel
         For offset = 0 To 41
             Dim currentDate = firstDay.AddDays(offset)
             Dim day As New CalendarDay With {
-                .Date = currentDate,
+                .DayDate = currentDate,
                 .DayNumber = currentDate.Day.ToString(),
                 .IsCurrentMonth = currentDate.Month = _currentMonth.Month,
                 .IsToday = currentDate.Date = DateTime.Today
@@ -194,7 +194,7 @@ Public Class CalendarDay
         Events = New ObservableCollection(Of CalendarActivity)()
     End Sub
 
-    Public Property Date As DateTime
+    Public Property DayDate As DateTime
     Public Property DayNumber As String
     Public Property IsCurrentMonth As Boolean
     Public Property IsToday As Boolean
