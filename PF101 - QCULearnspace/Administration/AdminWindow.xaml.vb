@@ -45,7 +45,6 @@ Partial Public Class AdminWindow
         usersTable.Columns.Add("ID", GetType(String))
         usersTable.Columns.Add("Name", GetType(String))
         usersTable.Columns.Add("LoginCode", GetType(String))
-        usersTable.Columns.Add("Email", GetType(String))
         usersTable.Columns.Add("Role", GetType(String))
         usersTable.Columns.Add("Status", GetType(String))
 
@@ -154,7 +153,7 @@ Partial Public Class AdminWindow
 
         Dim filteredRows = usersTable.Select(filterExpr)
         If Not String.IsNullOrEmpty(keyword) Then
-            filteredRows = filteredRows.Where(Function(r) r("Name").ToString().ToLower().Contains(keyword) OrElse r("LoginCode").ToString().ToLower().Contains(keyword) OrElse r("Email").ToString().ToLower().Contains(keyword) OrElse r("ID").ToString().ToLower().Contains(keyword)).ToArray()
+            filteredRows = filteredRows.Where(Function(r) r("Name").ToString().ToLower().Contains(keyword) OrElse r("LoginCode").ToString().ToLower().Contains(keyword) OrElse r("ID").ToString().ToLower().Contains(keyword)).ToArray()
         End If
 
         Dim pagedRows = filteredRows.Skip((usersCurrentPage - 1) * pageSize).Take(pageSize)

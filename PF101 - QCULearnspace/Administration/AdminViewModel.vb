@@ -35,7 +35,7 @@ Public Class AdminViewModel
     End Sub
 
     Public Function LoadUsers() As DataTable
-        Return QueryTable("SELECT CAST(u.user_id AS CHAR) AS ID, u.full_name AS Name, u.login_code AS LoginCode, COALESCE(u.email, '') AS Email, r.role_name AS Role, IF(u.is_active = 1, 'Active', 'Inactive') AS Status FROM users u INNER JOIN roles r ON r.role_id = u.role_id ORDER BY u.created_at DESC")
+        Return QueryTable("SELECT CAST(u.user_id AS CHAR) AS ID, u.full_name AS Name, u.login_code AS LoginCode, r.role_name AS Role, IF(u.is_active = 1, 'Active', 'Inactive') AS Status FROM users u INNER JOIN roles r ON r.role_id = u.role_id ORDER BY u.created_at DESC")
     End Function
 
     Public Function LoadCourses() As DataTable

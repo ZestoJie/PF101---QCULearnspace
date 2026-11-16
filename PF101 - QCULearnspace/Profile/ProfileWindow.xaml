@@ -102,7 +102,8 @@
 
                                     <StackPanel Grid.Row="0"
                                                 Grid.Column="0"
-                                                Margin="0,0,20,15">
+                                                Grid.ColumnSpan="2"
+                                                Margin="0,0,0,15">
 
                                         <TextBlock Text="Full Name"
                                                    FontWeight="Normal"/>
@@ -112,21 +113,6 @@
                                                  Margin="0,8,0,0"
                                                  FontSize="14"
                                                  Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged}"/>
-                                    </StackPanel>
-
-                                    <StackPanel Grid.Row="0"
-                                                Grid.Column="1"
-                                                Margin="0,0,0,15">
-
-                                        <TextBlock Text="E-Mail Address"
-                                                   FontWeight="Normal"/>
-
-                                        <TextBox x:Name="EmailTextBox"
-                                                 Height="36"
-                                                 Margin="0,8,0,0"
-                                                 FontSize="14"
-                                                  Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"
-                                                  ToolTip="Optional contact email"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Row="1"
@@ -148,7 +134,7 @@
                                                 Grid.Column="1"
                                                 Margin="0,0,0,15">
                                         <TextBlock Text="Student ID / Faculty ID / Admin Code" FontWeight="Normal" />
-                                        <TextBox Height="36" Margin="0,8,0,0" FontSize="14" IsReadOnly="True" Text="{Binding LoginCode}" />
+                                        <TextBox Height="36" Margin="0,8,0,0" FontSize="14" IsReadOnly="True" Text="{Binding LoginCode, Mode=OneWay}" />
                                     </StackPanel>
 
                                     <Button Grid.Row="2"
