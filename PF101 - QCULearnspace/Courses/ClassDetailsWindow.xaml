@@ -47,7 +47,7 @@
         <local:MainNavigation Grid.Column="0" CurrentPage="Classes" />
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
-                <RowDefinition Height="76" />
+                <RowDefinition Height="92" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <local:UniversalHeader Grid.Row="0"
