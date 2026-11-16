@@ -8,124 +8,296 @@
             <ColumnDefinition Width="215" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
+
         <local:MainNavigation Grid.Column="0" CurrentPage="Calendar" />
+
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="76" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <local:UniversalHeader Grid.Row="0" PageTitle="Calendar" PageSubtitle="Your activity deadlines" />
+
+            <local:UniversalHeader Grid.Row="0"
+                                   PageTitle="Calendar"
+                                   PageSubtitle="Your activity deadlines" />
+
             <Grid Grid.Row="1" Margin="22">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="3*" />
                     <ColumnDefinition Width="280" />
                 </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
 
-                <DockPanel Grid.Row="0" Margin="2,0,2,12" LastChildFill="False">
-                    <Button Content="‹" Command="{Binding PreviousMonthCommand}" FontSize="20" Width="38" Height="34" Margin="0,0,6,0" />
-                    <Button Content="Today" Command="{Binding TodayCommand}" Height="34" Padding="12,0" Margin="0,0,12,0" />
-                    <TextBlock Text="{Binding MonthTitle}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource BrandTextBrush}" VerticalAlignment="Center" />
-                    <Button Content="›" Command="{Binding NextMonthCommand}" FontSize="20" Width="38" Height="34" Margin="12,0,0,0" />
-                </DockPanel>
+                <!-- LEFT: CALENDAR -->
+                <Border Grid.Column="0"
+                        Background="White"
+                        CornerRadius="18"
+                        Padding="18">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
 
-                <UniformGrid Grid.Row="1" Columns="7" Margin="0,0,0,4">
-                    <TextBlock Text="Sun" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
-                    <TextBlock Text="Mon" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
-                    <TextBlock Text="Tue" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
-                    <TextBlock Text="Wed" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
-                    <TextBlock Text="Thu" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
-                    <TextBlock Text="Fri" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
-                    <TextBlock Text="Sat" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
-                </UniformGrid>
+                        <!-- Month nav -->
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
 
-                <ItemsControl Grid.Row="2" ItemsSource="{Binding Days}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <UniformGrid Columns="7" Rows="6" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border BorderBrush="#E1E5EF" BorderThickness="1" Background="White" Margin="1" MinHeight="78" Padding="5">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="*" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Text="{Binding DayNumber}" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource BrandTextBrush}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsCurrentMonth}" Value="False">
-                                                        <Setter Property="Foreground" Value="#A8ADBA" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsToday}" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource BrandNavyBrush}" />
-                                                        <Setter Property="FontWeight" Value="Bold" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <ItemsControl Grid.Row="1" ItemsSource="{Binding Events}" Margin="0,3,0,0">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Button Command="{Binding DataContext.SelectActivityCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
-                                                        CommandParameter="{Binding}"
-                                                        ToolTip="{Binding CourseName}"
-                                                        HorizontalContentAlignment="Left"
-                                                        Padding="4,2"
-                                                        Margin="0,0,0,2"
-                                                        FontSize="9"
-                                                        Foreground="{StaticResource BrandNavyBrush}"
-                                                        BorderThickness="0"
-                                                        Cursor="Hand">
-                                                    <Button.Style>
-                                                        <Style TargetType="Button">
-                                                            <Setter Property="Background" Value="#E9EEF9" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                    <Setter Property="Background" Value="{StaticResource BrandGoldBrush}" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Button.Style>
-                                                    <Button.Content>
-                                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                                    </Button.Content>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                            <Button Content="‹"
+                                    Command="{Binding PreviousMonthCommand}"
+                                    FontSize="24"
+                                    Foreground="{StaticResource BrandNavyBrush}"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Width="40"
+                                    Height="40" />
 
-                <TextBlock Grid.Row="3" Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap" Margin="2,8,2,0" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding MonthTitle}"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource BrandTextBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
 
-                <Border Grid.Column="1" Grid.RowSpan="4" Background="White" BorderBrush="#E1E5EF" BorderThickness="1" CornerRadius="10" Padding="18" Margin="16,0,0,0">
-                    <StackPanel>
-                        <TextBlock Text="Deadline details" FontSize="17" FontWeight="Bold" Foreground="{StaticResource BrandTextBrush}" Margin="0,0,0,14" />
-                        <TextBlock Text="Select an activity on the calendar to see its details." TextWrapping="Wrap" Foreground="{StaticResource BrandMutedTextBrush}" Visibility="{Binding NoSelectedActivityVisibility}" />
-                        <StackPanel Visibility="{Binding SelectedActivityVisibility}">
-                            <TextBlock Text="{Binding SelectedActivity.Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource BrandTextBrush}" />
-                            <TextBlock Text="{Binding SelectedActivity.CourseName}" Margin="0,10,0,0" Foreground="{StaticResource BrandMutedTextBrush}" />
-                            <TextBlock Text="{Binding SelectedActivity.ActivityType}" Margin="0,5,0,0" Foreground="{StaticResource BrandMutedTextBrush}" />
-                            <TextBlock Text="{Binding SelectedActivity.DueDateText}" Margin="0,12,0,0" FontWeight="SemiBold" Foreground="{StaticResource BrandNavyBrush}" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding SelectedActivity.Description}" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{StaticResource BrandTextBrush}" />
-                            <Button Content="Open activity" Command="{Binding OpenSelectedActivityCommand}" Style="{StaticResource GoldButton}" HorizontalAlignment="Left" Margin="0,18,0,0" />
-                        </StackPanel>
-                    </StackPanel>
+                            <Button Grid.Column="2"
+                                    Content="›"
+                                    Command="{Binding NextMonthCommand}"
+                                    FontSize="24"
+                                    Foreground="{StaticResource BrandNavyBrush}"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Width="40"
+                                    Height="40" />
+                        </Grid>
+
+                        <!-- Search box -->
+                        <Border Grid.Row="1"
+                                Height="46"
+                                Margin="0,0,0,12"
+                                BorderBrush="#AEB4C0"
+                                BorderThickness="1"
+                                CornerRadius="16">
+                            <TextBox Text="Search Events..."
+                                     FontSize="15"
+                                     Foreground="#6D7280"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Padding="16,0"
+                                     VerticalContentAlignment="Center" />
+                        </Border>
+
+                        <!-- Weekday headings -->
+                        <UniformGrid Grid.Row="2" Columns="7" Margin="0,0,0,4">
+                            <TextBlock Text="Sun" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="Mon" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="Tue" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="Wed" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="Thu" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="Fri" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="Sat" HorizontalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontWeight="SemiBold" />
+                        </UniformGrid>
+
+                        <!-- Day grid -->
+                        <ItemsControl Grid.Row="3" ItemsSource="{Binding Days}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="7" Rows="6" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="#E1E5EF"
+                                            BorderThickness="1"
+                                            Background="White"
+                                            Margin="1"
+                                            MinHeight="82"
+                                            Padding="5">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="*" />
+                                            </Grid.RowDefinitions>
+
+                                            <TextBlock Text="{Binding DayNumber}"
+                                                       HorizontalAlignment="Right"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource BrandTextBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsCurrentMonth}" Value="False">
+                                                                <Setter Property="Foreground" Value="#A8ADBA" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource BrandNavyBrush}" />
+                                                                <Setter Property="FontWeight" Value="Bold" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+
+                                            <ItemsControl Grid.Row="1" ItemsSource="{Binding Events}" Margin="0,4,0,0">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Button Command="{Binding DataContext.SelectActivityCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                                                                CommandParameter="{Binding}"
+                                                                ToolTip="{Binding CourseName}"
+                                                                HorizontalContentAlignment="Left"
+                                                                Padding="4,3"
+                                                                Margin="0,0,0,2"
+                                                                FontSize="9"
+                                                                Foreground="{StaticResource BrandNavyBrush}"
+                                                                Background="#E5EDFF"
+                                                                BorderThickness="0"
+                                                                Cursor="Hand">
+                                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Grid.Row="4"
+                                   Text="{Binding ErrorMessage}"
+                                   Foreground="#B42318"
+                                   TextWrapping="Wrap"
+                                   Margin="2,8,2,0" />
+                    </Grid>
                 </Border>
+
+                <!-- RIGHT: UPCOMING + LEGEND -->
+                <StackPanel Grid.Column="1" Margin="16,0,0,0">
+
+                    <!-- Upcoming Events -->
+                    <Border Background="White"
+                            CornerRadius="14"
+                            Padding="16"
+                            Margin="0,0,0,14">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="12"
+                                              ShadowDepth="3"
+                                              Opacity="0.18"
+                                              Color="#000000" />
+                        </Border.Effect>
+
+                        <StackPanel>
+                            <TextBlock Text="Upcoming Events"
+                                       FontSize="18"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource BrandNavyBrush}"
+                                       Margin="0,0,0,10" />
+
+                            <ItemsControl ItemsSource="{Binding Activities}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="#D9DDE8"
+                                                BorderThickness="0,0,0,1"
+                                                Padding="0,8"
+                                                Margin="0,0,0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="44" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border Background="#C9DDF7"
+                                                        CornerRadius="8"
+                                                        Width="42"
+                                                        Height="44"
+                                                        VerticalAlignment="Top">
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding DueDate, StringFormat='{}{0:MMM}'}"
+                                                                   FontSize="11"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="{StaticResource BrandNavyBrush}"
+                                                                   HorizontalAlignment="Center" />
+                                                        <TextBlock Text="{Binding DueDate, StringFormat='{}{0:dd}'}"
+                                                                   FontSize="16"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="{StaticResource BrandNavyBrush}"
+                                                                   HorizontalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Border>
+
+                                                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                                    <TextBlock Text="{Binding Title}"
+                                                               FontSize="15"
+                                                               FontWeight="Bold"
+                                                               Foreground="{StaticResource BrandTextBrush}"
+                                                               TextWrapping="Wrap" />
+
+                                                    <TextBlock Text="{Binding CourseName}"
+                                                               FontSize="11"
+                                                               Foreground="{StaticResource BrandMutedTextBrush}"
+                                                               TextWrapping="Wrap"
+                                                               Margin="0,2,0,0" />
+
+                                                    <TextBlock Text="{Binding TimeText}"
+                                                               FontSize="11"
+                                                               Foreground="{StaticResource BrandNavyBrush}"
+                                                               Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Event Legend -->
+                    <Border Background="White"
+                            CornerRadius="14"
+                            Padding="16">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="12"
+                                              ShadowDepth="3"
+                                              Opacity="0.18"
+                                              Color="#000000" />
+                        </Border.Effect>
+
+                        <StackPanel>
+                            <TextBlock Text="Event Legend"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource BrandNavyBrush}"
+                                       Margin="0,0,0,12" />
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <Ellipse Width="12" Height="12" Fill="#8FB6EF" Margin="0,0,8,0" />
+                                <TextBlock Text="Class Schedule" Foreground="{StaticResource BrandTextBrush}" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <Ellipse Width="12" Height="12" Fill="#F1C46C" Margin="0,0,8,0" />
+                                <TextBlock Text="Assignment Deadline" Foreground="{StaticResource BrandTextBrush}" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <Ellipse Width="12" Height="12" Fill="#B99DEB" Margin="0,0,8,0" />
+                                <TextBlock Text="Quiz" Foreground="{StaticResource BrandTextBrush}" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="12" Height="12" Fill="#8ED1A1" Margin="0,0,8,0" />
+                                <TextBlock Text="Project" Foreground="{StaticResource BrandTextBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
             </Grid>
         </Grid>
     </Grid>
