@@ -44,7 +44,7 @@ Partial Public Class AdminWindow
         usersTable = New DataTable()
         usersTable.Columns.Add("ID", GetType(String))
         usersTable.Columns.Add("Name", GetType(String))
-        usersTable.Columns.Add("Email", GetType(String))
+        usersTable.Columns.Add("LoginCode", GetType(String))
         usersTable.Columns.Add("Role", GetType(String))
         usersTable.Columns.Add("Status", GetType(String))
 
@@ -153,7 +153,7 @@ Partial Public Class AdminWindow
 
         Dim filteredRows = usersTable.Select(filterExpr)
         If Not String.IsNullOrEmpty(keyword) Then
-            filteredRows = filteredRows.Where(Function(r) r("Name").ToString().ToLower().Contains(keyword) OrElse r("Email").ToString().ToLower().Contains(keyword) OrElse r("ID").ToString().ToLower().Contains(keyword)).ToArray()
+            filteredRows = filteredRows.Where(Function(r) r("Name").ToString().ToLower().Contains(keyword) OrElse r("LoginCode").ToString().ToLower().Contains(keyword) OrElse r("ID").ToString().ToLower().Contains(keyword)).ToArray()
         End If
 
         Dim pagedRows = filteredRows.Skip((usersCurrentPage - 1) * pageSize).Take(pageSize)
@@ -186,12 +186,35 @@ Partial Public Class AdminWindow
             If rowView IsNot Nothing Then
                 selectedUserId = rowView("ID").ToString()
                 SelectedUserText.Text = $"Selected: {rowView("Name")} ({selectedUserId})"
+                UserLoginCodeTextBox.Text = rowView("LoginCode").ToString()
                 ToggleUserActiveButton.Content = If(rowView("Status").ToString() = "Active", "Deactivate", "Activate")
             End If
         Else
             selectedUserId = String.Empty
+            If UserLoginCodeTextBox IsNot Nothing Then UserLoginCodeTextBox.Clear()
             If SelectedUserText IsNot Nothing Then SelectedUserText.Text = "No user selected"
         End If
+    End Sub
+
+    Private Sub SaveUserLoginCode_Click(sender As Object, e As RoutedEventArgs)
+        If Not _viewModel.IsAdministrator Then
+            MessageBox.Show("Only an administrator can change login IDs/codes.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
+            Return
+        End If
+        If String.IsNullOrWhiteSpace(selectedUserId) Then
+            MessageBox.Show("Please select a user first.", "Notice", MessageBoxButton.OK, MessageBoxImage.Warning)
+            Return
+        End If
+
+        Try
+            _viewModel.UpdateUserLoginCode(Convert.ToInt32(selectedUserId), UserLoginCodeTextBox.Text)
+            LoadUsersFromDatabase()
+            RefreshUsersGrid()
+            StatusText.Text = $"Updated login ID/code for user {selectedUserId}."
+        Catch ex As Exception
+            StatusText.Text = "Unable to update login ID/code: " & ex.Message
+            MessageBox.Show(StatusText.Text, "ID/code update failed", MessageBoxButton.OK, MessageBoxImage.Warning)
+        End Try
     End Sub
 
     Private Sub ApplyUserRole_Click(sender As Object, e As RoutedEventArgs)

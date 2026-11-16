@@ -3,7 +3,7 @@ Public Class RegisterViewModel
 
     Private ReadOnly _authentication As IAuthenticationService
     Private _fullName As String
-    Private _email As String
+    Private _studentId As String
     Private _password As String
     Private _confirmPassword As String
 
@@ -22,12 +22,12 @@ Public Class RegisterViewModel
         End Set
     End Property
 
-    Public Property Email As String
+    Public Property StudentId As String
         Get
-            Return _email
+            Return _studentId
         End Get
         Set(value As String)
-            SetProperty(_email, value)
+            SetProperty(_studentId, value)
         End Set
     End Property
 
@@ -49,7 +49,7 @@ Public Class RegisterViewModel
         End Set
     End Property
 
-    Public Property RegisteredEmail As String
+    Public Property RegisteredStudentId As String
     Public Property DialogResult As Boolean?
     Public ReadOnly Property RegisterCommand As RelayCommand
     Public ReadOnly Property CancelCommand As RelayCommand
@@ -59,13 +59,8 @@ Public Class RegisterViewModel
     Private Sub Register()
         ErrorMessage = String.Empty
 
-        If String.IsNullOrWhiteSpace(FullName) OrElse String.IsNullOrWhiteSpace(Email) OrElse String.IsNullOrEmpty(Password) Then
-            ErrorMessage = "Full name, email, and password are required."
-            Return
-        End If
-
-        If Not Email.Contains("@") Then
-            ErrorMessage = "Enter a valid email address."
+        If String.IsNullOrWhiteSpace(FullName) OrElse String.IsNullOrWhiteSpace(StudentId) OrElse String.IsNullOrEmpty(Password) Then
+            ErrorMessage = "Full name, Student ID, and password are required."
             Return
         End If
 
@@ -75,8 +70,8 @@ Public Class RegisterViewModel
         End If
 
         Dim message As String = String.Empty
-        If _authentication.CreateUser(FullName, Email, Password, message) Then
-            RegisteredEmail = Email.Trim()
+        If _authentication.CreateUser(FullName, StudentId, Password, message) Then
+            RegisteredStudentId = StudentId.Trim()
             Close(True)
         Else
             ErrorMessage = "Registration failed: " & message

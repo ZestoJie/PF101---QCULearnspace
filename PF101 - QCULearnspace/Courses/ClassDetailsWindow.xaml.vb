@@ -27,6 +27,11 @@ Partial Public Class ClassDetailsWindow
         If dialog.ShowDialog() = True Then _viewModel.MaterialPath = dialog.FileName
     End Sub
 
+    Private Sub BrowseActivityAttachment_Click(sender As Object, e As RoutedEventArgs)
+        Dim dialog As New OpenFileDialog()
+        If dialog.ShowDialog() = True Then _viewModel.ActivityAttachmentPath = dialog.FileName
+    End Sub
+
     Private Sub BrowseSubmission_Click(sender As Object, e As RoutedEventArgs)
         Dim dialog As New OpenFileDialog()
         If dialog.ShowDialog() = True Then _viewModel.SubmissionFilePath = dialog.FileName

@@ -185,6 +185,8 @@
                         <!-- Row Actions -->
                         <StackPanel Grid.Row="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,12,0,0">
                             <TextBlock x:Name="SelectedUserText" Text="No user selected" VerticalAlignment="Center" Foreground="{StaticResource BrandMutedTextBrush}" FontSize="12" Margin="0,0,16,0" />
+                            <TextBox x:Name="UserLoginCodeTextBox" Width="150" Style="{StaticResource ToolbarBox}" ToolTip="Student ID, Faculty ID, or Admin Code" Margin="0,0,8,0" />
+                            <Button Content="Save ID/code" Style="{StaticResource BrandButton}" Click="SaveUserLoginCode_Click" Margin="0,0,8,0" />
                             <ComboBox x:Name="UserNewRoleCombo" Width="150" Style="{StaticResource ToolbarBox}" ToolTip="New role">
                                 <ComboBoxItem IsSelected="True">student</ComboBoxItem>
                                 <ComboBoxItem>instructor</ComboBoxItem>

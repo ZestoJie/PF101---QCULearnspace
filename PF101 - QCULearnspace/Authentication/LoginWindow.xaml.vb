@@ -27,11 +27,10 @@ Partial Public Class LoginView
         Dim reg = _registerWindow
         Dim dlg = AppNavigator.ShowDialog(reg)
         If dlg.HasValue AndAlso dlg.Value Then
-            ' Optionally prefill username after successful registration
-            If Not String.IsNullOrEmpty(reg.RegisteredEmail) Then
-                EmailTextBox.Text = reg.RegisteredEmail
+            If Not String.IsNullOrEmpty(reg.RegisteredStudentId) Then
+                LoginCodeTextBox.Text = reg.RegisteredStudentId
                 PasswordBox.Password = String.Empty
-                MessageBox.Show("Registration successful. You can now login.", "Registered", MessageBoxButton.OK, MessageBoxImage.Information)
+                MessageBox.Show("Registration successful. Sign in with your Student ID and password.", "Registered", MessageBoxButton.OK, MessageBoxImage.Information)
             End If
         End If
     End Sub

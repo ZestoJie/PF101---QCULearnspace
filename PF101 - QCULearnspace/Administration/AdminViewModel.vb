@@ -35,7 +35,7 @@ Public Class AdminViewModel
     End Sub
 
     Public Function LoadUsers() As DataTable
-        Return QueryTable("SELECT CAST(u.user_id AS CHAR) AS ID, u.full_name AS Name, u.email AS Email, r.role_name AS Role, IF(u.is_active = 1, 'Active', 'Inactive') AS Status FROM users u INNER JOIN roles r ON r.role_id = u.role_id ORDER BY u.created_at DESC")
+        Return QueryTable("SELECT CAST(u.user_id AS CHAR) AS ID, u.full_name AS Name, u.login_code AS LoginCode, r.role_name AS Role, IF(u.is_active = 1, 'Active', 'Inactive') AS Status FROM users u INNER JOIN roles r ON r.role_id = u.role_id ORDER BY u.created_at DESC")
     End Function
 
     Public Function LoadCourses() As DataTable
@@ -58,14 +58,25 @@ Public Class AdminViewModel
     Public Sub UpdateUserRole(userId As Integer, roleName As String)
         Dim roleId = QueryScalar("SELECT role_id FROM roles WHERE role_name = @role LIMIT 1", New MySqlParameter("@role", roleName))
         If roleId Is Nothing OrElse roleId Is DBNull.Value Then Throw New InvalidOperationException("The selected role does not exist in the database.")
+        Dim codePrefix = If(roleName.Equals("student", StringComparison.OrdinalIgnoreCase), "S-", If(roleName.Equals("instructor", StringComparison.OrdinalIgnoreCase), "F-", "ADMIN-"))
         Using conn = _database.CreateConnection()
             conn.Open()
-            Using cmd As New MySqlCommand("UPDATE users SET role_id = @role_id, updated_at = NOW() WHERE user_id = @user_id", conn)
+            Using cmd As New MySqlCommand("UPDATE users SET role_id = @role_id, login_code = CONCAT(@code_prefix, LPAD(user_id, 6, '0')), updated_at = NOW() WHERE user_id = @user_id", conn)
                 cmd.Parameters.AddWithValue("@role_id", roleId)
+                cmd.Parameters.AddWithValue("@code_prefix", codePrefix)
                 cmd.Parameters.AddWithValue("@user_id", userId)
                 If cmd.ExecuteNonQuery() = 0 Then Throw New InvalidOperationException("The selected user was not found.")
             End Using
         End Using
+    End Sub
+
+    Public Sub UpdateUserLoginCode(userId As Integer, loginCode As String)
+        If userId <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(userId))
+        If String.IsNullOrWhiteSpace(loginCode) Then Throw New ArgumentException("Enter a login ID/code.", NameOf(loginCode))
+        ExecuteNonQueryRequireRow("UPDATE users SET login_code = @login_code, updated_at = NOW() WHERE user_id = @user_id",
+                                  "The selected user was not found.",
+                                  New MySqlParameter("@login_code", loginCode.Trim()),
+                                  New MySqlParameter("@user_id", userId))
     End Sub
 
     Public Sub SetUserActive(userId As Integer, isActive As Boolean)
