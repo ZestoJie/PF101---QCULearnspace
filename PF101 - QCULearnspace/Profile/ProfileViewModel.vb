@@ -1,3 +1,8 @@
+Imports System.IO
+Imports System.Linq
+Imports System.Windows.Media
+Imports System.Windows.Media.Imaging
+Imports Microsoft.Win32
 Imports MySql.Data.MySqlClient
 
 Public Class ProfileViewModel
@@ -7,17 +12,20 @@ Public Class ProfileViewModel
     Private ReadOnly _authentication As IAuthenticationService
     Private ReadOnly _session As SessionService
     Private ReadOnly _navigation As INavigationService
+
     Private _fullName As String
     Private _loginCode As String
     Private _role As String
     Private _currentPassword As String
     Private _newPassword As String
     Private _confirmPassword As String
+    Private _profilePhoto As ImageSource
 
     Public Sub New(connectionFactory As IDbConnectionFactory,
                    authentication As IAuthenticationService,
                    session As SessionService,
                    navigation As INavigationService)
+
         If connectionFactory Is Nothing Then Throw New ArgumentNullException(NameOf(connectionFactory))
         If authentication Is Nothing Then Throw New ArgumentNullException(NameOf(authentication))
         If session Is Nothing Then Throw New ArgumentNullException(NameOf(session))
@@ -27,19 +35,26 @@ Public Class ProfileViewModel
         _authentication = authentication
         _session = session
         _navigation = navigation
+
         SaveProfileCommand = New RelayCommand(Sub(parameter) SaveProfile())
         ChangePasswordCommand = New RelayCommand(Sub(parameter) ChangePassword())
-        LogoutCommand = New RelayCommand(Sub(parameter)
-                                             _session.CurrentUser = Nothing
-                                             _navigation.NavigateToLogin()
-                                             RaiseEvent CloseRequested(Me, EventArgs.Empty)
-                                         End Sub)
+        UploadPhotoCommand = New RelayCommand(Sub(parameter) UploadPhoto())
+
+        LogoutCommand = New RelayCommand(
+            Sub(parameter)
+                _session.CurrentUser = Nothing
+                _navigation.NavigateToLogin()
+                RaiseEvent CloseRequested(Me, EventArgs.Empty)
+            End Sub)
+
         LoadProfile()
     End Sub
 
     Public ReadOnly Property SaveProfileCommand As RelayCommand
     Public ReadOnly Property ChangePasswordCommand As RelayCommand
+    Public ReadOnly Property UploadPhotoCommand As RelayCommand
     Public ReadOnly Property LogoutCommand As RelayCommand
+
     Public Event CloseRequested As EventHandler
 
     Public Property FullName As String
@@ -47,7 +62,9 @@ Public Class ProfileViewModel
             Return _fullName
         End Get
         Set(value As String)
-            If SetProperty(_fullName, value) Then OnPropertyChanged(NameOf(ProfileName))
+            If SetProperty(_fullName, value) Then
+                OnPropertyChanged(NameOf(ProfileName))
+            End If
         End Set
     End Property
 
@@ -73,6 +90,15 @@ Public Class ProfileViewModel
         Get
             Return FullName
         End Get
+    End Property
+
+    Public Property ProfilePhoto As ImageSource
+        Get
+            Return _profilePhoto
+        End Get
+        Private Set(value As ImageSource)
+            SetProperty(_profilePhoto, value)
+        End Set
     End Property
 
     Public Property CurrentPassword As String
@@ -104,19 +130,26 @@ Public Class ProfileViewModel
 
     Private Sub LoadProfile()
         Dim user = _session.CurrentUser
+
         If user Is Nothing Then
             StatusMessage = "Please sign in to view your profile."
             Return
         End If
 
+        LoadProfilePhoto(user.UserId)
+
         Try
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
-                Const sql As String = "SELECT u.login_code, u.full_name, r.role_name " &
-                                      "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
-                                      "WHERE u.user_id = @user_id AND u.is_active = 1 LIMIT 1"
+
+                Const sql As String =
+                    "SELECT u.login_code, u.full_name, r.role_name " &
+                    "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
+                    "WHERE u.user_id = @user_id AND u.is_active = 1 LIMIT 1"
+
                 Using cmd As New MySqlCommand(sql, conn)
                     cmd.Parameters.AddWithValue("@user_id", user.UserId)
+
                     Using reader = cmd.ExecuteReader()
                         If Not reader.Read() Then
                             StatusMessage = "Your account could not be found or is inactive."
@@ -144,6 +177,7 @@ Public Class ProfileViewModel
         End If
 
         Dim user = _session.CurrentUser
+
         If user Is Nothing Then
             StatusMessage = "Please sign in again before saving your profile."
             Return
@@ -152,16 +186,23 @@ Public Class ProfileViewModel
         Try
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
-                Const sql As String = "UPDATE users SET full_name = @full_name, updated_at = NOW() " &
-                                      "WHERE user_id = @user_id AND is_active = 1"
+
+                Const sql As String =
+                    "UPDATE users SET full_name = @full_name, updated_at = NOW() " &
+                    "WHERE user_id = @user_id AND is_active = 1"
+
                 Using cmd As New MySqlCommand(sql, conn)
                     cmd.Parameters.AddWithValue("@full_name", FullName.Trim())
                     cmd.Parameters.AddWithValue("@user_id", user.UserId)
                     cmd.ExecuteNonQuery()
                 End Using
 
-                Using cmd As New MySqlCommand("SELECT COUNT(*) FROM users WHERE user_id = @user_id AND is_active = 1", conn)
+                Using cmd As New MySqlCommand(
+                    "SELECT COUNT(*) FROM users WHERE user_id = @user_id AND is_active = 1",
+                    conn)
+
                     cmd.Parameters.AddWithValue("@user_id", user.UserId)
+
                     If Convert.ToInt32(cmd.ExecuteScalar()) = 0 Then
                         StatusMessage = "Your account could not be found or is inactive."
                         Return
@@ -178,7 +219,10 @@ Public Class ProfileViewModel
     End Sub
 
     Private Sub ChangePassword()
-        If String.IsNullOrEmpty(CurrentPassword) OrElse String.IsNullOrEmpty(NewPassword) OrElse String.IsNullOrEmpty(ConfirmPassword) Then
+        If String.IsNullOrEmpty(CurrentPassword) OrElse
+           String.IsNullOrEmpty(NewPassword) OrElse
+           String.IsNullOrEmpty(ConfirmPassword) Then
+
             StatusMessage = "Please complete all password fields."
             Return
         End If
@@ -194,17 +238,124 @@ Public Class ProfileViewModel
         End If
 
         Dim user = _session.CurrentUser
+
         If user Is Nothing Then
             StatusMessage = "Please sign in again before changing your password."
             Return
         End If
 
         Dim message As String = String.Empty
+
         If _authentication.ChangePassword(user.UserId, CurrentPassword, NewPassword, message) Then
             CurrentPassword = String.Empty
             NewPassword = String.Empty
             ConfirmPassword = String.Empty
         End If
+
         StatusMessage = message
     End Sub
+
+    Private Sub UploadPhoto()
+        Dim user = _session.CurrentUser
+
+        If user Is Nothing Then
+            StatusMessage = "Please sign in before changing your photo."
+            Return
+        End If
+
+        Dim dialog As New OpenFileDialog With {
+            .Title = "Choose a profile photo",
+            .Filter = "Image files|*.jpg;*.jpeg;*.png;*.bmp;*.gif",
+            .CheckFileExists = True,
+            .Multiselect = False
+        }
+
+        If dialog.ShowDialog() <> True Then Return
+
+        Try
+            Dim fileInfo As New FileInfo(dialog.FileName)
+
+            If fileInfo.Length > 10 * 1024 * 1024 Then
+                StatusMessage = "Choose an image smaller than 10 MB."
+                Return
+            End If
+
+            Dim imageBytes = File.ReadAllBytes(dialog.FileName)
+
+            ' Decode the image before saving it, so invalid image files are rejected.
+            Using imageStream As New MemoryStream(imageBytes)
+                Dim bitmap As New BitmapImage()
+                bitmap.BeginInit()
+                bitmap.CacheOption = BitmapCacheOption.OnLoad
+                bitmap.DecodePixelWidth = 400
+                bitmap.StreamSource = imageStream
+                bitmap.EndInit()
+                bitmap.Freeze()
+            End Using
+
+            Dim photoFolder = GetPhotoFolder()
+            Directory.CreateDirectory(photoFolder)
+
+            Dim extension = Path.GetExtension(dialog.FileName).ToLowerInvariant()
+            Dim destination = Path.Combine(
+                photoFolder,
+                "profile-" & user.UserId.ToString() & extension)
+
+            ' Remove any previous photo format for this user.
+            For Each oldPhoto In Directory.GetFiles(
+                photoFolder,
+                "profile-" & user.UserId.ToString() & ".*")
+
+                File.Delete(oldPhoto)
+            Next
+
+            File.WriteAllBytes(destination, imageBytes)
+
+            LoadProfilePhoto(user.UserId)
+            StatusMessage = "Profile photo updated."
+        Catch ex As Exception
+            StatusMessage = "Unable to update profile photo: " & ex.Message
+        End Try
+    End Sub
+
+    Private Sub LoadProfilePhoto(userId As Integer)
+        Try
+            Dim photoFolder = GetPhotoFolder()
+
+            If Not Directory.Exists(photoFolder) Then
+                ProfilePhoto = Nothing
+                Return
+            End If
+
+            Dim photoPath = Directory.GetFiles(
+                photoFolder,
+                "profile-" & userId.ToString() & ".*").
+                OrderByDescending(Function(path) File.GetLastWriteTimeUtc(path)).
+                FirstOrDefault()
+
+            If String.IsNullOrWhiteSpace(photoPath) Then
+                ProfilePhoto = Nothing
+                Return
+            End If
+
+            Dim bitmap As New BitmapImage()
+            bitmap.BeginInit()
+            bitmap.CacheOption = BitmapCacheOption.OnLoad
+            bitmap.DecodePixelWidth = 400
+            bitmap.UriSource = New Uri(photoPath, UriKind.Absolute)
+            bitmap.EndInit()
+            bitmap.Freeze()
+
+            ProfilePhoto = bitmap
+        Catch
+            ProfilePhoto = Nothing
+        End Try
+    End Sub
+
+    Private Function GetPhotoFolder() As String
+        Return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "QCULearnSpace",
+            "ProfilePhotos")
+    End Function
 End Class
