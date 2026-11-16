@@ -19,21 +19,20 @@ Public Class AuthenticationService
         Try
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
-                Const sql As String = "SELECT u.user_id, u.full_name, u.login_code, u.email, u.password_hash, r.role_name " &
+                Const sql As String = "SELECT u.user_id, u.full_name, u.login_code, u.password_hash, r.role_name " &
                                       "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
                                       "WHERE u.login_code = @login_code AND u.is_active = 1 LIMIT 1"
                 Using cmd As New MySqlCommand(sql, conn)
                     cmd.Parameters.AddWithValue("@login_code", loginCode.Trim())
                     Using rdr = cmd.ExecuteReader()
                         If Not rdr.Read() Then Return (False, Nothing, "Invalid ID/code or password.")
-                        If Not VerifyPassword(password, rdr.GetString(4)) Then Return (False, Nothing, "Invalid ID/code or password.")
+                        If Not VerifyPassword(password, rdr.GetString(3)) Then Return (False, Nothing, "Invalid ID/code or password.")
 
                         Dim user As New Session.UserInfo With {
                             .UserId = rdr.GetInt32(0),
                             .FullName = rdr.GetString(1),
                             .LoginCode = rdr.GetString(2),
-                            .Email = If(rdr.IsDBNull(3), String.Empty, rdr.GetString(3)),
-                            .Role = rdr.GetString(5)
+                            .Role = rdr.GetString(4)
                         }
                         Return (True, user, String.Empty)
                     End Using
@@ -71,8 +70,8 @@ Public Class AuthenticationService
                 End If
 
                 Dim hash = HashPassword(password)
-                Const sql As String = "INSERT INTO users (role_id, full_name, login_code, email, password_hash, is_active, created_at, updated_at) " &
-                                      "VALUES (@role_id, @full_name, @login_code, NULL, @password_hash, 1, NOW(), NOW())"
+                Const sql As String = "INSERT INTO users (role_id, full_name, login_code, password_hash, is_active, created_at, updated_at) " &
+                                      "VALUES (@role_id, @full_name, @login_code, @password_hash, 1, NOW(), NOW())"
                 Using ins As New MySqlCommand(sql, conn)
                     ins.Parameters.AddWithValue("@role_id", roleId)
                     ins.Parameters.AddWithValue("@full_name", fullName.Trim())
