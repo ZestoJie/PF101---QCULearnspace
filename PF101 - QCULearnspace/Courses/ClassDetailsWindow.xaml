@@ -148,13 +148,13 @@
             </Grid>
 
             <Grid Grid.RowSpan="2" Visibility="{Binding AnyPopupVisibility}">
-                <Border Background="#66101840" Margin="1958,0,-1958,0">
+                <Border Background="#66101840">
                     <Border.InputBindings>
                         <MouseBinding MouseAction="LeftClick" Command="{Binding ClosePopupCommand}" />
                     </Border.InputBindings>
                 </Border>
 
-                <Border Width="560" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AnnouncementPopupVisibility}" Margin="0,-679,0,0">
+                <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AnnouncementPopupVisibility}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -173,7 +173,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="560" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding MaterialPopupVisibility}" Margin="-1504,0,0,0">
+                <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding MaterialPopupVisibility}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -197,7 +197,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="640" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White" CornerRadius="16" Padding="28,24" Margin="-1097,542,0,0">
+                <Border Width="640" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AssignmentPopupVisibility}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -236,7 +236,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="560" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding SubmitPopupVisibility}" Margin="1226,-551,0,0">
+                <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding SubmitPopupVisibility}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -261,7 +261,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="480" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding GradePopupVisibility}" Margin="-694,-338,0,0">
+                <Border Width="480" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding GradePopupVisibility}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
