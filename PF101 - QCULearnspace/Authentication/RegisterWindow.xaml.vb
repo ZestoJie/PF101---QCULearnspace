@@ -5,9 +5,9 @@ Partial Public Class RegisterWindow
 
     Private ReadOnly _viewModel As RegisterViewModel
 
-    Public ReadOnly Property RegisteredEmail As String
+    Public ReadOnly Property RegisteredStudentId As String
         Get
-            Return _viewModel.RegisteredEmail
+            Return _viewModel.RegisteredStudentId
         End Get
     End Property
 

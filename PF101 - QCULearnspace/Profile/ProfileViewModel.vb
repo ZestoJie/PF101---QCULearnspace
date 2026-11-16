@@ -8,6 +8,7 @@ Public Class ProfileViewModel
     Private ReadOnly _session As SessionService
     Private ReadOnly _navigation As INavigationService
     Private _fullName As String
+    Private _loginCode As String
     Private _email As String
     Private _role As String
     Private _currentPassword As String
@@ -48,6 +49,15 @@ Public Class ProfileViewModel
         End Get
         Set(value As String)
             If SetProperty(_fullName, value) Then OnPropertyChanged(NameOf(ProfileName))
+        End Set
+    End Property
+
+    Public Property LoginCode As String
+        Get
+            Return _loginCode
+        End Get
+        Private Set(value As String)
+            SetProperty(_loginCode, value)
         End Set
     End Property
 
@@ -112,7 +122,7 @@ Public Class ProfileViewModel
         Try
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
-                Const sql As String = "SELECT u.full_name, u.email, r.role_name " &
+                Const sql As String = "SELECT u.login_code, u.full_name, u.email, r.role_name " &
                                       "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
                                       "WHERE u.user_id = @user_id AND u.is_active = 1 LIMIT 1"
                 Using cmd As New MySqlCommand(sql, conn)
@@ -123,14 +133,16 @@ Public Class ProfileViewModel
                             Return
                         End If
 
-                        FullName = reader.GetString(0)
-                        Email = reader.GetString(1)
-                        Role = reader.GetString(2)
+                        LoginCode = reader.GetString(0)
+                        FullName = reader.GetString(1)
+                        Email = If(reader.IsDBNull(2), String.Empty, reader.GetString(2))
+                        Role = reader.GetString(3)
                     End Using
                 End Using
             End Using
 
             user.FullName = FullName
+            user.LoginCode = LoginCode
             user.Email = Email
         Catch ex As Exception
             StatusMessage = "Unable to load profile: " & ex.Message
@@ -138,8 +150,8 @@ Public Class ProfileViewModel
     End Sub
 
     Private Sub SaveProfile()
-        If String.IsNullOrWhiteSpace(FullName) OrElse String.IsNullOrWhiteSpace(Email) Then
-            StatusMessage = "Please enter your full name and email address."
+        If String.IsNullOrWhiteSpace(FullName) Then
+            StatusMessage = "Please enter your full name."
             Return
         End If
 
@@ -156,7 +168,7 @@ Public Class ProfileViewModel
                                       "WHERE user_id = @user_id AND is_active = 1"
                 Using cmd As New MySqlCommand(sql, conn)
                     cmd.Parameters.AddWithValue("@full_name", FullName.Trim())
-                    cmd.Parameters.AddWithValue("@email", Email.Trim())
+                    cmd.Parameters.AddWithValue("@email", If(String.IsNullOrWhiteSpace(Email), CType(DBNull.Value, Object), Email.Trim()))
                     cmd.Parameters.AddWithValue("@user_id", user.UserId)
                     cmd.ExecuteNonQuery()
                 End Using

@@ -11,28 +11,29 @@ Public Class AuthenticationService
         _connectionFactory = connectionFactory
     End Sub
 
-    Public Function Authenticate(email As String, password As String) As (Success As Boolean, User As Session.UserInfo, ErrorMessage As String) Implements IAuthenticationService.Authenticate
-        If String.IsNullOrWhiteSpace(email) OrElse String.IsNullOrEmpty(password) Then
-            Return (False, Nothing, "Email and password are required.")
+    Public Function Authenticate(loginCode As String, password As String) As (Success As Boolean, User As Session.UserInfo, ErrorMessage As String) Implements IAuthenticationService.Authenticate
+        If String.IsNullOrWhiteSpace(loginCode) OrElse String.IsNullOrEmpty(password) Then
+            Return (False, Nothing, "Your ID/code and password are required.")
         End If
 
         Try
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
-                Const sql As String = "SELECT u.user_id, u.full_name, u.email, u.password_hash, r.role_name " &
+                Const sql As String = "SELECT u.user_id, u.full_name, u.login_code, u.email, u.password_hash, r.role_name " &
                                       "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
-                                      "WHERE u.email = @email AND u.is_active = 1 LIMIT 1"
+                                      "WHERE u.login_code = @login_code AND u.is_active = 1 LIMIT 1"
                 Using cmd As New MySqlCommand(sql, conn)
-                    cmd.Parameters.AddWithValue("@email", email.Trim())
+                    cmd.Parameters.AddWithValue("@login_code", loginCode.Trim())
                     Using rdr = cmd.ExecuteReader()
-                        If Not rdr.Read() Then Return (False, Nothing, "Invalid email or password.")
-                        If Not VerifyPassword(password, rdr.GetString(3)) Then Return (False, Nothing, "Invalid email or password.")
+                        If Not rdr.Read() Then Return (False, Nothing, "Invalid ID/code or password.")
+                        If Not VerifyPassword(password, rdr.GetString(4)) Then Return (False, Nothing, "Invalid ID/code or password.")
 
                         Dim user As New Session.UserInfo With {
                             .UserId = rdr.GetInt32(0),
                             .FullName = rdr.GetString(1),
-                            .Email = rdr.GetString(2),
-                            .Role = rdr.GetString(4)
+                            .LoginCode = rdr.GetString(2),
+                            .Email = If(rdr.IsDBNull(3), String.Empty, rdr.GetString(3)),
+                            .Role = rdr.GetString(5)
                         }
                         Return (True, user, String.Empty)
                     End Using
@@ -45,10 +46,10 @@ Public Class AuthenticationService
         End Try
     End Function
 
-    Public Function CreateUser(fullName As String, email As String, password As String, ByRef message As String) As Boolean Implements IAuthenticationService.CreateUser
+    Public Function CreateUser(fullName As String, studentId As String, password As String, ByRef message As String) As Boolean Implements IAuthenticationService.CreateUser
         message = String.Empty
-        If String.IsNullOrWhiteSpace(fullName) OrElse String.IsNullOrWhiteSpace(email) OrElse String.IsNullOrEmpty(password) Then
-            message = "Full name, email, and password are required."
+        If String.IsNullOrWhiteSpace(fullName) OrElse String.IsNullOrWhiteSpace(studentId) OrElse String.IsNullOrEmpty(password) Then
+            message = "Full name, Student ID, and password are required."
             Return False
         End If
 
@@ -70,12 +71,12 @@ Public Class AuthenticationService
                 End If
 
                 Dim hash = HashPassword(password)
-                Const sql As String = "INSERT INTO users (role_id, full_name, email, password_hash, is_active, created_at, updated_at) " &
-                                      "VALUES (@role_id, @full_name, @email, @password_hash, 1, NOW(), NOW())"
+                Const sql As String = "INSERT INTO users (role_id, full_name, login_code, email, password_hash, is_active, created_at, updated_at) " &
+                                      "VALUES (@role_id, @full_name, @login_code, NULL, @password_hash, 1, NOW(), NOW())"
                 Using ins As New MySqlCommand(sql, conn)
                     ins.Parameters.AddWithValue("@role_id", roleId)
                     ins.Parameters.AddWithValue("@full_name", fullName.Trim())
-                    ins.Parameters.AddWithValue("@email", email.Trim())
+                    ins.Parameters.AddWithValue("@login_code", studentId.Trim())
                     ins.Parameters.AddWithValue("@password_hash", hash)
                     ins.ExecuteNonQuery()
                     Return True
@@ -83,7 +84,7 @@ Public Class AuthenticationService
             End Using
         Catch ex As MySqlException
             If ex.Number = 1062 Then
-                message = "That email is already registered."
+                message = "That ID/code is already registered."
             Else
                 message = ex.Message
             End If
@@ -94,16 +95,16 @@ Public Class AuthenticationService
         End Try
     End Function
 
-    Public Function ResetPassword(email As String,
+    Public Function ResetPassword(loginCode As String,
                               newPassword As String,
                               ByRef message As String) As Boolean Implements IAuthenticationService.ResetPassword
 
         message = String.Empty
 
-        If String.IsNullOrWhiteSpace(email) OrElse
+        If String.IsNullOrWhiteSpace(loginCode) OrElse
        String.IsNullOrWhiteSpace(newPassword) Then
 
-            message = "Email and new password are required."
+            message = "Your ID/code and new password are required."
             Return False
         End If
 
@@ -114,14 +115,14 @@ Public Class AuthenticationService
                 Const sql As String =
                 "UPDATE users SET password_hash = @password_hash, " &
                 "updated_at = NOW() " &
-                "WHERE email = @email AND is_active = 1"
+                "WHERE login_code = @login_code AND is_active = 1"
 
                 Using cmd As New MySqlCommand(sql, conn)
 
                     cmd.Parameters.AddWithValue("@password_hash",
                                             HashPassword(newPassword))
 
-                    cmd.Parameters.AddWithValue("@email", email.Trim())
+                    cmd.Parameters.AddWithValue("@login_code", loginCode.Trim())
 
                     Dim rowsAffected = cmd.ExecuteNonQuery()
 
