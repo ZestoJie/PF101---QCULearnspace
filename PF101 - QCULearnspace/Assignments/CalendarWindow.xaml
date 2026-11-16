@@ -78,18 +78,39 @@
 
                         <!-- Search box -->
                         <Border Grid.Row="1"
-                                Height="46"
-                                Margin="0,0,0,12"
-                                BorderBrush="#AEB4C0"
-                                BorderThickness="1"
-                                CornerRadius="16">
-                            <TextBox Text="Search Events..."
-                                     FontSize="15"
-                                     Foreground="#6D7280"
-                                     Background="Transparent"
-                                     BorderThickness="0"
-                                     Padding="16,0"
-                                     VerticalContentAlignment="Center" />
+        Height="46"
+        Margin="0,0,0,12"
+        BorderBrush="#AEB4C0"
+        BorderThickness="1"
+        CornerRadius="16">
+                            <Grid>
+                                <TextBox x:Name="SearchEventsBox"
+                 FontSize="15"
+                 Foreground="#333333"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 Padding="16,0"
+                 VerticalContentAlignment="Center" />
+
+                                <TextBlock Text="Search Events..."
+                   FontSize="15"
+                   Foreground="#888888"
+                   Margin="16,0,0,0"
+                   VerticalAlignment="Center"
+                   IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=SearchEventsBox}"
+                                     Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
                         </Border>
 
                         <!-- Weekday headings -->
