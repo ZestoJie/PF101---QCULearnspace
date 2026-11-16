@@ -1,6 +1,7 @@
 Imports System.Data
 Imports System.Windows
 Imports System.Windows.Controls
+Imports System.Windows.Media
 
 Partial Public Class AdminWindow
     Inherits UserControl
@@ -37,6 +38,19 @@ Partial Public Class AdminWindow
         ' 3. Populate dashboard metrics and display default view
         ShowPanel(DashboardPanel, "Dashboard", "Overview and administrative summary")
         LoadDashboard()
+    End Sub
+
+    Public Sub ToggleSidebar()
+        Dim parentGrid = TryCast(VisualTreeHelper.GetParent(SidebarPanel), Grid)
+        If parentGrid Is Nothing OrElse parentGrid.ColumnDefinitions.Count = 0 Then Return
+
+        If SidebarPanel.Visibility = Visibility.Visible Then
+            SidebarPanel.Visibility = Visibility.Collapsed
+            parentGrid.ColumnDefinitions(0).Width = New GridLength(0)
+        Else
+            SidebarPanel.Visibility = Visibility.Visible
+            parentGrid.ColumnDefinitions(0).Width = New GridLength(218)
+        End If
     End Sub
 
     Private Sub InitializeTables()

@@ -41,6 +41,23 @@ Partial Public Class MainNavigation
         Next
     End Sub
 
+    Public Sub ToggleSidebar()
+        Dim parentGrid = TryCast(System.Windows.Media.VisualTreeHelper.GetParent(Me), Grid)
+        If parentGrid Is Nothing Then Return
+
+        Dim columnIndex = Grid.GetColumn(Me)
+        If columnIndex >= parentGrid.ColumnDefinitions.Count Then Return
+
+        Dim column = parentGrid.ColumnDefinitions(columnIndex)
+        If Visibility = Visibility.Visible Then
+            Visibility = Visibility.Collapsed
+            column.Width = New GridLength(0)
+        Else
+            Visibility = Visibility.Visible
+            column.Width = New GridLength(215)
+        End If
+    End Sub
+
     Private Sub Dashboard_Click(sender As Object, e As RoutedEventArgs)
         ApplicationServices.Current.Navigation.NavigateHome()
         CloseDialogWindow()
@@ -58,7 +75,7 @@ Partial Public Class MainNavigation
 
     Private Sub Profile_Click(sender As Object, e As RoutedEventArgs)
         If Not String.Equals(CurrentPage, "Profile", StringComparison.OrdinalIgnoreCase) Then
-            ApplicationServices.Current.Navigation.ShowDialog(New ProfileWindow())
+            ApplicationServices.Current.Navigation.Navigate(New ProfileWindow())
         End If
     End Sub
 

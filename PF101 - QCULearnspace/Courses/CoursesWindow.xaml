@@ -51,7 +51,7 @@
 
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
-                <RowDefinition Height="76" />
+                <RowDefinition Height="92" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
