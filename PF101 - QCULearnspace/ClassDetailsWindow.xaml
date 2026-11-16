@@ -115,6 +115,52 @@
                             <DataGrid ItemsSource="{Binding Activities}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" SelectedValuePath="ID" SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}" />
                         </DockPanel>
                     </TabItem>
+                    <TabItem Header="Quizzes">
+                        <DockPanel Margin="10">
+
+                            <DataGrid ItemsSource="{Binding Quizzes}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  CanUserAddRows="False">
+
+                                <DataGrid.Columns>
+
+                                    <DataGridTextColumn Header="Quiz Title"
+                                    Binding="{Binding Title}"
+                                    Width="*" />
+
+                                    <DataGridTextColumn Header="Items"
+                                    Binding="{Binding ItemCount}"
+                                    Width="80" />
+
+                                    <DataGridTextColumn Header="Duration (Minutes)"
+                                    Binding="{Binding DurationMinutes}"
+                                    Width="140" />
+
+                                    <DataGridTextColumn Header="Due Date"
+                                    Binding="{Binding DueDate, StringFormat='{}{0:MMM dd, yyyy}'}"
+                                    Width="130" />
+
+                                    <DataGridTemplateColumn Header="Action" Width="140">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="{Binding AvailabilityLabel}"
+                                    Command="{Binding DataContext.StartQuizCommand,
+                                        RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    CommandParameter="{Binding}"
+                                    IsEnabled="{Binding IsAvailable}"
+                                    Style="{StaticResource GoldButton}"
+                                    Height="32"
+                                    Margin="4"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                        </DockPanel>
+                    </TabItem>
                     <TabItem Header="Submissions" Visibility="{Binding InstructorVisibility}">
                         <DockPanel Margin="10">
                             <Button DockPanel.Dock="Top"

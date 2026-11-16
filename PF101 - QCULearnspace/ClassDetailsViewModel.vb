@@ -19,6 +19,7 @@ Public Class ClassDetailsViewModel
     Private _activities As DataTable
     Private _submissions As DataTable
     Private _students As DataTable
+    Private _quizzes As DataTable
     Private _canManageCourse As Boolean
     Private _isStudent As Boolean
     Private _materialTitle As String
@@ -56,6 +57,7 @@ Public Class ClassDetailsViewModel
         CreateActivityCommand = New RelayCommand(Sub(parameter) CreateActivity())
         SubmitAssignmentCommand = New RelayCommand(Sub(parameter) SubmitAssignment())
         GradeSubmissionCommand = New RelayCommand(Sub(parameter) GradeSubmission(TryCast(parameter, DataRowView)))
+        StartQuizCommand = New RelayCommand(Sub(parameter) StartQuiz(TryCast(parameter, DataRowView)))
         OpenMaterialPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("material"))
         OpenAnnouncementPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("announcement"))
         OpenAssignmentPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("assignment"))
@@ -70,6 +72,7 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property PostAnnouncementCommand As RelayCommand
     Public ReadOnly Property CreateActivityCommand As RelayCommand
     Public ReadOnly Property SubmitAssignmentCommand As RelayCommand
+    Public ReadOnly Property StartQuizCommand As RelayCommand
     Public ReadOnly Property GradeSubmissionCommand As RelayCommand
     Public ReadOnly Property OpenMaterialPopupCommand As RelayCommand
     Public ReadOnly Property OpenAnnouncementPopupCommand As RelayCommand
@@ -145,6 +148,12 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property Activities As DataView
         Get
             Return If(_activities Is Nothing, Nothing, _activities.DefaultView)
+        End Get
+    End Property
+
+    Public ReadOnly Property Quizzes As DataView
+        Get
+            Return If(_quizzes Is Nothing, Nothing, _quizzes.DefaultView)
         End Get
     End Property
 
@@ -394,6 +403,7 @@ Public Class ClassDetailsViewModel
                 _materials = GetTable(conn, "SELECT lm.title AS Title, lm.description AS Description, lm.file_type AS Type, lm.uploaded_at AS Date, lm.file_path AS FilePath, u.full_name AS 'Uploaded By' FROM learning_materials lm INNER JOIN users u ON u.user_id = lm.uploaded_by WHERE lm.course_id = @course_id ORDER BY lm.uploaded_at DESC")
                 _announcements = GetTable(conn, "SELECT a.title AS Title, a.content AS Content, u.full_name AS Author, a.created_at AS Date FROM announcements a INNER JOIN users u ON u.user_id = a.posted_by WHERE a.course_id = @course_id AND a.is_active = 1 ORDER BY a.created_at DESC")
                 _activities = GetTable(conn, "SELECT activity_id AS ID, title AS Title, description AS Description, type AS Type, due_date AS 'Due Date', max_score AS 'Max Score' FROM activities WHERE course_id = @course_id ORDER BY due_date")
+                _quizzes = GetTable(conn, "SELECT quiz_id AS ID, title AS Title, item_count AS 'Item Count', duration_minutes AS 'Duration (Minutes)', due_date AS 'Due Date', is_available AS 'Is Available' FROM quizzes WHERE course_id = @course_id ORDER BY due_date")
                 If _canManageCourse Then
                     _submissions = GetTable(conn, "SELECT s.activity_id AS ActivityId, s.user_id AS UserId, u.full_name AS Student, a.title AS Assignment, s.submitted_at AS 'Submitted At', s.status AS Status, COALESCE(s.grade, '--') AS Grade, s.file_path AS 'File Path', s.content AS Content FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id INNER JOIN users u ON u.user_id = s.user_id WHERE a.course_id = @course_id ORDER BY s.submitted_at DESC")
                     _students = GetTable(conn, "SELECT u.full_name AS Student, u.email AS Email, cm.joined_at AS 'Joined At' FROM course_members cm INNER JOIN users u ON u.user_id = cm.user_id WHERE cm.course_id = @course_id AND cm.role_in_course = 'student' ORDER BY u.full_name")
@@ -405,6 +415,7 @@ Public Class ClassDetailsViewModel
             OnPropertyChanged(NameOf(Materials))
             OnPropertyChanged(NameOf(Announcements))
             OnPropertyChanged(NameOf(Activities))
+            OnPropertyChanged(NameOf(Quizzes))
             OnPropertyChanged(NameOf(Submissions))
             OnPropertyChanged(NameOf(Students))
             OnPropertyChanged(NameOf(InstructorVisibility))
@@ -570,6 +581,32 @@ Public Class ClassDetailsViewModel
             GradeScore = String.Empty
             LoadClass()
             ShowPopup(String.Empty)
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+
+    Public Event StartQuizRequested As EventHandler(Of DataRowView)
+
+    Private Sub StartQuiz(row As DataRowView)
+        Try
+            If Not _isStudent Then
+                Throw New UnauthorizedAccessException(
+                "Only students can take quizzes.")
+            End If
+
+            If row Is Nothing Then
+                Throw New ArgumentException("Select a quiz first.")
+            End If
+
+            If Not Convert.ToBoolean(row("IsAvailable")) Then
+                Throw New InvalidOperationException(
+                "This quiz is no longer available.")
+            End If
+
+            RaiseEvent StartQuizRequested(Me, row)
+
         Catch ex As Exception
             StatusMessage = ex.Message
         End Try
