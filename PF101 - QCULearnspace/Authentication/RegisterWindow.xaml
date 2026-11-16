@@ -22,7 +22,7 @@
                 <TextBlock Text="Register" FontSize="27" FontWeight="Bold" Foreground="{StaticResource BrandTextBrush}" />
                 <TextBlock Text="Create your student account" Foreground="{StaticResource BrandMutedTextBrush}" Margin="0,3,0,15" />
                 <TextBlock Text="Full name" FontWeight="SemiBold" /><TextBox x:Name="FullNameTextBox" Style="{StaticResource FieldBox}" Height="32" Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Text="Email" FontWeight="SemiBold" Margin="0,6,0,0" /><TextBox x:Name="EmailTextBox" Style="{StaticResource FieldBox}" Height="32" Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Text="Student ID" FontWeight="SemiBold" Margin="0,6,0,0" /><TextBox x:Name="StudentIdTextBox" Style="{StaticResource FieldBox}" Height="32" Text="{Binding StudentId, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Text="Password" FontWeight="SemiBold" Margin="0,6,0,0" /><PasswordBox x:Name="PasswordBox" Style="{StaticResource FieldBox}" Height="32" local:PasswordBoxBinding.BoundPassword="{Binding Password, Mode=TwoWay}" />
                 <TextBlock Text="Confirm password" FontWeight="SemiBold" Margin="0,6,0,0" /><PasswordBox x:Name="ConfirmBox" Style="{StaticResource FieldBox}" Height="32" local:PasswordBoxBinding.BoundPassword="{Binding ConfirmPassword, Mode=TwoWay}" />
                 <TextBlock Text="{Binding ErrorMessage}" Foreground="#C0392B" TextWrapping="Wrap" Margin="0,8,0,0" />

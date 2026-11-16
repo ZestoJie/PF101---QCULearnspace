@@ -22,8 +22,8 @@
             <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="Log In" FontSize="27" FontWeight="Bold" Foreground="{StaticResource BrandTextBrush}" Margin="0,0,0,5" />
                 <TextBlock Text="Access your QCU LearnSpace account" Foreground="{StaticResource BrandMutedTextBrush}" Margin="0,0,0,22" />
-                <TextBlock Text="Email" Foreground="{StaticResource BrandTextBrush}" FontWeight="SemiBold" />
-                <TextBox x:Name="EmailTextBox" Style="{StaticResource FieldBox}" Height="36" Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Text="Student ID / Faculty ID / Admin Code" Foreground="{StaticResource BrandTextBrush}" FontWeight="SemiBold" />
+                <TextBox x:Name="LoginCodeTextBox" Style="{StaticResource FieldBox}" Height="36" Text="{Binding LoginCode, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Text="Password" Foreground="{StaticResource BrandTextBrush}" FontWeight="SemiBold" Margin="0,14,0,0" />
                 <PasswordBox x:Name="PasswordBox" Style="{StaticResource FieldBox}" Height="36" local:PasswordBoxBinding.BoundPassword="{Binding Password, Mode=TwoWay}" />
                 <TextBlock Text="{Binding ErrorMessage}" Foreground="#C0392B" TextWrapping="Wrap" Margin="0,8,0,0" />

@@ -4,7 +4,7 @@ Public Class LoginViewModel
     Private ReadOnly _authentication As IAuthenticationService
     Private ReadOnly _session As SessionService
     Private ReadOnly _navigation As INavigationService
-    Private _email As String
+    Private _loginCode As String
     Private _password As String
 
     Public Sub New(authentication As IAuthenticationService,
@@ -18,12 +18,12 @@ Public Class LoginViewModel
         RegisterCommand = New RelayCommand(Sub(parameter) RaiseEvent RegisterRequested(Me, EventArgs.Empty))
     End Sub
 
-    Public Property Email As String
+    Public Property LoginCode As String
         Get
-            Return _email
+            Return _loginCode
         End Get
         Set(value As String)
-            SetProperty(_email, value)
+            SetProperty(_loginCode, value)
         End Set
     End Property
 
@@ -44,7 +44,7 @@ Public Class LoginViewModel
 
     Private Sub SignIn()
         ErrorMessage = String.Empty
-        Dim result = _authentication.Authenticate(Email, Password)
+        Dim result = _authentication.Authenticate(LoginCode, Password)
         If Not result.Success Then
             ErrorMessage = result.ErrorMessage
             Return

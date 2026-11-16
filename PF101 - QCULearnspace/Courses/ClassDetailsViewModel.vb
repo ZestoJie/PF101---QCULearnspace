@@ -1,4 +1,5 @@
 Imports System.Data
+Imports System.Diagnostics
 Imports System.Windows
 Imports MySql.Data.MySqlClient
 
@@ -31,6 +32,7 @@ Public Class ClassDetailsViewModel
     Private _activityType As String
     Private _activityDueDate As String
     Private _activityMaxScore As String
+    Private _activityAttachmentPath As String
     Private _selectedActivityId As Integer?
     Private _submissionFilePath As String
     Private _submissionContent As String
@@ -56,6 +58,8 @@ Public Class ClassDetailsViewModel
         CreateActivityCommand = New RelayCommand(Sub(parameter) CreateActivity())
         SubmitAssignmentCommand = New RelayCommand(Sub(parameter) SubmitAssignment())
         GradeSubmissionCommand = New RelayCommand(Sub(parameter) GradeSubmission(TryCast(parameter, DataRowView)))
+        OpenActivityAttachmentCommand = New RelayCommand(Sub(parameter) OpenActivityAttachment(TryCast(parameter, String)))
+        OpenSelectedActivityAttachmentCommand = New RelayCommand(Sub(parameter) OpenActivityAttachment(SelectedActivityAttachmentPath), Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivityAttachmentPath))
         OpenMaterialPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("material"))
         OpenAnnouncementPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("announcement"))
         OpenAssignmentPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("assignment"))
@@ -71,6 +75,8 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property CreateActivityCommand As RelayCommand
     Public ReadOnly Property SubmitAssignmentCommand As RelayCommand
     Public ReadOnly Property GradeSubmissionCommand As RelayCommand
+    Public ReadOnly Property OpenActivityAttachmentCommand As RelayCommand
+    Public ReadOnly Property OpenSelectedActivityAttachmentCommand As RelayCommand
     Public ReadOnly Property OpenMaterialPopupCommand As RelayCommand
     Public ReadOnly Property OpenAnnouncementPopupCommand As RelayCommand
     Public ReadOnly Property OpenAssignmentPopupCommand As RelayCommand
@@ -85,6 +91,15 @@ Public Class ClassDetailsViewModel
         End Get
         Private Set(value As String)
             SetProperty(_courseTitle, value)
+        End Set
+    End Property
+
+    Public Property ActivityAttachmentPath As String
+        Get
+            Return _activityAttachmentPath
+        End Get
+        Set(value As String)
+            SetProperty(_activityAttachmentPath, value)
         End Set
     End Property
 
@@ -279,8 +294,23 @@ Public Class ClassDetailsViewModel
             Return _selectedActivityId
         End Get
         Set(value As Integer?)
-            SetProperty(_selectedActivityId, value)
+            If SetProperty(_selectedActivityId, value) Then
+                OnPropertyChanged(NameOf(SelectedActivityAttachmentPath))
+                OpenSelectedActivityAttachmentCommand.NotifyCanExecuteChanged()
+            End If
         End Set
+    End Property
+
+    Public ReadOnly Property SelectedActivityAttachmentPath As String
+        Get
+            If Not SelectedActivityId.HasValue OrElse _activities Is Nothing Then Return String.Empty
+            For Each row As DataRow In _activities.Rows
+                If Not row.IsNull("ID") AndAlso Convert.ToInt32(row("ID")) = SelectedActivityId.Value Then
+                    Return If(row.IsNull("AttachmentPath"), String.Empty, Convert.ToString(row("AttachmentPath")))
+                End If
+            Next
+            Return String.Empty
+        End Get
     End Property
 
     Public Property SubmissionFilePath As String
@@ -393,7 +423,7 @@ Public Class ClassDetailsViewModel
                 _canManageCourse = isInstructor AndAlso user.UserId = instructorId
                 _materials = GetTable(conn, "SELECT lm.title AS Title, lm.description AS Description, lm.file_type AS Type, lm.uploaded_at AS Date, lm.file_path AS FilePath, u.full_name AS 'Uploaded By' FROM learning_materials lm INNER JOIN users u ON u.user_id = lm.uploaded_by WHERE lm.course_id = @course_id ORDER BY lm.uploaded_at DESC")
                 _announcements = GetTable(conn, "SELECT a.title AS Title, a.content AS Content, u.full_name AS Author, a.created_at AS Date FROM announcements a INNER JOIN users u ON u.user_id = a.posted_by WHERE a.course_id = @course_id AND a.is_active = 1 ORDER BY a.created_at DESC")
-                _activities = GetTable(conn, "SELECT activity_id AS ID, title AS Title, description AS Description, type AS Type, due_date AS 'Due Date', max_score AS 'Max Score' FROM activities WHERE course_id = @course_id ORDER BY due_date")
+                _activities = GetTable(conn, "SELECT activity_id AS ID, title AS Title, description AS Description, type AS Type, due_date AS 'Due Date', max_score AS 'Max Score', attachment_path AS AttachmentPath FROM activities WHERE course_id = @course_id ORDER BY due_date")
                 If _canManageCourse Then
                     _submissions = GetTable(conn, "SELECT s.activity_id AS ActivityId, s.user_id AS UserId, u.full_name AS Student, a.title AS Assignment, s.submitted_at AS 'Submitted At', s.status AS Status, COALESCE(s.grade, '--') AS Grade, s.file_path AS 'File Path', s.content AS Content FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id INNER JOIN users u ON u.user_id = s.user_id WHERE a.course_id = @course_id ORDER BY s.submitted_at DESC")
                     _students = GetTable(conn, "SELECT u.full_name AS Student, u.email AS Email, cm.joined_at AS 'Joined At' FROM course_members cm INNER JOIN users u ON u.user_id = cm.user_id WHERE cm.course_id = @course_id AND cm.role_in_course = 'student' ORDER BY u.full_name")
@@ -405,12 +435,14 @@ Public Class ClassDetailsViewModel
             OnPropertyChanged(NameOf(Materials))
             OnPropertyChanged(NameOf(Announcements))
             OnPropertyChanged(NameOf(Activities))
+            OnPropertyChanged(NameOf(SelectedActivityAttachmentPath))
             OnPropertyChanged(NameOf(Submissions))
             OnPropertyChanged(NameOf(Students))
             OnPropertyChanged(NameOf(InstructorVisibility))
             OnPropertyChanged(NameOf(StudentVisibility))
             OnPropertyChanged(NameOf(CopyInviteVisibility))
             OnPropertyChanged(NameOf(RosterVisibility))
+            OpenSelectedActivityAttachmentCommand.NotifyCanExecuteChanged()
             CopyInviteCodeCommand.NotifyCanExecuteChanged()
             ErrorMessage = String.Empty
         Catch ex As Exception
@@ -471,15 +503,32 @@ Public Class ClassDetailsViewModel
             If String.IsNullOrWhiteSpace(ActivityTitle) Then Throw New ArgumentException("Enter an assignment title.")
             If Not DateTime.TryParse(If(ActivityDueDate, String.Empty).Trim(), dueDate) Then Throw New ArgumentException("Enter a valid due date.")
             If Not Decimal.TryParse(If(ActivityMaxScore, String.Empty).Trim(), maxScore) OrElse maxScore <= 0 Then Throw New ArgumentException("Maximum score must be a positive number.")
-            Execute("INSERT INTO activities (course_id, created_by, title, description, type, due_date, max_score, created_at) VALUES (@course_id, @user_id, @title, @description, @type, @due_date, @max_score, NOW())",
-                    New MySqlParameter("@user_id", _session.CurrentUser.UserId), New MySqlParameter("@title", ActivityTitle.Trim()), New MySqlParameter("@description", If(ActivityDescription, String.Empty).Trim()), New MySqlParameter("@type", If(String.IsNullOrWhiteSpace(ActivityType), "assignment", ActivityType.Trim())), New MySqlParameter("@due_date", dueDate), New MySqlParameter("@max_score", maxScore))
+            Execute("INSERT INTO activities (course_id, created_by, title, description, type, due_date, max_score, attachment_path, created_at) VALUES (@course_id, @user_id, @title, @description, @type, @due_date, @max_score, @attachment_path, NOW())",
+                    New MySqlParameter("@user_id", _session.CurrentUser.UserId), New MySqlParameter("@title", ActivityTitle.Trim()), New MySqlParameter("@description", If(ActivityDescription, String.Empty).Trim()), New MySqlParameter("@type", If(String.IsNullOrWhiteSpace(ActivityType), "assignment", ActivityType.Trim())), New MySqlParameter("@due_date", dueDate), New MySqlParameter("@max_score", maxScore), New MySqlParameter("@attachment_path", If(String.IsNullOrWhiteSpace(ActivityAttachmentPath), CType(DBNull.Value, Object), ActivityAttachmentPath.Trim())))
             StatusMessage = "Assignment added to this class."
             ActivityTitle = String.Empty
             ActivityDescription = String.Empty
             ActivityDueDate = String.Empty
             ActivityMaxScore = String.Empty
+            ActivityAttachmentPath = String.Empty
             LoadClass()
             ShowPopup(String.Empty)
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub OpenActivityAttachment(path As String)
+        If String.IsNullOrWhiteSpace(path) Then
+            StatusMessage = "No attachment is available for this assignment."
+            Return
+        End If
+
+        Try
+            Dim fullPath = IO.Path.GetFullPath(path.Trim())
+            If Not IO.File.Exists(fullPath) Then Throw New IO.FileNotFoundException("The assignment attachment could not be found on this device.", fullPath)
+            Process.Start(New ProcessStartInfo(fullPath) With {.UseShellExecute = True})
+            StatusMessage = String.Empty
         Catch ex As Exception
             StatusMessage = ex.Message
         End Try

@@ -69,7 +69,7 @@
                                            FontWeight="Bold"
                                            Foreground="#17233B"/>
 
-                                <TextBlock Text="Faculty | College of Education"
+                                         <TextBlock Text="{Binding Role}"
                                            FontSize="13"
                                            Foreground="#222222"/>
 
@@ -95,6 +95,7 @@
                                     </Grid.ColumnDefinitions>
 
                                     <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
@@ -124,7 +125,8 @@
                                                  Height="36"
                                                  Margin="0,8,0,0"
                                                  FontSize="14"
-                                                 Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"/>
+                                                  Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"
+                                                  ToolTip="Optional contact email"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Row="1"
@@ -142,7 +144,14 @@
                                                  Text="{Binding Role}"/>
                                     </StackPanel>
 
-                                    <Button Grid.Row="1"
+                                    <StackPanel Grid.Row="1"
+                                                Grid.Column="1"
+                                                Margin="0,0,0,15">
+                                        <TextBlock Text="Student ID / Faculty ID / Admin Code" FontWeight="Normal" />
+                                        <TextBox Height="36" Margin="0,8,0,0" FontSize="14" IsReadOnly="True" Text="{Binding LoginCode}" />
+                                    </StackPanel>
+
+                                    <Button Grid.Row="2"
                                             Grid.Column="1"
                                             Content="Save Changes"
                                             Width="125"
@@ -154,7 +163,7 @@
                                             BorderThickness="0"
                                             Command="{Binding SaveProfileCommand}"/>
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding StatusMessage}" Foreground="#946200" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding StatusMessage}" Foreground="#946200" VerticalAlignment="Center" TextWrapping="Wrap"/>
 
                                 </Grid>
                             </TabItem>

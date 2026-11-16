@@ -112,7 +112,17 @@
                                         Visibility="{Binding StudentVisibility}"
                                         Margin="8,0,0,0" />
                             </StackPanel>
-                            <DataGrid ItemsSource="{Binding Activities}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" SelectedValuePath="ID" SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}" />
+                            <DataGrid ItemsSource="{Binding Activities}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" SelectedValuePath="ID" SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Attachment">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="Open" Command="{Binding DataContext.OpenActivityAttachmentCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}" CommandParameter="{Binding AttachmentPath}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
                         </DockPanel>
                     </TabItem>
                     <TabItem Header="Submissions" Visibility="{Binding InstructorVisibility}">
@@ -138,13 +148,13 @@
             </Grid>
 
             <Grid Grid.RowSpan="2" Visibility="{Binding AnyPopupVisibility}">
-                <Border Background="#66101840">
+                <Border Background="#66101840" Margin="1958,0,-1958,0">
                     <Border.InputBindings>
                         <MouseBinding MouseAction="LeftClick" Command="{Binding ClosePopupCommand}" />
                     </Border.InputBindings>
                 </Border>
 
-                <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AnnouncementPopupVisibility}">
+                <Border Width="560" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AnnouncementPopupVisibility}" Margin="0,-679,0,0">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -163,7 +173,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding MaterialPopupVisibility}">
+                <Border Width="560" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding MaterialPopupVisibility}" Margin="-1504,0,0,0">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -187,7 +197,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="640" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AssignmentPopupVisibility}">
+                <Border Width="640" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White" CornerRadius="16" Padding="28,24" Margin="-1097,542,0,0">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -213,6 +223,11 @@
                         </Grid>
                         <TextBlock Text="Instructions" FontWeight="SemiBold" Margin="0,14,0,8" />
                         <TextBox Style="{StaticResource PopupField}" Height="90" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Text="{Binding ActivityDescription, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="Attachment (optional)" FontWeight="SemiBold" Margin="0,14,0,8" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Browse" Click="BrowseActivityAttachment_Click" Margin="8,0,0,0" MinWidth="90" Height="40" />
+                            <TextBox Style="{StaticResource PopupField}" Text="{Binding ActivityAttachmentPath, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
                         <TextBlock Text="{Binding StatusMessage}" Foreground="#B45309" TextWrapping="Wrap" Margin="0,10,0,0" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
                             <Button Content="Cancel" Style="{StaticResource PopupCancelButton}" Command="{Binding ClosePopupCommand}" Margin="0,0,10,0" />
@@ -221,7 +236,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding SubmitPopupVisibility}">
+                <Border Width="560" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding SubmitPopupVisibility}" Margin="1226,-551,0,0">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -230,6 +245,7 @@
                         <Border Height="1" Background="#E4E7F0" Margin="0,14,0,18" />
                         <TextBlock Text="Assignment" FontWeight="SemiBold" Margin="0,0,0,8" />
                         <ComboBox ItemsSource="{Binding Activities}" DisplayMemberPath="Title" SelectedValuePath="ID" SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}" Height="40" />
+                        <Button Content="View assignment attachment" Command="{Binding OpenSelectedActivityAttachmentCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
                         <TextBlock Text="File" FontWeight="SemiBold" Margin="0,14,0,8" />
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Browse" Click="BrowseSubmission_Click" Margin="8,0,0,0" MinWidth="90" Height="40" />
@@ -245,7 +261,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="480" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding GradePopupVisibility}">
+                <Border Width="480" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding GradePopupVisibility}" Margin="-694,-338,0,0">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
