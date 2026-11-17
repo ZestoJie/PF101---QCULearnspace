@@ -1,7 +1,7 @@
 Imports System.Windows
 
 Partial Public Class ProfileWindow
-    Inherits Window
+    Inherits UserControl
 
     Public Sub New()
         InitializeComponent()
@@ -10,6 +10,5 @@ Partial Public Class ProfileWindow
                                               ApplicationServices.Current.Session,
                                               ApplicationServices.Current.Navigation)
         DataContext = viewModel
-        AddHandler viewModel.CloseRequested, Sub(sender, args) Close()
     End Sub
 End Class

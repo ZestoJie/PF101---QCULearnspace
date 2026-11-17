@@ -21,7 +21,7 @@
         <!-- MAIN CONTENT -->
         <Grid Grid.Column="1" Margin="28">
             <Grid.RowDefinitions>
-                <RowDefinition Height="76"/>
+                <RowDefinition Height="92"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
