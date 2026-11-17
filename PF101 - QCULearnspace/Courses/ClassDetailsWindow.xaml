@@ -74,73 +74,221 @@
                         <Button Grid.Column="1" Content="Copy invite code" Command="{Binding CopyInviteCodeCommand}" Visibility="{Binding CopyInviteVisibility}" VerticalAlignment="Top" Margin="12,0,0,0" />
                     </Grid>
                 </Border>
-                <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex, Mode=OneWay}">
-                    <TabItem Header="Announcements">
-                        <DockPanel Margin="10">
-                            <Button DockPanel.Dock="Top"
-                                    Content="Post announcement"
-                                    Style="{StaticResource GoldButton}"
-                                    Command="{Binding OpenAnnouncementPopupCommand}"
-                                    Visibility="{Binding InstructorVisibility}"
-                                    HorizontalAlignment="Right"
-                                    Margin="0,0,0,10" />
-                            <DataGrid ItemsSource="{Binding Announcements}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
-                        </DockPanel>
-                    </TabItem>
-                    <TabItem Header="Learning Materials">
-                        <DockPanel Margin="10">
-                            <Button DockPanel.Dock="Top"
-                                    Content="Upload material"
-                                    Style="{StaticResource GoldButton}"
-                                    Command="{Binding OpenMaterialPopupCommand}"
-                                    Visibility="{Binding InstructorVisibility}"
-                                    HorizontalAlignment="Right"
-                                    Margin="0,0,0,10" />
-                            <DataGrid ItemsSource="{Binding Materials}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
-                        </DockPanel>
-                    </TabItem>
-                    <TabItem Header="Assignments">
-                        <DockPanel Margin="10">
-                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,10">
-                                <Button Content="Create assignment"
-                                        Style="{StaticResource GoldButton}"
-                                        Command="{Binding OpenAssignmentPopupCommand}"
-                                        Visibility="{Binding InstructorVisibility}" />
-                                <Button Content="Submit assignment"
-                                        Style="{StaticResource GoldButton}"
-                                        Command="{Binding OpenSubmitPopupCommand}"
-                                        Visibility="{Binding StudentVisibility}"
-                                        Margin="8,0,0,0" />
-                            </StackPanel>
-                            <DataGrid ItemsSource="{Binding Activities}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" SelectedValuePath="ID" SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}">
-                                <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="Attachment">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <Button Content="Open" Command="{Binding DataContext.OpenActivityAttachmentCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}" CommandParameter="{Binding AttachmentPath}" />
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </DockPanel>
-                    </TabItem>
-                    <TabItem Header="Submissions" Visibility="{Binding InstructorVisibility}">
-                        <DockPanel Margin="10">
-                            <Button DockPanel.Dock="Top"
-                                    Content="Grade selected"
-                                    Style="{StaticResource GoldButton}"
-                                    HorizontalAlignment="Right"
-                                    Margin="0,0,0,10"
-                                    Command="{Binding OpenGradePopupCommand}"
-                                    CommandParameter="{Binding SelectedItem, ElementName=SubmissionsGrid}" />
-                            <DataGrid x:Name="SubmissionsGrid" ItemsSource="{Binding Submissions}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
-                        </DockPanel>
-                    </TabItem>
-                    <TabItem Header="Students" Visibility="{Binding RosterVisibility}">
-                        <DataGrid ItemsSource="{Binding Students}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" Margin="10" />
-                    </TabItem>
-                </TabControl>
+                <Border Grid.Row="1"
+        Background="White"
+        BorderBrush="#DCE3EF"
+        BorderThickness="1"
+        CornerRadius="12"
+        Padding="8">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="14"
+                          ShadowDepth="3"
+                          Opacity="0.12"
+                          Color="#000000" />
+                    </Border.Effect>
+
+                    <TabControl Grid.Row="1"
+            SelectedIndex="{Binding SelectedTabIndex, Mode=OneWay}"
+            Background="Transparent"
+            BorderThickness="0"
+            Padding="0">
+
+                        <TabControl.Template>
+                            <ControlTemplate TargetType="TabControl">
+                                <Grid KeyboardNavigation.TabNavigation="Local">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Separate bordered box for the tab strip -->
+                                    <Border Grid.Row="0"
+                        Background="#E8EEF8"
+                        BorderBrush="#DCE3EF"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="4">
+                                        <TabPanel IsItemsHost="True"
+                              KeyboardNavigation.TabIndex="0" />
+                                    </Border>
+
+                                    <!-- Content panel -->
+                                    <Border Grid.Row="1"
+                        Background="White"
+                        BorderBrush="#DCE3EF"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="10"
+                        Margin="0,10,0,0">
+                                        <ContentPresenter x:Name="PART_SelectedContentHost"
+                                      ContentSource="SelectedContent"
+                                      KeyboardNavigation.TabIndex="1"
+                                      KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </Border>
+                                </Grid>
+                            </ControlTemplate>
+                        </TabControl.Template>
+
+                        <TabControl.Resources>
+                            <Style TargetType="TabItem">
+                                <Setter Property="Foreground" Value="#26366B" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                                <Setter Property="FontSize" Value="12" />
+                                <Setter Property="Padding" Value="14,10,14,10" />
+                                <Setter Property="Margin" Value="0" />
+                                <Setter Property="BorderThickness" Value="0" />
+                                <Setter Property="Background" Value="Transparent" />
+
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="TabItem">
+                                            <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                                                <ContentPresenter ContentSource="Header"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              RecognizesAccessKey="True" />
+                                            </Border>
+
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Bd"
+                                        Property="Background"
+                                        Value="#0E1A4D" />
+                                                    <Setter Property="Foreground" Value="White" />
+                                                    <Setter TargetName="Bd"
+                                        Property="BorderBrush"
+                                        Value="#F4B400" />
+                                                    <Setter TargetName="Bd"
+                                        Property="BorderThickness"
+                                        Value="0,0,0,3" />
+                                                </Trigger>
+
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Foreground" Value="White" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </TabControl.Resources>
+
+                        <TabControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </TabControl.ItemsPanel>
+
+                        <TabItem Header="Overview">
+                            <Grid Margin="10">
+                                <TextBlock Text="Overview"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           Foreground="#1E246B" />
+                            </Grid>
+                        </TabItem>
+
+                        <TabItem Header="Materials">
+                            <DockPanel Margin="10">
+                                <Button DockPanel.Dock="Top"
+                        Content="Upload material"
+                        Style="{StaticResource GoldButton}"
+                        Command="{Binding OpenMaterialPopupCommand}"
+                        Visibility="{Binding InstructorVisibility}"
+                        HorizontalAlignment="Right"
+                        Margin="0,0,0,10" />
+                                <DataGrid ItemsSource="{Binding Materials}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
+                            </DockPanel>
+                        </TabItem>
+
+                        <TabItem Header="Announcements">
+                            <DockPanel Margin="10">
+                                <Button DockPanel.Dock="Top"
+                        Content="Post announcement"
+                        Style="{StaticResource GoldButton}"
+                        Command="{Binding OpenAnnouncementPopupCommand}"
+                        Visibility="{Binding InstructorVisibility}"
+                        HorizontalAlignment="Right"
+                        Margin="0,0,0,10" />
+                                <DataGrid ItemsSource="{Binding Announcements}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
+                            </DockPanel>
+                        </TabItem>
+
+                        <TabItem Header="Assignments">
+                            <DockPanel Margin="10">
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,10">
+                                    <Button Content="Create assignment"
+                            Style="{StaticResource GoldButton}"
+                            Command="{Binding OpenAssignmentPopupCommand}"
+                            Visibility="{Binding InstructorVisibility}" />
+                                    <Button Content="Submit assignment"
+                            Style="{StaticResource GoldButton}"
+                            Command="{Binding OpenSubmitPopupCommand}"
+                            Visibility="{Binding StudentVisibility}"
+                            Margin="8,0,0,0" />
+                                </StackPanel>
+                                <DataGrid ItemsSource="{Binding Activities}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" SelectedValuePath="ID" SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="Attachment">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Button Content="Open"
+                                            Command="{Binding DataContext.OpenActivityAttachmentCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                            CommandParameter="{Binding AttachmentPath}" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </TabItem>
+
+                        <TabItem Header="Quizzes">
+                            <Grid Margin="10">
+                                <TextBlock Text="Quizzes"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           Foreground="#1E246B" />
+                            </Grid>
+                        </TabItem>
+
+                        <TabItem Header="Submissions" Visibility="{Binding InstructorVisibility}">
+                            <DockPanel Margin="10">
+                                <Button DockPanel.Dock="Top"
+                        Content="Grade selected"
+                        Style="{StaticResource GoldButton}"
+                        HorizontalAlignment="Right"
+                        Margin="0,0,0,10"
+                        Command="{Binding OpenGradePopupCommand}"
+                        CommandParameter="{Binding SelectedItem, ElementName=SubmissionsGrid}" />
+                                <DataGrid x:Name="SubmissionsGrid"
+                          ItemsSource="{Binding Submissions}"
+                          AutoGenerateColumns="True"
+                          IsReadOnly="True"
+                          CanUserAddRows="False" />
+                            </DockPanel>
+                        </TabItem>
+
+                        <TabItem Header="Students" Visibility="{Binding RosterVisibility}">
+                            <DataGrid ItemsSource="{Binding Students}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" Margin="10" />
+                        </TabItem>
+
+                        <TabItem Header="Grade">
+                            <Grid Margin="10">
+                                <TextBlock Text="Grade"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           Foreground="#1E246B" />
+                            </Grid>
+                        </TabItem>
+
+                    </TabControl>
+                </Border>
                 <StackPanel Grid.Row="2" Margin="0,8,0,0">
                     <TextBlock Text="{Binding StatusMessage}" Foreground="#946200" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding ErrorMessage}" Foreground="#C0392B" TextWrapping="Wrap" />
@@ -278,7 +426,26 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
+                <Border Width="480" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding GradePopupVisibility}" Margin="242,160,0,0">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
+                    </Border.Effect>
+                    <StackPanel>
+                        <TextBlock Text="Grade submission" FontSize="24" FontWeight="Bold" Foreground="#1E246B" />
+                        <Border Height="1" Background="#E4E7F0" Margin="0,14,0,18" />
+                        <TextBlock Text="{Binding GradeTarget}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                        <TextBlock Text="Score" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <TextBox Style="{StaticResource PopupField}" Text="{Binding GradeScore, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="{Binding StatusMessage}" Foreground="#B45309" TextWrapping="Wrap" Margin="0,10,0,0" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                            <Button Content="Cancel" Style="{StaticResource PopupCancelButton}" Command="{Binding ClosePopupCommand}" Margin="0,0,10,0" />
+                            <Button Content="Save grade" Style="{StaticResource PopupPrimaryButton}" Command="{Binding GradeSubmissionCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </Grid>
         </Grid>
     </Grid>
 </UserControl>
+
+
