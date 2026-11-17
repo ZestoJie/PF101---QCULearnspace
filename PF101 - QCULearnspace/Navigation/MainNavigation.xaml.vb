@@ -29,16 +29,34 @@ Partial Public Class MainNavigation
     Private Sub MainNavigation_Loaded(sender As Object, e As RoutedEventArgs)
         Dim user = ApplicationServices.Current.Session.CurrentUser
         PortalTitleText.Text = If(user Is Nothing, "LEARNING PORTAL", If(user.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase), "FACULTY PORTAL", "STUDENT PORTAL"))
+        AssignmentsButton.Visibility = If(user IsNot Nothing AndAlso user.Role.Equals("student", StringComparison.OrdinalIgnoreCase), Visibility.Visible, Visibility.Collapsed)
         UpdateSelection()
     End Sub
 
     Private Sub UpdateSelection()
         If DashboardButton Is Nothing Then Return
-        For Each button In {DashboardButton, ClassesButton, CalendarButton, ProfileButton}
+        For Each button In {DashboardButton, ClassesButton, CalendarButton, AssignmentsButton, ProfileButton}
             Dim selected = String.Equals(button.Tag.ToString(), CurrentPage, StringComparison.OrdinalIgnoreCase)
             button.Background = If(selected, CType(FindResource("BrandGoldBrush"), Media.Brush), Media.Brushes.Transparent)
             button.Foreground = If(selected, CType(FindResource("BrandDarkNavyBrush"), Media.Brush), Media.Brushes.White)
         Next
+    End Sub
+
+    Public Sub ToggleSidebar()
+        Dim parentGrid = TryCast(System.Windows.Media.VisualTreeHelper.GetParent(Me), Grid)
+        If parentGrid Is Nothing Then Return
+
+        Dim columnIndex = Grid.GetColumn(Me)
+        If columnIndex >= parentGrid.ColumnDefinitions.Count Then Return
+
+        Dim column = parentGrid.ColumnDefinitions(columnIndex)
+        If Visibility = Visibility.Visible Then
+            Visibility = Visibility.Collapsed
+            column.Width = New GridLength(0)
+        Else
+            Visibility = Visibility.Visible
+            column.Width = New GridLength(215)
+        End If
     End Sub
 
     Private Sub Dashboard_Click(sender As Object, e As RoutedEventArgs)
@@ -56,9 +74,14 @@ Partial Public Class MainNavigation
         CloseDialogWindow()
     End Sub
 
+    Private Sub Assignments_Click(sender As Object, e As RoutedEventArgs)
+        ApplicationServices.Current.Navigation.Navigate(New AssignmentsWindow())
+        CloseDialogWindow()
+    End Sub
+
     Private Sub Profile_Click(sender As Object, e As RoutedEventArgs)
         If Not String.Equals(CurrentPage, "Profile", StringComparison.OrdinalIgnoreCase) Then
-            ApplicationServices.Current.Navigation.ShowDialog(New ProfileWindow())
+            ApplicationServices.Current.Navigation.Navigate(New ProfileWindow())
         End If
     End Sub
 

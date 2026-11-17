@@ -9,10 +9,14 @@ Public Class FacultyViewModel
     Private ReadOnly _session As SessionService
     Private ReadOnly _navigation As INavigationService
     Private _classes As DataTable
+    Private _announcements As DataTable
     Private _recentSubmissions As DataTable
     Private _classesCount As String = "0"
+    Private _totalStudentsCount As String = "0"
+    Private _activeAssignmentsCount As String = "0"
     Private _pendingSubmissionsCount As String = "0"
     Private _upcomingClassesCount As String = "0"
+    Private _isSidebarVisible As Boolean = True
 
     Public Sub New(connectionFactory As IDbConnectionFactory,
                    session As SessionService,
@@ -26,7 +30,11 @@ Public Class FacultyViewModel
 
         DashboardCommand = New RelayCommand(Sub(parameter) LoadDashboard())
         ClassesCommand = New RelayCommand(Sub(parameter) _navigation.Navigate(New CoursesWindow()))
-        ProfileCommand = New RelayCommand(Sub(parameter) _navigation.ShowDialog(New ProfileWindow()))
+        CalendarCommand = New RelayCommand(Sub(parameter) _navigation.Navigate(New CalendarWindow()))
+        ProfileCommand = New RelayCommand(Sub(parameter) _navigation.Navigate(New ProfileWindow()))
+        ToggleSidebarCommand = New RelayCommand(Sub(parameter) ToggleSidebar())
+        OpenClassCommand = New RelayCommand(Sub(parameter) OpenClass(TryCast(parameter, DataRowView)), Function(parameter) TypeOf parameter Is DataRowView)
+        OpenAnnouncementCommand = New RelayCommand(Sub(parameter) OpenAnnouncement(TryCast(parameter, DataRowView)), Function(parameter) TypeOf parameter Is DataRowView)
         LogoutCommand = New RelayCommand(Sub(parameter)
                                              _session.CurrentUser = Nothing
                                              _navigation.NavigateToLogin()
@@ -46,11 +54,21 @@ Public Class FacultyViewModel
 
     Public ReadOnly Property DashboardCommand As RelayCommand
     Public ReadOnly Property ClassesCommand As RelayCommand
+    Public ReadOnly Property CalendarCommand As RelayCommand
     Public ReadOnly Property ProfileCommand As RelayCommand
     Public ReadOnly Property LogoutCommand As RelayCommand
+    Public ReadOnly Property ToggleSidebarCommand As RelayCommand
+    Public ReadOnly Property OpenClassCommand As RelayCommand
+    Public ReadOnly Property OpenAnnouncementCommand As RelayCommand
 
     Public Property HasAccess As Boolean
     Public Property WelcomeText As String
+
+    Public ReadOnly Property SidebarVisibility As Visibility
+        Get
+            Return If(_isSidebarVisible, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
 
     Public ReadOnly Property Classes As DataView
         Get
@@ -58,10 +76,34 @@ Public Class FacultyViewModel
         End Get
     End Property
 
+    Public ReadOnly Property Announcements As DataView
+        Get
+            Return If(_announcements Is Nothing, Nothing, _announcements.DefaultView)
+        End Get
+    End Property
+
     Public ReadOnly Property RecentSubmissions As DataView
         Get
             Return If(_recentSubmissions Is Nothing, Nothing, _recentSubmissions.DefaultView)
         End Get
+    End Property
+
+    Public Property TotalStudentsCount As String
+        Get
+            Return _totalStudentsCount
+        End Get
+        Private Set(value As String)
+            SetProperty(_totalStudentsCount, value)
+        End Set
+    End Property
+
+    Public Property ActiveAssignmentsCount As String
+        Get
+            Return _activeAssignmentsCount
+        End Get
+        Private Set(value As String)
+            SetProperty(_activeAssignmentsCount, value)
+        End Set
     End Property
 
     Public Property ClassesCount As String
@@ -99,7 +141,19 @@ Public Class FacultyViewModel
 
     Public ReadOnly Property NoClassesVisibility As Visibility
         Get
-            Return If(_classes Is Nothing OrElse _classes.Rows.Count = 0, Visibility.Visible, Visibility.Collapsed)
+            Return If(String.IsNullOrWhiteSpace(ErrorMessage) AndAlso (_classes Is Nothing OrElse _classes.Rows.Count = 0), Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+
+    Public ReadOnly Property AnnouncementsVisibility As Visibility
+        Get
+            Return If(_announcements IsNot Nothing AndAlso _announcements.Rows.Count > 0, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+
+    Public ReadOnly Property NoAnnouncementsVisibility As Visibility
+        Get
+            Return If(String.IsNullOrWhiteSpace(ErrorMessage) AndAlso (_announcements Is Nothing OrElse _announcements.Rows.Count = 0), Visibility.Visible, Visibility.Collapsed)
         End Get
     End Property
 
@@ -121,9 +175,13 @@ Public Class FacultyViewModel
 
         Try
             _classes = Query("SELECT c.course_id AS ID, c.course_code AS Code, c.course_name AS Title, c.class_code AS Section, " &
-                             "(SELECT COUNT(*) FROM course_members cm WHERE cm.course_id = c.course_id) AS Students " &
+                             "(SELECT COUNT(*) FROM course_members cm WHERE cm.course_id = c.course_id AND cm.role_in_course = 'student') AS Students " &
                              "FROM courses c WHERE c.instructor_id = @user_id ORDER BY c.course_name ASC",
                              New MySqlParameter("@user_id", user.UserId))
+            _announcements = Query("SELECT a.course_id AS CourseId, a.title AS Title, c.course_name AS CourseName, a.content AS Content, a.created_at AS CreatedAt " &
+                                   "FROM announcements a INNER JOIN courses c ON c.course_id = a.course_id " &
+                                   "WHERE c.instructor_id = @user_id AND a.is_active = 1 ORDER BY a.created_at DESC LIMIT 5",
+                                   New MySqlParameter("@user_id", user.UserId))
             _recentSubmissions = Query("SELECT s.submission_id AS ID, u.full_name AS Student, a.title AS Assignment, c.course_code AS Course, " &
                                        "s.submitted_at AS Submitted, s.status AS Status " &
                                        "FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id " &
@@ -131,17 +189,24 @@ Public Class FacultyViewModel
                                        "WHERE c.instructor_id = @user_id ORDER BY s.submitted_at DESC LIMIT 10",
                                        New MySqlParameter("@user_id", user.UserId))
             ClassesCount = _classes.Rows.Count.ToString()
+            TotalStudentsCount = QueryScalar("SELECT COUNT(DISTINCT cm.user_id) FROM course_members cm INNER JOIN courses c ON c.course_id = cm.course_id WHERE c.instructor_id = @user_id AND cm.role_in_course = 'student'", user.UserId)
+            ActiveAssignmentsCount = QueryScalar("SELECT COUNT(*) FROM activities a INNER JOIN courses c ON c.course_id = a.course_id WHERE c.instructor_id = @user_id AND a.due_date >= NOW()", user.UserId)
             PendingSubmissionsCount = QueryScalar("SELECT COUNT(*) AS total FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id INNER JOIN courses c ON c.course_id = a.course_id WHERE c.instructor_id = @user_id AND s.status IN ('submitted', 'pending', 'late')", user.UserId)
             UpcomingClassesCount = _classes.Rows.Count.ToString()
+            ErrorMessage = String.Empty
             OnPropertyChanged(NameOf(Classes))
+            OnPropertyChanged(NameOf(Announcements))
             OnPropertyChanged(NameOf(RecentSubmissions))
             OnPropertyChanged(NameOf(ClassesVisibility))
             OnPropertyChanged(NameOf(NoClassesVisibility))
+            OnPropertyChanged(NameOf(AnnouncementsVisibility))
+            OnPropertyChanged(NameOf(NoAnnouncementsVisibility))
             OnPropertyChanged(NameOf(RecentSubmissionsVisibility))
             OnPropertyChanged(NameOf(NoSubmissionsVisibility))
-            ErrorMessage = String.Empty
         Catch ex As Exception
             ErrorMessage = ex.Message
+            OnPropertyChanged(NameOf(NoClassesVisibility))
+            OnPropertyChanged(NameOf(NoAnnouncementsVisibility))
         End Try
     End Sub
 
@@ -168,4 +233,17 @@ Public Class FacultyViewModel
             End Using
         End Using
     End Function
+
+    Private Sub ToggleSidebar()
+        _isSidebarVisible = Not _isSidebarVisible
+        OnPropertyChanged(NameOf(SidebarVisibility))
+    End Sub
+
+    Private Sub OpenClass(row As DataRowView)
+        If row IsNot Nothing Then _navigation.Navigate(New ClassDetailsWindow(Convert.ToInt32(row("ID"))))
+    End Sub
+
+    Private Sub OpenAnnouncement(row As DataRowView)
+        If row IsNot Nothing Then _navigation.Navigate(New ClassDetailsWindow(Convert.ToInt32(row("CourseId"))))
+    End Sub
 End Class
