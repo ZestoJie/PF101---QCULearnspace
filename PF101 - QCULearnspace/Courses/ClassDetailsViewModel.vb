@@ -43,7 +43,7 @@ Public Class ClassDetailsViewModel
     Private _gradeUserId As Integer
     Private _gradeTarget As String
 
-    Public Sub New(courseId As Integer, connectionFactory As IDbConnectionFactory, session As SessionService, Optional selectedActivityId As Integer? = Nothing)
+    Public Sub New(courseId As Integer, connectionFactory As IDbConnectionFactory, session As SessionService, Optional selectedActivityId As Integer? = Nothing, Optional openSubmitPopup As Boolean = False)
         If courseId <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(courseId))
         If connectionFactory Is Nothing Then Throw New ArgumentNullException(NameOf(connectionFactory))
         If session Is Nothing Then Throw New ArgumentNullException(NameOf(session))
@@ -60,6 +60,7 @@ Public Class ClassDetailsViewModel
         GradeSubmissionCommand = New RelayCommand(Sub(parameter) GradeSubmission(TryCast(parameter, DataRowView)))
         OpenActivityAttachmentCommand = New RelayCommand(Sub(parameter) OpenActivityAttachment(TryCast(parameter, String)))
         OpenSelectedActivityAttachmentCommand = New RelayCommand(Sub(parameter) OpenActivityAttachment(SelectedActivityAttachmentPath), Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivityAttachmentPath))
+        OpenSelectedSubmissionFileCommand = New RelayCommand(Sub(parameter) OpenActivityAttachment(SelectedActivitySubmissionFilePath), Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivitySubmissionFilePath))
         OpenMaterialPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("material"))
         OpenAnnouncementPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("announcement"))
         OpenAssignmentPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("assignment"))
@@ -67,6 +68,7 @@ Public Class ClassDetailsViewModel
         OpenGradePopupCommand = New RelayCommand(Sub(parameter) OpenGradePopup(TryCast(parameter, DataRowView)))
         ClosePopupCommand = New RelayCommand(Sub(parameter) ShowPopup(String.Empty))
         LoadClass()
+        If openSubmitPopup AndAlso _isStudent AndAlso SelectedActivityNeedsSubmission Then ShowPopup("submit")
     End Sub
 
     Public ReadOnly Property CopyInviteCodeCommand As RelayCommand
@@ -77,6 +79,7 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property GradeSubmissionCommand As RelayCommand
     Public ReadOnly Property OpenActivityAttachmentCommand As RelayCommand
     Public ReadOnly Property OpenSelectedActivityAttachmentCommand As RelayCommand
+    Public ReadOnly Property OpenSelectedSubmissionFileCommand As RelayCommand
     Public ReadOnly Property OpenMaterialPopupCommand As RelayCommand
     Public ReadOnly Property OpenAnnouncementPopupCommand As RelayCommand
     Public ReadOnly Property OpenAssignmentPopupCommand As RelayCommand
@@ -187,9 +190,36 @@ Public Class ClassDetailsViewModel
         End Get
     End Property
 
+    Public ReadOnly Property SubmitButtonVisibility As Visibility
+        Get
+            Return If(SelectedActivityNeedsSubmission, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+
     Public ReadOnly Property CopyInviteVisibility As Visibility
         Get
             Return If(_canManageCourse, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivityTitle As String
+        Get
+            Return SelectedActivityValue("Title")
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivityDescription As String
+        Get
+            Return SelectedActivityValue("Description")
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivityDueDate As String
+        Get
+            Dim value = SelectedActivityValue("Due Date")
+            Dim dueDate As DateTime
+            If Not DateTime.TryParse(value, dueDate) Then Return "No due date"
+            Return dueDate.ToString("MMM d, yyyy h:mm tt")
         End Get
     End Property
 
@@ -296,7 +326,9 @@ Public Class ClassDetailsViewModel
         Set(value As Integer?)
             If SetProperty(_selectedActivityId, value) Then
                 OnPropertyChanged(NameOf(SelectedActivityAttachmentPath))
+                NotifySelectedActivitySubmissionProperties()
                 OpenSelectedActivityAttachmentCommand.NotifyCanExecuteChanged()
+                OpenSelectedSubmissionFileCommand.NotifyCanExecuteChanged()
             End If
         End Set
     End Property
@@ -310,6 +342,58 @@ Public Class ClassDetailsViewModel
                 End If
             Next
             Return String.Empty
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivityNeedsSubmission As Boolean
+        Get
+            Return _isStudent AndAlso SelectedActivityId.HasValue AndAlso SelectedStudentSubmissionRow() Is Nothing
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivitySubmissionStatus As String
+        Get
+            Dim submission = SelectedStudentSubmissionRow()
+            If submission Is Nothing Then
+                If Not SelectedActivityNeedsSubmission Then Return "Select an assignment"
+                Dim dueDate As DateTime
+                If DateTime.TryParse(SelectedActivityValue("Due Date"), dueDate) AndAlso dueDate < DateTime.Now Then Return "Missed — not submitted"
+                Return "Not submitted"
+            End If
+            If Not submission.IsNull("Status") AndAlso Convert.ToString(submission("Status")).Equals("graded", StringComparison.OrdinalIgnoreCase) Then Return "Graded"
+            Return "Submitted — awaiting grade"
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivityGrade As String
+        Get
+            Dim submission = SelectedStudentSubmissionRow()
+            If submission Is Nothing OrElse submission.IsNull("Status") OrElse Not Convert.ToString(submission("Status")).Equals("graded", StringComparison.OrdinalIgnoreCase) Then Return "Not graded"
+            Return Convert.ToString(submission("Grade"))
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivitySubmittedAt As String
+        Get
+            Dim submission = SelectedStudentSubmissionRow()
+            If submission Is Nothing OrElse submission.IsNull("Submitted At") Then Return String.Empty
+            Return Convert.ToDateTime(submission("Submitted At")).ToString("MMM d, yyyy h:mm tt")
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivitySubmissionFilePath As String
+        Get
+            Dim submission = SelectedStudentSubmissionRow()
+            If submission Is Nothing OrElse submission.IsNull("File Path") Then Return String.Empty
+            Return Convert.ToString(submission("File Path"))
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivitySubmissionContent As String
+        Get
+            Dim submission = SelectedStudentSubmissionRow()
+            If submission Is Nothing OrElse submission.IsNull("Content") Then Return String.Empty
+            Return Convert.ToString(submission("Content"))
         End Get
     End Property
 
@@ -438,11 +522,13 @@ Public Class ClassDetailsViewModel
             OnPropertyChanged(NameOf(SelectedActivityAttachmentPath))
             OnPropertyChanged(NameOf(Submissions))
             OnPropertyChanged(NameOf(Students))
+            NotifySelectedActivitySubmissionProperties()
             OnPropertyChanged(NameOf(InstructorVisibility))
             OnPropertyChanged(NameOf(StudentVisibility))
             OnPropertyChanged(NameOf(CopyInviteVisibility))
             OnPropertyChanged(NameOf(RosterVisibility))
             OpenSelectedActivityAttachmentCommand.NotifyCanExecuteChanged()
+            OpenSelectedSubmissionFileCommand.NotifyCanExecuteChanged()
             CopyInviteCodeCommand.NotifyCanExecuteChanged()
             ErrorMessage = String.Empty
         Catch ex As Exception
@@ -461,6 +547,37 @@ Public Class ClassDetailsViewModel
             End Using
         End Using
     End Function
+
+    Private Function SelectedStudentSubmissionRow() As DataRow
+        If Not _isStudent OrElse Not SelectedActivityId.HasValue OrElse _submissions Is Nothing Then Return Nothing
+        For Each row As DataRow In _submissions.Rows
+            If Not row.IsNull("ActivityId") AndAlso Convert.ToInt32(row("ActivityId")) = SelectedActivityId.Value Then Return row
+        Next
+        Return Nothing
+    End Function
+
+    Private Function SelectedActivityValue(columnName As String) As String
+        If Not SelectedActivityId.HasValue OrElse _activities Is Nothing Then Return String.Empty
+        For Each row As DataRow In _activities.Rows
+            If Not row.IsNull("ID") AndAlso Convert.ToInt32(row("ID")) = SelectedActivityId.Value Then
+                Return If(row.IsNull(columnName), String.Empty, Convert.ToString(row(columnName)))
+            End If
+        Next
+        Return String.Empty
+    End Function
+
+    Private Sub NotifySelectedActivitySubmissionProperties()
+        OnPropertyChanged(NameOf(SelectedActivityNeedsSubmission))
+        OnPropertyChanged(NameOf(SelectedActivityTitle))
+        OnPropertyChanged(NameOf(SelectedActivityDescription))
+        OnPropertyChanged(NameOf(SelectedActivityDueDate))
+        OnPropertyChanged(NameOf(SelectedActivitySubmissionStatus))
+        OnPropertyChanged(NameOf(SelectedActivityGrade))
+        OnPropertyChanged(NameOf(SelectedActivitySubmittedAt))
+        OnPropertyChanged(NameOf(SelectedActivitySubmissionFilePath))
+        OnPropertyChanged(NameOf(SelectedActivitySubmissionContent))
+        OnPropertyChanged(NameOf(SubmitButtonVisibility))
+    End Sub
 
     Private Sub UploadMaterial()
         Try
@@ -547,7 +664,7 @@ Public Class ClassDetailsViewModel
                     activity.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
                     If Convert.ToInt32(activity.ExecuteScalar()) = 0 Then Throw New UnauthorizedAccessException("That assignment is not part of this class.")
                 End Using
-                Using cmd As New MySqlCommand("INSERT INTO submissions (activity_id, user_id, file_path, content, submitted_at, status) VALUES (@activity_id, @user_id, @file_path, @content, NOW(), 'submitted') ON DUPLICATE KEY UPDATE file_path = @file_path, content = @content, submitted_at = NOW(), status = 'submitted'", conn)
+                Using cmd As New MySqlCommand("INSERT INTO submissions (activity_id, user_id, file_path, content, submitted_at, status) VALUES (@activity_id, @user_id, @file_path, @content, NOW(), 'submitted') ON DUPLICATE KEY UPDATE file_path = @file_path, content = @content, submitted_at = NOW(), grade = NULL, status = 'submitted'", conn)
                     cmd.Parameters.AddWithValue("@activity_id", SelectedActivityId.Value)
                     cmd.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
                     cmd.Parameters.AddWithValue("@file_path", If(SubmissionFilePath, String.Empty).Trim())

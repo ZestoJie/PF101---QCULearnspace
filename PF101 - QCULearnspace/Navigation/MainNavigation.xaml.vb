@@ -29,12 +29,13 @@ Partial Public Class MainNavigation
     Private Sub MainNavigation_Loaded(sender As Object, e As RoutedEventArgs)
         Dim user = ApplicationServices.Current.Session.CurrentUser
         PortalTitleText.Text = If(user Is Nothing, "LEARNING PORTAL", If(user.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase), "FACULTY PORTAL", "STUDENT PORTAL"))
+        AssignmentsButton.Visibility = If(user IsNot Nothing AndAlso user.Role.Equals("student", StringComparison.OrdinalIgnoreCase), Visibility.Visible, Visibility.Collapsed)
         UpdateSelection()
     End Sub
 
     Private Sub UpdateSelection()
         If DashboardButton Is Nothing Then Return
-        For Each button In {DashboardButton, ClassesButton, CalendarButton, ProfileButton}
+        For Each button In {DashboardButton, ClassesButton, CalendarButton, AssignmentsButton, ProfileButton}
             Dim selected = String.Equals(button.Tag.ToString(), CurrentPage, StringComparison.OrdinalIgnoreCase)
             button.Background = If(selected, CType(FindResource("BrandGoldBrush"), Media.Brush), Media.Brushes.Transparent)
             button.Foreground = If(selected, CType(FindResource("BrandDarkNavyBrush"), Media.Brush), Media.Brushes.White)
@@ -70,6 +71,11 @@ Partial Public Class MainNavigation
 
     Private Sub Calendar_Click(sender As Object, e As RoutedEventArgs)
         ApplicationServices.Current.Navigation.Navigate(New CalendarWindow())
+        CloseDialogWindow()
+    End Sub
+
+    Private Sub Assignments_Click(sender As Object, e As RoutedEventArgs)
+        ApplicationServices.Current.Navigation.Navigate(New AssignmentsWindow())
         CloseDialogWindow()
     End Sub
 
