@@ -142,23 +142,23 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- UPCOMING -->
+                            <!-- COMPLETED -->
                             <Border Style="{StaticResource DashboardCard}"
                                     Margin="0,0,10,10">
                                 <StackPanel>
-                                    <TextBlock Text="UPCOMING"
+                                    <TextBlock Text="COMPLETED"
                                                FontSize="10"
                                                FontWeight="Bold"
                                                Foreground="{StaticResource BrandMutedTextBrush}"/>
 
-                                    <TextBlock x:Name="UpcomingCountText"
-                                               Text="{Binding UpcomingCount}"
+                                    <TextBlock x:Name="CompletedCountText"
+                                               Text="{Binding CompletedCount}"
                                                FontSize="32"
                                                FontWeight="Bold"
-                                               Foreground="{StaticResource BrandNavyBrush}"
+                                               Foreground="#23834A"
                                                Margin="0,12,0,0"/>
 
-                                    <TextBlock Text="Upcoming assignments"
+                                    <TextBlock Text="Tasks submitted"
                                                FontSize="10"
                                                Foreground="{StaticResource BrandMutedTextBrush}"
                                                Margin="0,5,0,0"/>
@@ -326,7 +326,7 @@
                                 </Grid>
                             </Border>
 
-                            <!-- UPCOMING ACTIVITIES -->
+                            <!-- COMPLETED TASKS -->
                             <Border Grid.Column="1"
                                     Style="{StaticResource DashboardCard}"
                                     Padding="20"
@@ -341,10 +341,10 @@
                                     <!-- SECTION HEADER -->
                                     <Grid Grid.Row="0" Margin="0,0,0,18">
                                         <StackPanel>
-                                            <TextBlock Text="Upcoming Activities"
+                                            <TextBlock Text="Completed Tasks"
                                                        Style="{StaticResource DashboardSectionTitle}"/>
 
-                                            <TextBlock Text="Keep track of your upcoming deadlines"
+                                            <TextBlock Text="Your recently submitted assignments"
                                                        Style="{StaticResource DashboardSubtitle}"
                                                        Margin="0,4,0,0"/>
                                         </StackPanel>
@@ -357,7 +357,7 @@
                                         <ScrollViewer VerticalScrollBarVisibility="Auto"
                                                       HorizontalScrollBarVisibility="Disabled">
 
-                                            <ItemsControl x:Name="ActivitiesList" ItemsSource="{Binding Activities}">
+                                            <ItemsControl x:Name="CompletedActivitiesList" ItemsSource="{Binding CompletedActivities}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Button Background="Transparent"
@@ -398,18 +398,23 @@
                                                                                Margin="0,5,0,9"
                                                                                TextWrapping="Wrap"/>
 
-                                                                    <Border Background="#FFF4D6"
+                                                                    <Border Background="#E5F5EA"
                                                                             CornerRadius="5"
                                                                             Padding="8,5"
                                                                             HorizontalAlignment="Left">
                                                                         <StackPanel Orientation="Horizontal">
-                                                                            <TextBlock Text="◷"
-                                                                                       Foreground="{StaticResource BrandNavyBrush}"
+                                                                            <TextBlock Text="✓"
+                                                                                       Foreground="#23834A"
                                                                                        FontSize="11"
                                                                                        Margin="0,0,5,0"/>
 
-                                                                            <TextBlock Text="{Binding DueDate}"
-                                                                                       Foreground="{StaticResource BrandNavyBrush}"
+                                                                            <TextBlock Text="Submitted"
+                                                                                       Foreground="#23834A"
+                                                                                       FontSize="10"
+                                                                                       FontWeight="SemiBold"
+                                                                                       Margin="0,0,4,0"/>
+                                                                            <TextBlock Text="{Binding SubmittedAt}"
+                                                                                       Foreground="#23834A"
                                                                                        FontSize="10"
                                                                                        FontWeight="SemiBold"/>
                                                                         </StackPanel>
@@ -423,14 +428,14 @@
                                             </ItemsControl>
                                         </ScrollViewer>
 
-                                        <TextBlock x:Name="ActivitiesEmptyText"
-                                                   Text="No upcoming assignments."
+                                        <TextBlock x:Name="CompletedActivitiesEmptyText"
+                                                   Text="No completed tasks yet."
                                                    Foreground="{StaticResource BrandMutedTextBrush}"
                                                    FontSize="11"
                                                    HorizontalAlignment="Center"
                                                    VerticalAlignment="Center"
                                                    TextAlignment="Center"
-                                                   Visibility="{Binding ActivitiesEmptyVisibility}"/>
+                                                   Visibility="{Binding CompletedActivitiesEmptyVisibility}"/>
                                     </Grid>
                                 </Grid>
                             </Border>

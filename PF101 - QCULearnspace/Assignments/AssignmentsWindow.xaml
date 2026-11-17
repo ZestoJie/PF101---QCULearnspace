@@ -1,0 +1,90 @@
+<UserControl x:Class="AssignmentsWindow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:PF101___QCULearnspace"
+             Background="{StaticResource BrandBackgroundBrush}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="215" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <local:MainNavigation Grid.Column="0" CurrentPage="Assignments" />
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="92" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <local:UniversalHeader Grid.Row="0"
+                                   PageTitle="Assignments"
+                                   PageSubtitle="Track your work and grades" />
+
+            <Grid Grid.Row="1" Margin="26">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
+                    <Button Content="Pending" Command="{Binding SelectCategoryCommand}" CommandParameter="Pending" Style="{StaticResource GoldButton}" Margin="0,0,8,0" />
+                    <Button Content="Missed" Command="{Binding SelectCategoryCommand}" CommandParameter="Missed" Style="{StaticResource GoldButton}" Margin="0,0,8,0" />
+                    <Button Content="Completed" Command="{Binding SelectCategoryCommand}" CommandParameter="Completed" Style="{StaticResource GoldButton}" />
+                </StackPanel>
+
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="2*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Margin="0,0,12,0" Padding="12">
+                        <DataGrid ItemsSource="{Binding FilteredAssignments}"
+                                  SelectedItem="{Binding SelectedAssignment, Mode=TwoWay}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  CanUserAddRows="False"
+                                  SelectionMode="Single">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Assignment" Binding="{Binding Title}" Width="*" />
+                                <DataGridTextColumn Header="Class" Binding="{Binding CourseName}" Width="*" />
+                                <DataGridTextColumn Header="Due" Binding="{Binding DueDateText}" Width="150" />
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="170" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource CardBorder}" Padding="20">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="Assignment details" FontSize="20" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" Margin="0,0,0,14" />
+                                <TextBlock Text="{Binding SelectedAssignment.Title, TargetNullValue='Select an assignment'}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding SelectedAssignment.CourseName}" Foreground="{StaticResource BrandMutedTextBrush}" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding SelectedAssignment.Description}" TextWrapping="Wrap" Margin="0,14,0,0" />
+                                <TextBlock Text="Due" FontWeight="SemiBold" Margin="0,14,0,0" />
+                                <TextBlock Text="{Binding SelectedAssignment.DueDateText}" />
+                                <TextBlock Text="Status" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding SelectedAssignment.Status}" />
+                                <TextBlock Text="Submitted" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding SelectedAssignment.SubmittedAt}" />
+                                <TextBlock Text="Score" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding SelectedAssignment.Grade}" />
+                                <TextBlock Text="Submission file" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding SelectedAssignment.SubmissionFilePath}" TextWrapping="Wrap" />
+                                <TextBlock Text="Submission comment" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding SelectedAssignment.SubmissionContent}" TextWrapping="Wrap" />
+                                <Button Content="Open assignment" Command="{Binding OpenSelectedAssignmentCommand}" Style="{StaticResource GoldButton}" HorizontalAlignment="Left" Margin="0,18,0,0" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+
+                <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="#C0392B" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

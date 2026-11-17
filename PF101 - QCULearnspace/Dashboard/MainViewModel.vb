@@ -26,7 +26,7 @@ Public Class MainViewModel
         CoursesCommand = New RelayCommand(Sub(parameter) NavigateToCourses())
         ProfileCommand = New RelayCommand(Sub(parameter) ShowProfile())
         OpenCourseCommand = New RelayCommand(Sub(parameter) OpenCourse(TryCast(parameter, CourseSummary)), Function(parameter) TypeOf parameter Is CourseSummary)
-        OpenActivityCommand = New RelayCommand(Sub(parameter) OpenActivity(TryCast(parameter, ActivitySummary)), Function(parameter) TypeOf parameter Is ActivitySummary)
+        OpenActivityCommand = New RelayCommand(Sub(parameter) OpenActivity(TryCast(parameter, CompletedTaskSummary)), Function(parameter) TypeOf parameter Is CompletedTaskSummary)
         LogoutCommand = New RelayCommand(Sub(parameter)
                                              _session.CurrentUser = Nothing
                                              _navigation.NavigateToLogin()
@@ -34,7 +34,7 @@ Public Class MainViewModel
 
         Courses = New ObservableCollection(Of CourseSummary)()
         Announcements = New ObservableCollection(Of AnnouncementSummary)()
-        Activities = New ObservableCollection(Of ActivitySummary)()
+        CompletedActivities = New ObservableCollection(Of CompletedTaskSummary)()
         RefreshUserState()
     End Sub
 
@@ -51,7 +51,7 @@ Public Class MainViewModel
 
     Public ReadOnly Property Courses As ObservableCollection(Of CourseSummary)
     Public ReadOnly Property Announcements As ObservableCollection(Of AnnouncementSummary)
-    Public ReadOnly Property Activities As ObservableCollection(Of ActivitySummary)
+    Public ReadOnly Property CompletedActivities As ObservableCollection(Of CompletedTaskSummary)
 
     Public Property IsSignedIn As Boolean
     Public Property UserName As String
@@ -71,7 +71,7 @@ Public Class MainViewModel
 
     Public Property EnrolledCount As String
     Public Property PendingCount As String
-    Public Property UpcomingCount As String
+    Public Property CompletedCount As String
     Public Property NotificationCount As String
 
     Public ReadOnly Property CoursesEmptyVisibility As Visibility
@@ -86,9 +86,9 @@ Public Class MainViewModel
         End Get
     End Property
 
-    Public ReadOnly Property ActivitiesEmptyVisibility As Visibility
+    Public ReadOnly Property CompletedActivitiesEmptyVisibility As Visibility
         Get
-            Return If(Activities.Count = 0, Visibility.Visible, Visibility.Collapsed)
+            Return If(CompletedActivities.Count = 0, Visibility.Visible, Visibility.Collapsed)
         End Get
     End Property
 
@@ -112,7 +112,9 @@ Public Class MainViewModel
                 conn.Open()
                 LoadCourses(conn)
                 LoadAnnouncements(conn)
-                LoadActivities(conn)
+                LoadCompletedActivities(conn)
+                LoadPendingCount(conn)
+                LoadCompletedCount(conn)
             End Using
             ErrorMessage = String.Empty
         Catch ex As Exception
@@ -165,29 +167,53 @@ Public Class MainViewModel
         OnPropertyChanged(NameOf(AnnouncementsEmptyVisibility))
     End Sub
 
-    Private Sub LoadActivities(conn As MySqlConnection)
-        Activities.Clear()
-        Const sql As String = "SELECT a.activity_id, c.course_id, a.title, a.due_date, c.course_name FROM activities a INNER JOIN courses c ON c.course_id = a.course_id " &
-                              "INNER JOIN course_members cm ON cm.course_id = a.course_id WHERE cm.user_id = @user_id AND a.due_date >= NOW() ORDER BY a.due_date LIMIT 5"
+    Private Sub LoadCompletedActivities(conn As MySqlConnection)
+        CompletedActivities.Clear()
+        Const sql As String = "SELECT a.activity_id, c.course_id, a.title, COALESCE(s.submitted_at, a.due_date), c.course_name " &
+                              "FROM activities a INNER JOIN courses c ON c.course_id = a.course_id " &
+                              "INNER JOIN submissions s ON s.activity_id = a.activity_id AND s.user_id = @user_id " &
+                              "WHERE EXISTS (SELECT 1 FROM course_members cm WHERE cm.course_id = a.course_id AND cm.user_id = @user_id AND cm.role_in_course = 'student') " &
+                              "AND (s.submitted_at IS NOT NULL OR COALESCE(s.status, '') IN ('submitted', 'graded', 'late')) " &
+                              "ORDER BY COALESCE(s.submitted_at, a.due_date) DESC LIMIT 5"
         Using cmd As New MySqlCommand(sql, conn)
             cmd.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
             Using reader = cmd.ExecuteReader()
                 While reader.Read()
-                    Activities.Add(New ActivitySummary With {
+                    CompletedActivities.Add(New CompletedTaskSummary With {
                         .ActivityId = reader.GetInt32(0),
                         .CourseId = reader.GetInt32(1),
                         .Title = reader.GetString(2),
-                        .DueDate = reader.GetDateTime(3).ToString("MMM d, yyyy h:mm tt"),
+                        .SubmittedAt = If(reader.IsDBNull(3), "Date unavailable", reader.GetDateTime(3).ToString("MMM d, yyyy h:mm tt")),
                         .CourseName = reader.GetString(4)
                     })
                 End While
             End Using
         End Using
-        UpcomingCount = Activities.Count.ToString()
-        PendingCount = Activities.Count.ToString()
-        OnPropertyChanged(NameOf(UpcomingCount))
+        OnPropertyChanged(NameOf(CompletedActivitiesEmptyVisibility))
+    End Sub
+
+    Private Sub LoadCompletedCount(conn As MySqlConnection)
+        Const sql As String = "SELECT COUNT(DISTINCT a.activity_id) FROM activities a " &
+                              "INNER JOIN submissions s ON s.activity_id = a.activity_id AND s.user_id = @user_id " &
+                              "WHERE EXISTS (SELECT 1 FROM course_members cm WHERE cm.course_id = a.course_id AND cm.user_id = @user_id AND cm.role_in_course = 'student') " &
+                              "AND (s.submitted_at IS NOT NULL OR COALESCE(s.status, '') IN ('submitted', 'graded', 'late'))"
+        Using cmd As New MySqlCommand(sql, conn)
+            cmd.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
+            CompletedCount = Convert.ToInt32(cmd.ExecuteScalar()).ToString()
+        End Using
+        OnPropertyChanged(NameOf(CompletedCount))
+    End Sub
+
+    Private Sub LoadPendingCount(conn As MySqlConnection)
+        Const sql As String = "SELECT COUNT(DISTINCT a.activity_id) FROM activities a " &
+                              "INNER JOIN course_members cm ON cm.course_id = a.course_id AND cm.user_id = @user_id AND cm.role_in_course = 'student' " &
+                              "LEFT JOIN submissions s ON s.activity_id = a.activity_id AND s.user_id = @user_id " &
+                              "WHERE a.due_date >= NOW() AND (s.activity_id IS NULL OR (s.submitted_at IS NULL AND COALESCE(s.status, '') NOT IN ('submitted', 'graded', 'late')))"
+        Using cmd As New MySqlCommand(sql, conn)
+            cmd.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
+            PendingCount = Convert.ToInt32(cmd.ExecuteScalar()).ToString()
+        End Using
         OnPropertyChanged(NameOf(PendingCount))
-        OnPropertyChanged(NameOf(ActivitiesEmptyVisibility))
     End Sub
 
     Private Sub NavigateToCourses()
@@ -198,7 +224,7 @@ Public Class MainViewModel
         If course IsNot Nothing Then _navigation.Navigate(New ClassDetailsWindow(course.CourseId))
     End Sub
 
-    Private Sub OpenActivity(activity As ActivitySummary)
+    Private Sub OpenActivity(activity As CompletedTaskSummary)
         If activity IsNot Nothing Then _navigation.Navigate(New ClassDetailsWindow(activity.CourseId, activity.ActivityId))
     End Sub
 
@@ -223,11 +249,11 @@ Public Class AnnouncementSummary
     Public Property CourseName As String
 End Class
 
-Public Class ActivitySummary
+Public Class CompletedTaskSummary
     Public Property ActivityId As Integer
     Public Property CourseId As Integer
     Public Property Title As String
-    Public Property DueDate As String
+    Public Property SubmittedAt As String
     Public Property CourseName As String
 End Class
 
