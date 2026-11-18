@@ -38,6 +38,24 @@
             <Setter Property="Background" Value="White" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
+        <Style x:Key="OverviewCard" TargetType="Border">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#E1E4EF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Margin" Value="0,0,14,0" />
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="12" ShadowDepth="3" Opacity="0.16" Color="#555555" />
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="OverviewHeading" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#1E246B" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -294,11 +312,56 @@
                         </TabControl.ItemsPanel>
 
                         <TabItem Header="Overview">
-                            <Grid Margin="10">
-                                <TextBlock Text="Overview"
-                           FontSize="20"
-                           FontWeight="Bold"
-                           Foreground="#1E246B" />
+                            <Grid Margin="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.05*" />
+                                    <ColumnDefinition Width="1.45*" />
+                                    <ColumnDefinition Width="1.25*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Style="{StaticResource OverviewCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="Class Information" Style="{StaticResource OverviewHeading}" />
+                                        <Border Height="1" Background="#D7DEEC" Margin="0,8,0,12" />
+                                        <TextBlock Text="Schedule" FontWeight="SemiBold" Foreground="#263B78" />
+                                        <TextBlock Text="{Binding CourseMeta}" Foreground="#3E5688" Margin="0,2,0,14" TextWrapping="Wrap" />
+                                        <TextBlock Text="Instructor" FontWeight="SemiBold" Foreground="#263B78" />
+                                        <TextBlock Text="{Binding Instructor}" Foreground="#3E5688" Margin="0,2,0,14" TextWrapping="Wrap" />
+                                        <TextBlock Text="Class Code" FontWeight="SemiBold" Foreground="#263B78" />
+                                        <TextBlock Text="{Binding InviteCode}" Foreground="#3E5688" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="1" Style="{StaticResource OverviewCard}">
+                                    <StackPanel>
+                                        <TextBlock Text="Course Description" Style="{StaticResource OverviewHeading}" />
+                                        <Border Height="1" Background="#D7DEEC" Margin="0,8,0,12" />
+                                        <TextBlock Text="{Binding Description}"
+                                                   Foreground="#263B78"
+                                                   TextWrapping="Wrap"
+                                                   LineHeight="16" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="2" Style="{StaticResource OverviewCard}" Margin="0">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Top" Text="Upcoming Activities" Style="{StaticResource OverviewHeading}" />
+                                        <Border DockPanel.Dock="Top" Height="1" Background="#D7DEEC" Margin="0,8,0,10" />
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding Activities}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Margin="0,0,0,12">
+                                                            <TextBlock Text="{Binding Title}" Foreground="#263B78" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{Binding Type}" Foreground="#263B78" FontSize="11" Margin="0,2,0,0" />
+                                                            <TextBlock Text="{Binding [Due Date], StringFormat=Due: {0}}" Foreground="#53627B" FontSize="11" TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </DockPanel>
+                                </Border>
                             </Grid>
                         </TabItem>
 
@@ -916,13 +979,13 @@
             </Grid>
 
             <Grid Grid.RowSpan="2" Visibility="{Binding AnyPopupVisibility}">
-                <Border Background="#66101840">
+                <Border Background="#66101840" Margin="1229,842,-1229,-842">
                     <Border.InputBindings>
                         <MouseBinding MouseAction="LeftClick" Command="{Binding ClosePopupCommand}" />
                     </Border.InputBindings>
                 </Border>
 
-                <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AnnouncementPopupVisibility}">
+                <Border Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AnnouncementPopupVisibility}" Margin="1062,331,-615,-117">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -941,7 +1004,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding MaterialPopupVisibility}">
+                <Border Width="560" HorizontalAlignment="Left" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding MaterialPopupVisibility}" Margin="-871,-107,0,312">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -965,7 +1028,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="640" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AssignmentPopupVisibility}">
+                <Border Width="640" HorizontalAlignment="Left" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AssignmentPopupVisibility}" Margin="367,657,0,-580">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -1004,7 +1067,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding SubmitPopupVisibility}">
+                <Border Width="560" HorizontalAlignment="Left" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding SubmitPopupVisibility}" Margin="-231,657,0,-530">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
