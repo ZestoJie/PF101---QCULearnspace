@@ -1,0 +1,38 @@
+<UserControl x:Class="LoginView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:PF101___QCULearnspace"
+        Background="{StaticResource BrandBackgroundBrush}">
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="1.18*" /><ColumnDefinition Width="1*" /></Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Background="{StaticResource BrandNavyBrush}">
+            <Grid>
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border Width="92" Height="92" CornerRadius="46" Background="White" HorizontalAlignment="Center" Margin="0,0,0,22">
+                        <TextBlock Text="QCU" Foreground="{StaticResource BrandNavyBrush}" FontWeight="Bold" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="QCU LEARNSPACE" Foreground="{StaticResource BrandGoldBrush}" FontSize="29" FontWeight="Bold" HorizontalAlignment="Center" />
+                    <TextBlock Text="Your learning journey starts here" Foreground="White" FontSize="18" HorizontalAlignment="Center" Margin="0,18,0,4" />
+                    <TextBlock Text="Connect. Learn. Grow." Foreground="#D9DCEF" FontStyle="Italic" HorizontalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Text="STUDENT PORTAL" Foreground="#D9DCEF" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,22" FontSize="11" />
+            </Grid>
+        </Border>
+        <Grid Grid.Column="1" Margin="56,40">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Log In" FontSize="27" FontWeight="Bold" Foreground="{StaticResource BrandTextBrush}" Margin="0,0,0,5" />
+                <TextBlock Text="Access your QCU LearnSpace account" Foreground="{StaticResource BrandMutedTextBrush}" Margin="0,0,0,22" />
+                <TextBlock Text="Student ID / Faculty ID / Admin Code" Foreground="{StaticResource BrandTextBrush}" FontWeight="SemiBold" />
+                <TextBox x:Name="LoginCodeTextBox" Style="{StaticResource FieldBox}" Height="36" Text="{Binding LoginCode, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Text="Password" Foreground="{StaticResource BrandTextBrush}" FontWeight="SemiBold" Margin="0,14,0,0" />
+                <PasswordBox x:Name="PasswordBox" Style="{StaticResource FieldBox}" Height="36" local:PasswordBoxBinding.BoundPassword="{Binding Password, Mode=TwoWay}" />
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="#C0392B" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <Button x:Name="LoginButton" Content="Log In" Style="{StaticResource GoldButton}" Command="{Binding LoginCommand}" Margin="0,26,0,8" />
+                <Button x:Name="ForgotPasswordButton" Content="Forgot Password?" Background="Transparent" Foreground="{StaticResource BrandNavyBrush}" BorderThickness="0" HorizontalAlignment="Center" FontSize="11" Command="{Binding ForgotPasswordCommand}" Margin="0,0,0,24"/>
+                <Separator Margin="0,0,0,18" />
+                <TextBlock Text="New to QCU LearnSpace?" Foreground="{StaticResource BrandMutedTextBrush}" HorizontalAlignment="Center" />
+                <Button x:Name="RegisterButton" Content="Create a Student Account" Style="{StaticResource BrandButton}" Command="{Binding RegisterCommand}" Margin="0,12,0,0" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

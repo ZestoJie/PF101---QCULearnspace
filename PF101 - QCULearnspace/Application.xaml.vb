@@ -1,7 +1,7 @@
 ﻿Partial Public Class App
     Inherits System.Windows.Application
 
-    Private Sub Application_Startup(sender As Object, e As StartupEventArgs)
+    Private Async Sub Application_Startup(sender As Object, e As StartupEventArgs)
         AddHandler DispatcherUnhandledException, Sub(s, args)
                                                      System.Windows.MessageBox.Show(
                                                          "Unexpected error: " & args.Exception.Message & vbCrLf & vbCrLf &
@@ -11,10 +11,23 @@
                                                      args.Handled = True
                                                  End Sub
         WindowFullscreenBehavior.Initialize()
+
+        Dim splash As New SplashWindow()
+        MainWindow = splash
+        splash.Show()
+        Dim introTask = splash.PlayIntroAsync()
+
         Dim shell As New AppShellWindow()
         MainWindow = shell
-        AppNavigator.Navigate(New LoginView())
+        ApplicationServices.Current.Navigation.NavigateToLogin()
+        shell.IsEnabled = False
+
+        Await introTask
         shell.Show()
+        Await splash.FadeOutAsync()
+        splash.Close()
+        shell.IsEnabled = True
+        shell.Activate()
     End Sub
 
 End Class
