@@ -1,45 +1,41 @@
 Imports System.Data
+Imports System.IO
 Imports System.Windows
 Imports System.Windows.Controls
 Imports System.Windows.Media
+Imports System.Windows.Media.Imaging
+Imports Microsoft.Win32
 
 Partial Public Class AdminWindow
     Inherits UserControl
 
-    ' =========================================================================
-    ' DATABASE TABLES
-    ' =========================================================================
-    Private usersTable As DataTable
+    Private studentsTable As DataTable
+    Private facultyTable As DataTable
     Private coursesTable As DataTable
     Private ReadOnly _viewModel As AdminViewModel
 
-    ' Pagination variables
-    Private ReadOnly pageSize As Integer = 5
-    Private usersCurrentPage As Integer = 1
-    Private coursesCurrentPage As Integer = 1
+    Private editingStudentUserId As Integer? = Nothing
+    Private editingFacultyUserId As Integer? = Nothing
+    Private editingCourseId As Integer? = Nothing
 
-    ' Selected row identifiers
-    Private selectedUserId As String = String.Empty
-
-    ' =========================================================================
-    ' CONSTRUCTOR & INITIALIZATION
-    ' =========================================================================
     Public Sub New()
-        ' 1. Initialize tables first so controls that fire events during rendering find valid data
-        InitializeTables()
-
-        ' 2. Construct the visual elements
         InitializeComponent()
         _viewModel = New AdminViewModel(ApplicationServices.Current.Database,
                                          ApplicationServices.Current.Session,
                                          ApplicationServices.Current.Navigation)
         DataContext = _viewModel
 
-        ' 3. Populate dashboard metrics and display default view
-        ShowPanel(DashboardPanel, "Dashboard", "Overview and administrative summary")
+        Try
+            _viewModel.EnsureWireframeSchema()
+        Catch ex As Exception
+            If StatusText IsNot Nothing Then StatusText.Text = "Database schema check: " & ex.Message
+        End Try
+
+        ShowPanel(DashboardPanel, NavDashboard, "Dashboard", "QCU LearnSpace - ADMIN")
         LoadDashboard()
     End Sub
 
+    ' Preserved for UniversalHeader hamburger button compatibility
     Public Sub ToggleSidebar()
         Dim parentGrid = TryCast(VisualTreeHelper.GetParent(SidebarPanel), Grid)
         If parentGrid Is Nothing OrElse parentGrid.ColumnDefinitions.Count = 0 Then Return
@@ -53,70 +49,60 @@ Partial Public Class AdminWindow
         End If
     End Sub
 
-    Private Sub InitializeTables()
-        ' Initialize Users Table
-        usersTable = New DataTable()
-        usersTable.Columns.Add("ID", GetType(String))
-        usersTable.Columns.Add("Name", GetType(String))
-        usersTable.Columns.Add("LoginCode", GetType(String))
-        usersTable.Columns.Add("Role", GetType(String))
-        usersTable.Columns.Add("Status", GetType(String))
-
-        ' Initialize Courses Table
-        coursesTable = New DataTable()
-        coursesTable.Columns.Add("CourseCode", GetType(String))
-        coursesTable.Columns.Add("ClassCode", GetType(String))
-        coursesTable.Columns.Add("Title", GetType(String))
-        coursesTable.Columns.Add("Description", GetType(String))
-        coursesTable.Columns.Add("Instructor", GetType(String))
-        coursesTable.Columns.Add("Students", GetType(Integer))
-        coursesTable.Columns.Add("CreatedAt", GetType(DateTime))
-
-    End Sub
-
     ' =========================================================================
     ' SIDEBAR NAVIGATION & PANEL SWITCHING
     ' =========================================================================
-    Private Sub ShowPanel(activeGrid As Grid, title As String, subtitle As String)
+    Private Sub ShowPanel(activeGrid As Grid, activeButton As Button, title As String, subtitle As String)
         If DashboardPanel Is Nothing Then Return
 
         DashboardPanel.Visibility = Visibility.Collapsed
-        UsersPanel.Visibility = Visibility.Collapsed
-        CoursesPanel.Visibility = Visibility.Collapsed
-        ReportsPanel.Visibility = Visibility.Collapsed
-        SettingsPanel.Visibility = Visibility.Collapsed
+        StudentsPanel.Visibility = Visibility.Collapsed
+        FacultyPanel.Visibility = Visibility.Collapsed
+        ClassesPanel.Visibility = Visibility.Collapsed
+        ProfilePanel.Visibility = Visibility.Collapsed
+
+        NavDashboard.Style = CType(FindResource("SidebarButton"), Style)
+        NavStudents.Style = CType(FindResource("SidebarButton"), Style)
+        NavFaculty.Style = CType(FindResource("SidebarButton"), Style)
+        NavClasses.Style = CType(FindResource("SidebarButton"), Style)
+        NavProfile.Style = CType(FindResource("SidebarButton"), Style)
 
         activeGrid.Visibility = Visibility.Visible
-        If PageHeader IsNot Nothing Then PageHeader.PageTitle = title
-        If PageHeader IsNot Nothing Then PageHeader.PageSubtitle = subtitle
+        activeButton.Style = CType(FindResource("SidebarButtonActive"), Style)
+
+        If PageHeader IsNot Nothing Then
+            PageHeader.PageTitle = title
+            PageHeader.PageSubtitle = subtitle
+        End If
         If StatusText IsNot Nothing Then StatusText.Text = $"Viewing {title}."
     End Sub
 
     Private Sub Dashboard_Click(sender As Object, e As RoutedEventArgs)
-        ShowPanel(DashboardPanel, "Dashboard", "Overview and administrative summary")
+        ShowPanel(DashboardPanel, NavDashboard, "Dashboard", "QCU LearnSpace - ADMIN")
         LoadDashboard()
     End Sub
 
-    Private Sub Users_Click(sender As Object, e As RoutedEventArgs)
-        ShowPanel(UsersPanel, "User Management", "Manage Student, Instructor, and Admin Accounts")
-        LoadUsersFromDatabase()
-        RefreshUsersGrid()
+    Private Sub Students_Click(sender As Object, e As RoutedEventArgs)
+        ShowPanel(StudentsPanel, NavStudents, "Student Manage", "QCU LearnSpace - ADMIN")
+        LoadStudentsFromDatabase()
+        RefreshStudentsGrid()
     End Sub
 
-    Private Sub Courses_Click(sender As Object, e As RoutedEventArgs)
-        ShowPanel(CoursesPanel, "Course Management", "Manage and organize all the courses in the system")
-        LoadInstructorOptions()
+    Private Sub Faculty_Click(sender As Object, e As RoutedEventArgs)
+        ShowPanel(FacultyPanel, NavFaculty, "Faculty Manage", "QCU LearnSpace - ADMIN")
+        LoadFacultyFromDatabase()
+        RefreshFacultyGrid()
+    End Sub
+
+    Private Sub Classes_Click(sender As Object, e As RoutedEventArgs)
+        ShowPanel(ClassesPanel, NavClasses, "Class Manage", "QCU LearnSpace - ADMIN")
         LoadCoursesFromDatabase()
         RefreshCoursesGrid()
     End Sub
 
-    Private Sub Reports_Click(sender As Object, e As RoutedEventArgs)
-        ShowPanel(ReportsPanel, "Reports & Analytics", "View system metrics, trends, and logs")
-        LoadReportView("user")
-    End Sub
-
-    Private Sub Settings_Click(sender As Object, e As RoutedEventArgs)
-        ShowPanel(SettingsPanel, "System Settings", "Settings are unavailable in the current database schema")
+    Private Sub Profile_Click(sender As Object, e As RoutedEventArgs)
+        ShowPanel(ProfilePanel, NavProfile, "Profile", "QCU LearnSpace - ADMIN")
+        LoadProfileView()
     End Sub
 
     Private Sub Logout_Click(sender As Object, e As RoutedEventArgs)
@@ -130,362 +116,432 @@ Partial Public Class AdminWindow
     ' 1. DASHBOARD LOGIC
     ' =========================================================================
     Private Sub LoadDashboard()
-        If TotalUsersText Is Nothing Then Return
+        If TotalStudentsText Is Nothing Then Return
 
         Try
             Dim data = _viewModel.GetDashboardData()
-            TotalUsersText.Text = data.TotalUsers.ToString()
-            TotalCoursesText.Text = data.TotalCourses.ToString()
-            RecentUsersList.ItemsSource = data.RecentUsers
+            WelcomeBannerText.Text = $"Welcome, {data.AdminFullName}!"
+            TotalStudentsText.Text = data.TotalStudents.ToString()
+            TotalFacultyText.Text = data.TotalFaculty.ToString()
+            TotalClassesText.Text = data.TotalClasses.ToString()
+            ActiveClassesText.Text = data.ActiveClasses.ToString()
+
+            RecentStudentsList.ItemsSource = data.RecentStudents
+            RecentFacultyList.ItemsSource = data.RecentFaculty
+            RecentClassesList.ItemsSource = data.RecentClasses
         Catch ex As Exception
             StatusText.Text = "Unable to load dashboard data: " & ex.Message
-            RecentUsersList.ItemsSource = Nothing
         End Try
     End Sub
 
     ' =========================================================================
-    ' 2. USERS MANAGEMENT
+    ' 2. STUDENT MANAGEMENT
     ' =========================================================================
-    Private Sub LoadUsersFromDatabase()
+    Private Sub LoadStudentsFromDatabase()
         Try
-            usersTable = _viewModel.LoadUsers()
+            studentsTable = _viewModel.LoadStudents()
         Catch ex As Exception
-            StatusText.Text = "Unable to load users: " & ex.Message
+            StatusText.Text = "Unable to load students: " & ex.Message
         End Try
     End Sub
 
-    Private Sub RefreshUsersGrid()
-        If usersTable Is Nothing OrElse UsersGrid Is Nothing Then Return
+    Private Sub RefreshStudentsGrid()
+        If studentsTable Is Nothing OrElse StudentsGrid Is Nothing Then Return
 
-        Dim roleFilter As String = If(UserRoleFilter?.SelectedItem IsNot Nothing, CType(UserRoleFilter.SelectedItem, ComboBoxItem).Content.ToString(), "All Roles")
-        Dim statusFilter As String = If(UserStatusFilter?.SelectedItem IsNot Nothing, CType(UserStatusFilter.SelectedItem, ComboBoxItem).Content.ToString(), "All Statuses")
-        Dim keyword As String = If(UserSearchBox IsNot Nothing, UserSearchBox.Text.Trim().ToLower(), String.Empty)
-
-        Dim filterExpr As String = "1=1"
-        If roleFilter <> "All Roles" Then filterExpr &= $" AND Role = '{roleFilter}'"
-        If statusFilter <> "All Statuses" Then filterExpr &= $" AND Status = '{statusFilter}'"
-
-        Dim filteredRows = usersTable.Select(filterExpr)
-        If Not String.IsNullOrEmpty(keyword) Then
-            filteredRows = filteredRows.Where(Function(r) r("Name").ToString().ToLower().Contains(keyword) OrElse r("LoginCode").ToString().ToLower().Contains(keyword) OrElse r("ID").ToString().ToLower().Contains(keyword)).ToArray()
+        Dim keyword As String = If(StudentSearchBox IsNot Nothing, StudentSearchBox.Text.Trim().ToLower(), String.Empty)
+        If StudentSearchPlaceholder IsNot Nothing Then
+            StudentSearchPlaceholder.Visibility = If(String.IsNullOrEmpty(keyword), Visibility.Visible, Visibility.Collapsed)
         End If
 
-        Dim pagedRows = filteredRows.Skip((usersCurrentPage - 1) * pageSize).Take(pageSize)
-        If pagedRows.Any() Then
-            UsersGrid.ItemsSource = pagedRows.CopyToDataTable().DefaultView
-        Else
-            UsersGrid.ItemsSource = Nothing
-        End If
+        Dim statusFilter As String = If(StudentStatusFilter?.SelectedItem IsNot Nothing, CType(StudentStatusFilter.SelectedItem, ComboBoxItem).Content.ToString(), "All Statuses")
 
-        If UsersPageNumbers IsNot Nothing Then
-            UpdatePagination(UsersPageNumbers, usersCurrentPage, Math.Max(1, CInt(Math.Ceiling(filteredRows.Length / CDbl(pageSize)))), AddressOf UsersPageSelect_Click)
-        End If
+        Dim filtered = studentsTable.AsEnumerable().Where(Function(r)
+                                                              Dim matchesStatus = (statusFilter = "All Statuses") OrElse r("Status").ToString().Equals(statusFilter, StringComparison.OrdinalIgnoreCase)
+                                                              Dim matchesKeyword = String.IsNullOrEmpty(keyword) OrElse
+                                                                                   r("StudentID").ToString().ToLower().Contains(keyword) OrElse
+                                                                                   r("FullName").ToString().ToLower().Contains(keyword) OrElse
+                                                                                   r("Email").ToString().ToLower().Contains(keyword) OrElse
+                                                                                   r("Program").ToString().ToLower().Contains(keyword)
+                                                              Return matchesStatus AndAlso matchesKeyword
+                                                          End Function)
+
+        StudentsGrid.ItemsSource = If(filtered.Any(), filtered.CopyToDataTable().DefaultView, Nothing)
     End Sub
 
-    Private Sub UserSearch_TextChanged(sender As Object, e As TextChangedEventArgs)
-        If usersTable Is Nothing Then Return
-        usersCurrentPage = 1
-        RefreshUsersGrid()
+    Private Sub StudentSearch_TextChanged(sender As Object, e As TextChangedEventArgs)
+        RefreshStudentsGrid()
     End Sub
 
-    Private Sub UserFilter_Changed(sender As Object, e As SelectionChangedEventArgs)
-        If usersTable Is Nothing Then Return
-        usersCurrentPage = 1
-        RefreshUsersGrid()
+    Private Sub StudentStatusFilter_Changed(sender As Object, e As SelectionChangedEventArgs)
+        RefreshStudentsGrid()
     End Sub
 
-    Private Sub UsersGrid_SelectionChanged(sender As Object, e As SelectionChangedEventArgs)
-        If UsersGrid?.SelectedItem IsNot Nothing Then
-            Dim rowView As DataRowView = TryCast(UsersGrid.SelectedItem, DataRowView)
-            If rowView IsNot Nothing Then
-                selectedUserId = rowView("ID").ToString()
-                SelectedUserText.Text = $"Selected: {rowView("Name")} ({selectedUserId})"
-                UserLoginCodeTextBox.Text = rowView("LoginCode").ToString()
-                ToggleUserActiveButton.Content = If(rowView("Status").ToString() = "Active", "Deactivate", "Activate")
-            End If
-        Else
-            selectedUserId = String.Empty
-            If UserLoginCodeTextBox IsNot Nothing Then UserLoginCodeTextBox.Clear()
-            If SelectedUserText IsNot Nothing Then SelectedUserText.Text = "No user selected"
-        End If
+    Private Sub OpenAddStudent_Click(sender As Object, e As RoutedEventArgs)
+        editingStudentUserId = Nothing
+        StudentModalTitle.Text = "Add Student"
+        ModalStudentSaveBtn.Content = "Add Student"
+        ModalStudentIdBox.Clear()
+        ModalStudentNameBox.Clear()
+        ModalStudentEmailBox.Clear()
+        ModalStudentProgramBox.Clear()
+        ModalStudentYearBox.Clear()
+        ModalStudentSectionBox.Clear()
+        ModalStudentPasswordBox.Clear()
+        ModalStudentStatusCombo.SelectedIndex = 0
+        StudentModalOverlay.Visibility = Visibility.Visible
     End Sub
 
-    Private Sub SaveUserLoginCode_Click(sender As Object, e As RoutedEventArgs)
-        If Not _viewModel.IsAdministrator Then
-            MessageBox.Show("Only an administrator can change login IDs/codes.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-        If String.IsNullOrWhiteSpace(selectedUserId) Then
-            MessageBox.Show("Please select a user first.", "Notice", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-
-        Try
-            _viewModel.UpdateUserLoginCode(Convert.ToInt32(selectedUserId), UserLoginCodeTextBox.Text)
-            LoadUsersFromDatabase()
-            RefreshUsersGrid()
-            StatusText.Text = $"Updated login ID/code for user {selectedUserId}."
-        Catch ex As Exception
-            StatusText.Text = "Unable to update login ID/code: " & ex.Message
-            MessageBox.Show(StatusText.Text, "ID/code update failed", MessageBoxButton.OK, MessageBoxImage.Warning)
-        End Try
-    End Sub
-
-    Private Sub ApplyUserRole_Click(sender As Object, e As RoutedEventArgs)
-        If Not _viewModel.IsAdministrator Then
-            MessageBox.Show("Only an administrator can change user roles.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-        If String.IsNullOrEmpty(selectedUserId) Then
-            MessageBox.Show("Please select a user first.", "Notice", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-
-        Dim selectedRole As ComboBoxItem = TryCast(UserNewRoleCombo.SelectedItem, ComboBoxItem)
-        If selectedRole Is Nothing Then Return
-        Dim newRole As String = selectedRole.Content.ToString()
-
-        Try
-            _viewModel.UpdateUserRole(Convert.ToInt32(selectedUserId), newRole)
-            LoadUsersFromDatabase()
-            RefreshUsersGrid()
-            StatusText.Text = $"Updated user {selectedUserId} role to {newRole}."
-        Catch ex As Exception
-            StatusText.Text = "Unable to update user role: " & ex.Message
-            MessageBox.Show(StatusText.Text, "Role update failed", MessageBoxButton.OK, MessageBoxImage.Warning)
-        End Try
-    End Sub
-
-    Private Sub ToggleUserActive_Click(sender As Object, e As RoutedEventArgs)
-        If Not _viewModel.IsAdministrator Then
-            MessageBox.Show("Only an administrator can change user status.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-        If String.IsNullOrEmpty(selectedUserId) Then
-            MessageBox.Show("Please select a user first.", "Notice", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-
-        Dim targetRow = usersTable.Select($"ID = '{selectedUserId}'").FirstOrDefault()
-        If targetRow IsNot Nothing Then
-            Dim isActive = targetRow("Status").ToString() <> "Active"
-            If Convert.ToInt32(selectedUserId) = _viewModel.CurrentUserId AndAlso Not isActive Then
-                MessageBox.Show("You cannot deactivate your own administrator account.", "Action blocked", MessageBoxButton.OK, MessageBoxImage.Warning)
-                Return
-            End If
-            Try
-                _viewModel.SetUserActive(Convert.ToInt32(selectedUserId), isActive)
-                LoadUsersFromDatabase()
-                RefreshUsersGrid()
-                StatusText.Text = $"User {selectedUserId} status updated."
-            Catch ex As Exception
-                StatusText.Text = "Unable to update user status: " & ex.Message
-                MessageBox.Show(StatusText.Text, "Status update failed", MessageBoxButton.OK, MessageBoxImage.Warning)
-            End Try
-        End If
-    End Sub
-
-    Private Sub UsersPrevPage_Click(sender As Object, e As RoutedEventArgs)
-        If usersCurrentPage > 1 Then
-            usersCurrentPage -= 1
-            RefreshUsersGrid()
-        End If
-    End Sub
-
-    Private Sub UsersNextPage_Click(sender As Object, e As RoutedEventArgs)
-        usersCurrentPage += 1
-        RefreshUsersGrid()
-    End Sub
-
-    Private Sub UsersPageSelect_Click(sender As Object, e As RoutedEventArgs)
+    Private Sub EditStudentRow_Click(sender As Object, e As RoutedEventArgs)
         Dim btn = TryCast(sender, Button)
-        If btn IsNot Nothing Then
-            usersCurrentPage = Integer.Parse(btn.Content.ToString())
-            RefreshUsersGrid()
-        End If
+        Dim rowView = TryCast(btn?.Tag, DataRowView)
+        If rowView Is Nothing Then Return
+
+        editingStudentUserId = Convert.ToInt32(rowView("UserId"))
+        StudentModalTitle.Text = "Edit Student"
+        ModalStudentSaveBtn.Content = "Save Changes"
+        ModalStudentIdBox.Text = rowView("StudentID").ToString()
+        ModalStudentNameBox.Text = rowView("FullName").ToString()
+        ModalStudentEmailBox.Text = rowView("Email").ToString()
+        ModalStudentProgramBox.Text = rowView("Program").ToString()
+        ModalStudentYearBox.Text = rowView("YearLevel").ToString()
+        ModalStudentSectionBox.Text = rowView("Section").ToString()
+        ModalStudentPasswordBox.Clear()
+        ModalStudentStatusCombo.SelectedIndex = If(rowView("Status").ToString() = "ACTIVE", 0, 1)
+        StudentModalOverlay.Visibility = Visibility.Visible
     End Sub
 
-    ' =========================================================================
-    ' 3. COURSES MANAGEMENT
-    ' =========================================================================
-    Private Sub LoadInstructorOptions()
+    Private Sub CancelStudentModal_Click(sender As Object, e As RoutedEventArgs)
+        StudentModalOverlay.Visibility = Visibility.Collapsed
+    End Sub
+
+    Private Sub SaveStudentModal_Click(sender As Object, e As RoutedEventArgs)
         Try
-            Dim instructors = _viewModel.LoadInstructors()
-            Dim instructorPicker As ComboBox = TryCast(FindName("AdminCourseInstructorBox"), ComboBox)
-            instructorPicker.ItemsSource = instructors.DefaultView
-            instructorPicker.DisplayMemberPath = "FullName"
-            instructorPicker.SelectedValuePath = "UserId"
-            If instructors.Rows.Count > 0 Then instructorPicker.SelectedIndex = 0
+            Dim isActive As Boolean = (ModalStudentStatusCombo.SelectedIndex = 0)
+            _viewModel.SaveStudent(editingStudentUserId,
+                                   ModalStudentIdBox.Text,
+                                   ModalStudentNameBox.Text,
+                                   ModalStudentEmailBox.Text,
+                                   ModalStudentProgramBox.Text,
+                                   ModalStudentYearBox.Text,
+                                   ModalStudentSectionBox.Text,
+                                   ModalStudentPasswordBox.Password,
+                                   isActive)
+
+            StudentModalOverlay.Visibility = Visibility.Collapsed
+            LoadStudentsFromDatabase()
+            RefreshStudentsGrid()
+            StatusText.Text = If(editingStudentUserId.HasValue, "Student record updated successfully.", "New student registered successfully.")
         Catch ex As Exception
-            StatusText.Text = "Unable to load instructors: " & ex.Message
+            MessageBox.Show(ex.Message, "Student Save Error", MessageBoxButton.OK, MessageBoxImage.Warning)
         End Try
     End Sub
 
+    ' =========================================================================
+    ' 3. FACULTY MANAGEMENT
+    ' =========================================================================
+    Private Sub LoadFacultyFromDatabase()
+        Try
+            facultyTable = _viewModel.LoadFaculty()
+        Catch ex As Exception
+            StatusText.Text = "Unable to load faculty: " & ex.Message
+        End Try
+    End Sub
+
+    Private Sub RefreshFacultyGrid()
+        If facultyTable Is Nothing OrElse FacultyGrid Is Nothing Then Return
+
+        Dim keyword As String = If(FacultySearchBox IsNot Nothing, FacultySearchBox.Text.Trim().ToLower(), String.Empty)
+        If FacultySearchPlaceholder IsNot Nothing Then
+            FacultySearchPlaceholder.Visibility = If(String.IsNullOrEmpty(keyword), Visibility.Visible, Visibility.Collapsed)
+        End If
+
+        Dim statusFilter As String = If(FacultyStatusFilter?.SelectedItem IsNot Nothing, CType(FacultyStatusFilter.SelectedItem, ComboBoxItem).Content.ToString(), "All Statuses")
+
+        Dim filtered = facultyTable.AsEnumerable().Where(Function(r)
+                                                             Dim matchesStatus = (statusFilter = "All Statuses") OrElse r("Status").ToString().Equals(statusFilter, StringComparison.OrdinalIgnoreCase)
+                                                             Dim matchesKeyword = String.IsNullOrEmpty(keyword) OrElse
+                                                                                  r("FacultyID").ToString().ToLower().Contains(keyword) OrElse
+                                                                                  r("FullName").ToString().ToLower().Contains(keyword) OrElse
+                                                                                  r("Department").ToString().ToLower().Contains(keyword)
+                                                             Return matchesStatus AndAlso matchesKeyword
+                                                         End Function)
+
+        FacultyGrid.ItemsSource = If(filtered.Any(), filtered.CopyToDataTable().DefaultView, Nothing)
+    End Sub
+
+    Private Sub FacultySearch_TextChanged(sender As Object, e As TextChangedEventArgs)
+        RefreshFacultyGrid()
+    End Sub
+
+    Private Sub FacultyStatusFilter_Changed(sender As Object, e As SelectionChangedEventArgs)
+        RefreshFacultyGrid()
+    End Sub
+
+    Private Sub OpenAddFaculty_Click(sender As Object, e As RoutedEventArgs)
+        editingFacultyUserId = Nothing
+        FacultyModalTitle.Text = "Add Faculty"
+        ModalFacultySaveBtn.Content = "Add Faculty"
+        ModalFacultyIdBox.Clear()
+        ModalFacultyNameBox.Clear()
+        ModalFacultyEmailBox.Clear()
+        ModalFacultyDeptBox.Clear()
+        ModalFacultyPasswordBox.Clear()
+        ModalFacultyStatusCombo.SelectedIndex = 0
+        FacultyModalOverlay.Visibility = Visibility.Visible
+    End Sub
+
+    Private Sub EditFacultyRow_Click(sender As Object, e As RoutedEventArgs)
+        Dim btn = TryCast(sender, Button)
+        Dim rowView = TryCast(btn?.Tag, DataRowView)
+        If rowView Is Nothing Then Return
+
+        editingFacultyUserId = Convert.ToInt32(rowView("UserId"))
+        FacultyModalTitle.Text = "Edit Faculty"
+        ModalFacultySaveBtn.Content = "Save Changes"
+        ModalFacultyIdBox.Text = rowView("FacultyID").ToString()
+        ModalFacultyNameBox.Text = rowView("FullName").ToString()
+        ModalFacultyEmailBox.Text = rowView("Email").ToString()
+        ModalFacultyDeptBox.Text = rowView("Department").ToString()
+        ModalFacultyPasswordBox.Clear()
+        ModalFacultyStatusCombo.SelectedIndex = If(rowView("Status").ToString() = "ACTIVE", 0, 1)
+        FacultyModalOverlay.Visibility = Visibility.Visible
+    End Sub
+
+    Private Sub CancelFacultyModal_Click(sender As Object, e As RoutedEventArgs)
+        FacultyModalOverlay.Visibility = Visibility.Collapsed
+    End Sub
+
+    Private Sub SaveFacultyModal_Click(sender As Object, e As RoutedEventArgs)
+        Try
+            Dim isActive As Boolean = (ModalFacultyStatusCombo.SelectedIndex = 0)
+            _viewModel.SaveFaculty(editingFacultyUserId,
+                                   ModalFacultyIdBox.Text,
+                                   ModalFacultyNameBox.Text,
+                                   ModalFacultyEmailBox.Text,
+                                   ModalFacultyDeptBox.Text,
+                                   ModalFacultyPasswordBox.Password,
+                                   isActive)
+
+            FacultyModalOverlay.Visibility = Visibility.Collapsed
+            LoadFacultyFromDatabase()
+            RefreshFacultyGrid()
+            StatusText.Text = If(editingFacultyUserId.HasValue, "Faculty record updated successfully.", "New faculty member added successfully.")
+        Catch ex As Exception
+            MessageBox.Show(ex.Message, "Faculty Save Error", MessageBoxButton.OK, MessageBoxImage.Warning)
+        End Try
+    End Sub
+
+    ' =========================================================================
+    ' 4. CLASS / COURSE MANAGEMENT
+    ' =========================================================================
     Private Sub LoadCoursesFromDatabase()
         Try
             coursesTable = _viewModel.LoadCourses()
         Catch ex As Exception
-            StatusText.Text = "Unable to load courses: " & ex.Message
+            StatusText.Text = "Unable to load classes: " & ex.Message
         End Try
+    End Sub
+
+    Private Sub PopulateClassInstructors()
+        Dim instructors = _viewModel.LoadActiveInstructors()
+        ModalClassInstructorCombo.ItemsSource = instructors.DefaultView
+        ModalClassInstructorCombo.DisplayMemberPath = "FullName"
+        ModalClassInstructorCombo.SelectedValuePath = "UserId"
+        If instructors.Rows.Count > 0 Then ModalClassInstructorCombo.SelectedIndex = 0
     End Sub
 
     Private Sub RefreshCoursesGrid()
-        If coursesTable Is Nothing OrElse AdminCoursesGrid Is Nothing Then Return
+        If coursesTable Is Nothing OrElse ClassesGrid Is Nothing Then Return
 
-        Dim keyword As String = If(CourseSearchBox IsNot Nothing, CourseSearchBox.Text.Trim().ToLower(), String.Empty)
-        Dim rows = coursesTable.Select("1=1")
-
-        If Not String.IsNullOrEmpty(keyword) Then
-            rows = rows.Where(Function(r) r("Title").ToString().ToLower().Contains(keyword) OrElse r("CourseCode").ToString().ToLower().Contains(keyword)).ToArray()
+        Dim keyword As String = If(ClassSearchBox IsNot Nothing, ClassSearchBox.Text.Trim().ToLower(), String.Empty)
+        If ClassSearchPlaceholder IsNot Nothing Then
+            ClassSearchPlaceholder.Visibility = If(String.IsNullOrEmpty(keyword), Visibility.Visible, Visibility.Collapsed)
         End If
 
-        Dim pagedRows = rows.Skip((coursesCurrentPage - 1) * pageSize).Take(pageSize)
-        If pagedRows.Any() Then
-            AdminCoursesGrid.ItemsSource = pagedRows.CopyToDataTable().DefaultView
-        Else
-            AdminCoursesGrid.ItemsSource = Nothing
-        End If
+        Dim statusFilter As String = If(ClassStatusFilter?.SelectedItem IsNot Nothing, CType(ClassStatusFilter.SelectedItem, ComboBoxItem).Content.ToString(), "All Statuses")
 
-        If CoursesPageNumbers IsNot Nothing Then
-            UpdatePagination(CoursesPageNumbers, coursesCurrentPage, Math.Max(1, CInt(Math.Ceiling(rows.Length / CDbl(pageSize)))), AddressOf CoursesPageSelect_Click)
-        End If
+        Dim filtered = coursesTable.AsEnumerable().Where(Function(r)
+                                                             Dim matchesStatus = (statusFilter = "All Statuses") OrElse r("Status").ToString().Equals(statusFilter, StringComparison.OrdinalIgnoreCase)
+                                                             Dim matchesKeyword = String.IsNullOrEmpty(keyword) OrElse
+                                                                                  r("ClassName").ToString().ToLower().Contains(keyword) OrElse
+                                                                                  r("CourseCode").ToString().ToLower().Contains(keyword) OrElse
+                                                                                  r("ClassCode").ToString().ToLower().Contains(keyword) OrElse
+                                                                                  r("Instructor").ToString().ToLower().Contains(keyword)
+                                                             Return matchesStatus AndAlso matchesKeyword
+                                                         End Function)
+
+        ClassesGrid.ItemsSource = If(filtered.Any(), filtered.CopyToDataTable().DefaultView, Nothing)
     End Sub
 
-    Private Sub CourseSearch_TextChanged(sender As Object, e As TextChangedEventArgs)
-        If coursesTable Is Nothing Then Return
-        coursesCurrentPage = 1
+    Private Sub ClassSearch_TextChanged(sender As Object, e As TextChangedEventArgs)
         RefreshCoursesGrid()
     End Sub
 
-    Private Sub AddCourse_Click(sender As Object, e As RoutedEventArgs)
-        If Not _viewModel.IsAdministrator Then
-            MessageBox.Show("Only an administrator can create courses.", "Access denied", MessageBoxButton.OK, MessageBoxImage.Warning)
-            Return
-        End If
-        Dim code = AdminCourseCodeBox.Text.Trim()
-        Dim classCode = AdminClassCodeBox.Text.Trim()
-        Dim title = AdminCourseNameBox.Text.Trim()
-        Dim desc = AdminCourseDescriptionBox.Text.Trim()
-        Dim instructorPicker As ComboBox = TryCast(FindName("AdminCourseInstructorBox"), ComboBox)
+    Private Sub ClassStatusFilter_Changed(sender As Object, e As SelectionChangedEventArgs)
+        RefreshCoursesGrid()
+    End Sub
 
-        If String.IsNullOrWhiteSpace(code) OrElse String.IsNullOrWhiteSpace(classCode) OrElse String.IsNullOrWhiteSpace(title) OrElse instructorPicker.SelectedValue Is Nothing Then
-            MessageBox.Show("Course code, class code, course title, and instructor are required.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning)
+    Private Sub OpenAddClass_Click(sender As Object, e As RoutedEventArgs)
+        PopulateClassInstructors()
+        editingCourseId = Nothing
+        ClassModalTitle.Text = "Add Class"
+        ModalClassSaveBtn.Content = "Add Class"
+        ModalCourseCodeBox.Clear()
+        ModalClassCodeBox.Clear()
+        ModalClassNameBox.Clear()
+        ModalClassDescBox.Clear()
+        ModalClassStatusCombo.SelectedIndex = 0
+        ClassModalOverlay.Visibility = Visibility.Visible
+    End Sub
+
+    Private Sub EditClassRow_Click(sender As Object, e As RoutedEventArgs)
+        Dim btn = TryCast(sender, Button)
+        Dim rowView = TryCast(btn?.Tag, DataRowView)
+        If rowView Is Nothing Then Return
+
+        PopulateClassInstructors()
+        editingCourseId = Convert.ToInt32(rowView("CourseId"))
+        ClassModalTitle.Text = "Edit Class"
+        ModalClassSaveBtn.Content = "Save Changes"
+        ModalCourseCodeBox.Text = rowView("CourseCode").ToString()
+        ModalClassCodeBox.Text = rowView("ClassCode").ToString()
+        ModalClassNameBox.Text = rowView("ClassName").ToString()
+        ModalClassDescBox.Text = rowView("Description").ToString()
+        ModalClassInstructorCombo.SelectedValue = Convert.ToInt32(rowView("InstructorId"))
+        ModalClassStatusCombo.SelectedIndex = If(rowView("Status").ToString() = "ACTIVE", 0, 1)
+        ClassModalOverlay.Visibility = Visibility.Visible
+    End Sub
+
+    Private Sub CancelClassModal_Click(sender As Object, e As RoutedEventArgs)
+        ClassModalOverlay.Visibility = Visibility.Collapsed
+    End Sub
+
+    Private Sub SaveClassModal_Click(sender As Object, e As RoutedEventArgs)
+        If ModalClassInstructorCombo.SelectedValue Is Nothing Then
+            MessageBox.Show("Please select an active instructor.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning)
             Return
         End If
 
         Try
-            _viewModel.AddCourse(code, classCode, title, desc, Convert.ToInt32(instructorPicker.SelectedValue))
+            Dim isActive As Boolean = (ModalClassStatusCombo.SelectedIndex = 0)
+            _viewModel.SaveCourse(editingCourseId,
+                                  ModalCourseCodeBox.Text,
+                                  ModalClassCodeBox.Text,
+                                  ModalClassNameBox.Text,
+                                  ModalClassDescBox.Text,
+                                  Convert.ToInt32(ModalClassInstructorCombo.SelectedValue),
+                                  isActive)
 
-            AdminCourseCodeBox.Clear()
-            AdminClassCodeBox.Clear()
-            AdminCourseNameBox.Clear()
-            AdminCourseDescriptionBox.Clear()
+            ClassModalOverlay.Visibility = Visibility.Collapsed
             LoadCoursesFromDatabase()
             RefreshCoursesGrid()
-            StatusText.Text = $"Course {code} added successfully."
+            StatusText.Text = If(editingCourseId.HasValue, "Class updated successfully.", "New class created successfully.")
         Catch ex As Exception
-            StatusText.Text = "Unable to add course: " & ex.Message
-            MessageBox.Show(StatusText.Text, "Course not added", MessageBoxButton.OK, MessageBoxImage.Warning)
+            MessageBox.Show(ex.Message, "Class Save Error", MessageBoxButton.OK, MessageBoxImage.Warning)
         End Try
     End Sub
 
-    Private Sub CoursesPrevPage_Click(sender As Object, e As RoutedEventArgs)
-        If coursesCurrentPage > 1 Then
-            coursesCurrentPage -= 1
-            RefreshCoursesGrid()
-        End If
-    End Sub
-
-    Private Sub CoursesNextPage_Click(sender As Object, e As RoutedEventArgs)
-        coursesCurrentPage += 1
-        RefreshCoursesGrid()
-    End Sub
-
-    Private Sub CoursesPageSelect_Click(sender As Object, e As RoutedEventArgs)
-        Dim btn = TryCast(sender, Button)
-        If btn IsNot Nothing Then
-            coursesCurrentPage = Integer.Parse(btn.Content.ToString())
-            RefreshCoursesGrid()
-        End If
-    End Sub
-
     ' =========================================================================
-    ' 6. REPORTS & ANALYTICS
+    ' 5. PROFILE & PHOTO UPLOAD LOGIC
     ' =========================================================================
-    Private Sub ReportTab_Click(sender As Object, e As RoutedEventArgs)
-        Dim btn = TryCast(sender, Button)
-        If btn IsNot Nothing Then
-            SetReportTabActive(btn)
-            LoadReportView(btn.Tag.ToString())
-        End If
-    End Sub
-
-    Private Sub ReportList_Click(sender As Object, e As RoutedEventArgs)
-        Dim btn = TryCast(sender, Button)
-        If btn IsNot Nothing Then
-            LoadReportView(btn.Tag.ToString())
-        End If
-    End Sub
-
-    Private Sub SetReportTabActive(activeBtn As Button)
-        If ReportTabUser Is Nothing Then Return
-        ReportTabUser.Style = CType(FindResource("TabButton"), Style)
-        ReportTabCourse.Style = CType(FindResource("TabButton"), Style)
-        activeBtn.Style = CType(FindResource("TabButtonActive"), Style)
-    End Sub
-
-    Private Sub LoadReportView(reportTag As String)
-        If ReportTitleText Is Nothing Then Return
-
+    Private Sub LoadProfileView()
         Try
-            Dim report = _viewModel.GetReport(reportTag)
-            ReportTitleText.Text = report.Title
-            ReportText.Text = report.Content
+            Dim profile = _viewModel.GetAdminProfile()
+            ProfileCardNameText.Text = profile.FullName
+            ProfileAdminIdText.Text = $"ADMIN ID: {profile.LoginCode}"
+
+            ProfFullNameLabel.Text = profile.FullName.ToUpper()
+            ProfFullNameBox.Text = profile.FullName
+
+            ProfEmailLabel.Text = If(String.IsNullOrWhiteSpace(profile.Email), "Not set", profile.Email)
+            ProfEmailBox.Text = profile.Email
+
+            ProfContactLabel.Text = If(String.IsNullOrWhiteSpace(profile.ContactNumber), "Not set", profile.ContactNumber)
+            ProfContactBox.Text = profile.ContactNumber
+
+            ProfDepartmentLabel.Text = profile.Department
+            ProfDepartmentBox.Text = profile.Department
+
+            ProfPositionLabel.Text = profile.PositionTitle
+            ProfPositionBox.Text = profile.PositionTitle
+
+            ProfCampusLabel.Text = profile.Campus.ToUpper()
+            ProfCampusBox.Text = profile.Campus
+
+            If Not String.IsNullOrWhiteSpace(profile.ProfilePhotoPath) AndAlso File.Exists(profile.ProfilePhotoPath) Then
+                Dim bitmap As New BitmapImage()
+                bitmap.BeginInit()
+                bitmap.CacheOption = BitmapCacheOption.OnLoad
+                bitmap.UriSource = New Uri(profile.ProfilePhotoPath, UriKind.Absolute)
+                bitmap.EndInit()
+                ProfileImageBrush.ImageSource = bitmap
+            Else
+                ProfileImageBrush.ImageSource = Nothing
+            End If
+
+            SetProfileEditMode(False)
         Catch ex As Exception
-            ReportText.Text = "Unable to load report data: " & ex.Message
+            StatusText.Text = "Unable to load profile: " & ex.Message
         End Try
     End Sub
 
-    ' =========================================================================
-    ' 7. SETTINGS LOGIC
-    ' =========================================================================
-    Private Sub SettingsTab_Click(sender As Object, e As RoutedEventArgs)
-        Dim btn = TryCast(sender, Button)
-        If btn IsNot Nothing Then
-            SettingsTabGeneral.Style = CType(FindResource("TabButton"), Style)
-            SettingsTabSecurity.Style = CType(FindResource("TabButton"), Style)
-            SettingsTabNotifications.Style = CType(FindResource("TabButton"), Style)
-            SettingsTabBackup.Style = CType(FindResource("TabButton"), Style)
+    Private Sub EditProfile_Click(sender As Object, e As RoutedEventArgs)
+        SetProfileEditMode(True)
+    End Sub
 
-            btn.Style = CType(FindResource("TabButtonActive"), Style)
+    Private Sub SaveProfile_Click(sender As Object, e As RoutedEventArgs)
+        Try
+            _viewModel.SaveAdminProfile(ProfFullNameBox.Text,
+                                        ProfEmailBox.Text,
+                                        ProfContactBox.Text,
+                                        ProfDepartmentBox.Text,
+                                        ProfPositionBox.Text,
+                                        ProfCampusBox.Text)
+            LoadProfileView()
+            StatusText.Text = "Profile information updated successfully."
+        Catch ex As Exception
+            MessageBox.Show(ex.Message, "Profile Save Error", MessageBoxButton.OK, MessageBoxImage.Warning)
+        End Try
+    End Sub
 
-            Dim tab = btn.Tag.ToString()
-            If tab = "general" Then
-                SettingsGeneralPanel.Visibility = Visibility.Visible
-                SettingsStubText.Visibility = Visibility.Collapsed
-                SettingsTitleText.Text = "General Settings"
-            Else
-                SettingsGeneralPanel.Visibility = Visibility.Collapsed
-                SettingsStubText.Visibility = Visibility.Visible
-                SettingsTitleText.Text = $"{btn.Content} Settings"
-                SettingsStubText.Text = $"{btn.Content} settings are unavailable because the current database schema does not store them."
-            End If
+    Private Sub ChangeProfilePhoto_Click(sender As Object, e As RoutedEventArgs)
+        Dim dialog As New OpenFileDialog With {
+            .Title = "Select Profile Photo",
+            .Filter = "Image Files (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp"
+        }
+
+        If dialog.ShowDialog() = True Then
+            Try
+                _viewModel.SaveAdminPhoto(dialog.FileName)
+                LoadProfileView()
+                StatusText.Text = "Profile photo updated successfully."
+            Catch ex As Exception
+                MessageBox.Show(ex.Message, "Photo Upload Error", MessageBoxButton.OK, MessageBoxImage.Warning)
+            End Try
         End If
     End Sub
 
-    ' =========================================================================
-    ' REUSABLE PAGINATION HELPER
-    ' =========================================================================
-    Private Sub UpdatePagination(container As ItemsControl, currentPage As Integer, totalPages As Integer, clickHandler As RoutedEventHandler)
-        container.Items.Clear()
-        For i As Integer = 1 To totalPages
-            Dim pageBtn As New Button With {
-                .Content = i.ToString(),
-                .Style = CType(FindResource(If(i = currentPage, "PageButtonActive", "PageButton")), Style)
-            }
-            AddHandler pageBtn.Click, clickHandler
-            container.Items.Add(pageBtn)
-        Next
+    Private Sub SetProfileEditMode(isEditing As Boolean)
+        EditProfileButton.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
+        SaveProfileButton.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)
+
+        ProfFullNameLabel.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
+        ProfFullNameBox.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)
+
+        ProfEmailLabel.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
+        ProfEmailBox.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)
+
+        ProfContactLabel.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
+        ProfContactBox.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)
+
+        ProfDepartmentLabel.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
+        ProfDepartmentBox.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)
+
+        ProfPositionLabel.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
+        ProfPositionBox.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)
+
+        ProfCampusLabel.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
+        ProfCampusBox.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)
     End Sub
 
 End Class
