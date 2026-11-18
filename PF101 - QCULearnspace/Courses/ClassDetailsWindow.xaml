@@ -2,6 +2,10 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PF101___QCULearnspace"
+             UseLayoutRounding="True"
+             SnapsToDevicePixels="True"
+             TextOptions.TextFormattingMode="Display"
+             RenderOptions.BitmapScalingMode="HighQuality"
              Background="{StaticResource BrandBackgroundBrush}">
     <UserControl.Resources>
         <Style x:Key="PopupPrimaryButton" TargetType="Button">
@@ -979,13 +983,13 @@
             </Grid>
 
             <Grid Grid.RowSpan="2" Visibility="{Binding AnyPopupVisibility}">
-                <Border Background="#66101840" Margin="1229,842,-1229,-842">
+                <Border Background="#66101840">
                     <Border.InputBindings>
                         <MouseBinding MouseAction="LeftClick" Command="{Binding ClosePopupCommand}" />
                     </Border.InputBindings>
                 </Border>
 
-                <Border Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AnnouncementPopupVisibility}" Margin="1062,331,-615,-117">
+                <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AnnouncementPopupVisibility}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -1004,7 +1008,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="560" HorizontalAlignment="Left" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding MaterialPopupVisibility}" Margin="-871,-107,0,312">
+                <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding MaterialPopupVisibility}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -1028,7 +1032,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="640" HorizontalAlignment="Left" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AssignmentPopupVisibility}" Margin="367,657,0,-580">
+                <Border Width="640" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AssignmentPopupVisibility}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
@@ -1067,7 +1071,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Width="560" HorizontalAlignment="Left" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding SubmitPopupVisibility}" Margin="-231,657,0,-530">
+                <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding SubmitPopupVisibility}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
                     </Border.Effect>
