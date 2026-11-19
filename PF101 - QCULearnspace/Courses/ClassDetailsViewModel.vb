@@ -23,6 +23,7 @@ Public Class ClassDetailsViewModel
     Private _announcements As DataTable
     Private _activities As DataTable
     Private _submissions As DataTable
+    Private _quizzes As DataTable
     Private _submissionSearchText As String
     Private _createQuizPopupVisibility As Visibility = Visibility.Collapsed
     Private _quizTitle As String
@@ -79,6 +80,7 @@ Public Class ClassDetailsViewModel
         OpenCreateQuizPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("quiz"))
         GradeSubmissionCommand = New RelayCommand(Sub(parameter) GradeSubmission(TryCast(parameter, DataRowView)))
         OpenActivityAttachmentCommand = New RelayCommand(Sub(parameter) OpenActivityAttachment(TryCast(parameter, String)))
+        OpenQuizCommand = New RelayCommand(Sub(parameter) OpenQuiz(TryCast(parameter, String)))
         OpenSelectedActivityAttachmentCommand = New RelayCommand(Sub(parameter) OpenActivityAttachment(SelectedActivityAttachmentPath), Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivityAttachmentPath))
         OpenSelectedSubmissionFileCommand = New RelayCommand(Sub(parameter) OpenActivityAttachment(SelectedActivitySubmissionFilePath), Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivitySubmissionFilePath))
         OpenMaterialPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("material"))
@@ -101,7 +103,12 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property OpenCreateQuizPopupCommand As RelayCommand
     Public ReadOnly Property CloseCreateQuizPopupCommand As RelayCommand
     Public ReadOnly Property CreateQuizCommand As RelayCommand
-    Public ReadOnly Property Quizzes As IEnumerable
+    Public ReadOnly Property OpenQuizCommand As RelayCommand
+    Public ReadOnly Property Quizzes As DataView
+        Get
+            Return If(_quizzes Is Nothing, Nothing, _quizzes.DefaultView)
+        End Get
+    End Property
     Public ReadOnly Property OpenCreateSubmissionPopupCommand As RelayCommand
     Public ReadOnly Property CreateSubmissionCommand As RelayCommand
     Public ReadOnly Property GradeSubmissionCommand As RelayCommand
@@ -644,6 +651,9 @@ Public Class ClassDetailsViewModel
                 _materials = GetTable(conn, "SELECT lm.title AS Title, lm.description AS Description, lm.file_type AS Type, lm.uploaded_at AS Date, lm.file_path AS FilePath, u.full_name AS 'Uploaded By' FROM learning_materials lm INNER JOIN users u ON u.user_id = lm.uploaded_by WHERE lm.course_id = @course_id ORDER BY lm.uploaded_at DESC")
                 _announcements = GetTable(conn, "SELECT a.title AS Title, a.content AS Content, u.full_name AS Author, a.created_at AS Date FROM announcements a INNER JOIN users u ON u.user_id = a.posted_by WHERE a.course_id = @course_id AND a.is_active = 1 ORDER BY a.created_at DESC")
                 _activities = GetTable(conn, "SELECT activity_id AS ID, title AS Title, description AS Description, type AS Type, due_date AS 'Due Date', max_score AS 'Max Score', attachment_path AS AttachmentPath FROM activities WHERE course_id = @course_id ORDER BY due_date")
+                If _isStudent Then
+                    _quizzes = GetTable(conn, "SELECT title AS Title," & "CONCAT('Due: ', COALESCE(DATE_FORMAT(due_date, '%b %d, %Y %h:%i %p'), 'No deadline')) AS Details" & "FROM quizzes" & "quiz_url AS QuizUrl" & "FROM quizzes" & "WHERE course_id = @course_id" & "ORDER BY due_date IS NULL, due_date ASC")
+                End If
                 If _canManageCourse Then
                     _submissions = GetTable(conn, "SELECT s.activity_id AS ActivityId, s.user_id AS UserId, u.full_name AS Student, a.title AS Assignment, s.submitted_at AS 'Submitted At', s.status AS Status, COALESCE(s.grade, '--') AS Grade, s.file_path AS 'File Path', s.content AS Content FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id INNER JOIN users u ON u.user_id = s.user_id WHERE a.course_id = @course_id ORDER BY s.submitted_at DESC")
                     _students = GetTable(conn, "SELECT u.full_name AS Student, cm.joined_at AS 'Joined At' FROM course_members cm INNER JOIN users u ON u.user_id = cm.user_id WHERE cm.course_id = @course_id AND cm.role_in_course = 'student' ORDER BY u.full_name")
@@ -655,6 +665,7 @@ Public Class ClassDetailsViewModel
             OnPropertyChanged(NameOf(Materials))
             OnPropertyChanged(NameOf(Announcements))
             OnPropertyChanged(NameOf(Activities))
+            OnPropertyChanged(NameOf(Quizzes))
             OnPropertyChanged(NameOf(SelectedActivityAttachmentPath))
             OnPropertyChanged(NameOf(Submissions))
             OnPropertyChanged(NameOf(Students))
@@ -792,6 +803,7 @@ Public Class ClassDetailsViewModel
             If Not _isStudent Then Throw New UnauthorizedAccessException("Only enrolled students can submit assignments.")
             If Not SelectedActivityId.HasValue Then Throw New ArgumentException("Select an assignment first.")
             If String.IsNullOrWhiteSpace(SubmissionFilePath) AndAlso String.IsNullOrWhiteSpace(SubmissionContent) Then Throw New ArgumentException("Attach a file or enter submission content.")
+            If Not String.IsNullOrWhiteSpace(SubmissionFilePath) AndAlso Not IO.File.Exists(SubmissionFilePath.Trim()) Then Throw New IO.FileNotFoundException("The selected file could not be found.")
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
                 Using activity As New MySqlCommand("SELECT COUNT(*) FROM activities a INNER JOIN course_members cm ON cm.course_id = a.course_id WHERE a.activity_id = @activity_id AND a.course_id = @course_id AND cm.user_id = @user_id AND cm.role_in_course = 'student'", conn)
@@ -1025,6 +1037,26 @@ Public Class ClassDetailsViewModel
             StatusMessage = "Course photo changed."
         Catch ex As Exception
             StatusMessage = "Unable to load the photo: " & ex.Message
+        End Try
+    End Sub
+
+    Private Sub OpenQuiz(quizUrl As String)
+        If String.IsNullOrWhiteSpace(quizUrl) Then
+            StatusMessage = "Quiz link is unavailable."
+        End If
+
+        Dim parsedUri As Uri
+        If Not Uri.TryCreate(quizUrl, UriKind.Absolute, parsedUri) OrElse
+                (parsedUri.Scheme <> Uri.UriSchemeHttp AndAlso
+                parsedUri.Scheme <> Uri.UriSchemeHttps) Then
+            StatusMessage = "Invalid quiz link."
+            Return
+        End If
+
+        Try
+            Process.Start(New ProcessStartInfo(quizUrl) With {.UseShellExecute = True})
+        Catch ex As Exception
+            StatusMessage = "Unable to open the quiz link."
         End Try
     End Sub
 End Class

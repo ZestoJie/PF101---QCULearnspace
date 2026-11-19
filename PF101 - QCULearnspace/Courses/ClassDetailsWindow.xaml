@@ -424,14 +424,37 @@
                                         <Button Content="Open my submitted file" Command="{Binding OpenSelectedSubmissionFileCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
                                     </StackPanel>
                                 </Border>
-                                <DataGrid ItemsSource="{Binding Activities}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" SelectedValuePath="ID" SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}">
+                                <DataGrid ItemsSource="{Binding Activities}"
+                                          AutoGenerateColumns="False"
+                                          IsReadOnly="True"
+                                          CanUserAddRows="False"
+                                          SelectedValuePath="ID"
+                                          SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}"
+                                          SelectionMode="Single"
+                                          SelectionUnit="FullRow">
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="Attachment">
+                                        <DataGridTextColumn Header="Assignment"
+                                                            Binding="{Binding Title}"
+                                                            Width="2*"/>
+                                        <DataGridTextColumn Header="Description"
+                                                            Binding="{Binding Description}"
+                                                            Width="2*"/>
+                                        <DataGridTextColumn Header="Type"
+                                                            Binding="{Binding Type}"
+                                                            Width="*"/>
+                                        <DataGridTextColumn Header="Due Date"
+                                                            Binding="{Binding [Due Date], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}"
+                                                            Width="*"/>
+                                        <DataGridTextColumn Header="Max Score"
+                                                            Binding="{Binding [Max Score]}"
+                                                            Width="*"/>
+
+                                        <DataGridTemplateColumn Header="Attachment" Width="Auto">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Button Content="Open"
-                                            Command="{Binding DataContext.OpenActivityAttachmentCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
-                                            CommandParameter="{Binding AttachmentPath}" />
+                                                            Command="{Binding DataContext.OpenActivityAttachmentCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                                            CommandParameter="{Binding AttachmentPath}"/>
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
@@ -491,7 +514,8 @@
         Foreground="#1A1A1A"
         BorderThickness="0"
         FontWeight="Bold"
-        Cursor="Hand">
+        Cursor="Hand"
+        Visibility="{Binding InstructorVisibility}">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
                                                 <Border Background="{TemplateBinding Background}"
@@ -570,16 +594,16 @@
                                            Margin="0,2,0,0" />
                                                     </StackPanel>
 
-                                                    <Border Grid.Column="2"
-                                    CornerRadius="12"
-                                    Padding="12,6"
-                                    VerticalAlignment="Center"
-                                    Background="{Binding ButtonBackground}">
-                                                        <TextBlock Text="{Binding ActionText}"
-                                           FontSize="11"
-                                           FontWeight="Bold"
-                                           Foreground="{Binding ButtonForeground}" />
-                                                    </Border>
+                                                    <Button Grid.Column="2"
+                                                            Content="Open Quiz"
+                                                            Command="{Binding DataContext.OpenQuizCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                            CommandParameter="{Binding QuizUrl}"
+                                                            Padding="12,6"
+                                                            Background="#DBEAFE"
+                                                            Foreground="#1E246B"
+                                                            BorderThickness="0"
+                                                            FontWeight="Bold"
+                                                            Cursor="Hand"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </ListView.ItemTemplate>
@@ -715,7 +739,7 @@
                             CellStyle="{StaticResource TableCell}" />
 
                                             <DataGridTextColumn Header="Submitted Date"
-                            Binding="{Binding [Submitted At], StringFormat={}{0:MMM d, yyyy}}"
+                            Binding="{Binding [Submitted At], StringFormat='{}{0:MMM d, yyyy}'}"
                             Width="1.2*"
                             CellStyle="{StaticResource TableCell}" />
 
@@ -748,7 +772,62 @@
                                 </Border>
                             </Grid>
                         </TabItem>
-                        
+
+
+                        <TabItem Header="Submissions"
+         Visibility="{Binding StudentVisibility}">
+                            <Grid Margin="10">
+                                <Border Padding="10"
+                CornerRadius="12"
+                BorderBrush="#E1E6EF"
+                BorderThickness="1"
+                Background="White">
+
+                                    <DataGrid ItemsSource="{Binding Submissions}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserAddRows="False"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal"
+                      RowHeaderWidth="0"
+                      Background="White"
+                      BorderThickness="0">
+
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Assignment"
+                                        Binding="{Binding Assignment}"
+                                        Width="2*" />
+
+                                            <DataGridTextColumn Header="Submitted Date"
+                                        Binding="{Binding [Submitted At], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}"
+                                        Width="1.5*" />
+
+                                            <DataGridTextColumn Header="Status"
+                                        Binding="{Binding Status}"
+                                        Width="*" />
+
+                                            <DataGridTextColumn Header="Grade"
+                                        Binding="{Binding Grade}"
+                                        Width="*" />
+
+                                            <DataGridTemplateColumn Header="File"
+                                            Width="Auto">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Button Content="Open"
+                                        Command="{Binding DataContext.OpenActivityAttachmentCommand,
+                                            RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                        CommandParameter="{Binding [File Path]}" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Border>
+                            </Grid>
+                        </TabItem>
+
+
                         <TabItem Header="Students" Visibility="{Binding InstructorVisibility}">
                                 <Grid Margin="10">
                                     <Grid.RowDefinitions>
