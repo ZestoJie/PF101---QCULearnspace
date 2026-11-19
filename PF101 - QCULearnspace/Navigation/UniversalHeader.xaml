@@ -3,10 +3,10 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PF101___QCULearnspace"
-             Height="92">
+             Height="82">
     <Border Background="{StaticResource BrandDarkNavyBrush}"
             BorderThickness="0">
-        <Grid Margin="30,0">
+        <Grid Margin="28,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="58" />
                 <ColumnDefinition Width="*" />
@@ -22,7 +22,7 @@
                     Padding="0">
                 <TextBlock Text="☰"
                            FontFamily="Segoe UI Symbol"
-                           FontSize="26"
+                           FontSize="24"
                            Foreground="White"
                            VerticalAlignment="Center"
                            HorizontalAlignment="Left" />
@@ -31,11 +31,11 @@
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock Text="{Binding PageTitle, RelativeSource={RelativeSource AncestorType={x:Type local:UniversalHeader}}}"
                            Foreground="White"
-                           FontSize="26"
+                            FontSize="24"
                            FontWeight="Bold" />
                 <TextBlock Text="{Binding PageSubtitle, RelativeSource={RelativeSource AncestorType={x:Type local:UniversalHeader}}}"
                            Foreground="#D9DCEF"
-                           FontSize="13"
+                            FontSize="11"
                            Margin="0,4,0,0" />
             </StackPanel>
 
