@@ -157,7 +157,7 @@ Public Class ClassDetailsViewModel
 
         OpenSubmitPopupCommand = New RelayCommand(
             Sub(parameter) ShowPopup("submit"),
-            Function(parameter) _isStudent AndAlso SelectedActivityNeedsSubmission)
+            Function(parameter) _isStudent)
 
         OpenGradePopupCommand = New RelayCommand(
             Sub(parameter) OpenGradePopup(TryCast(parameter, DataRowView)),

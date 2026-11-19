@@ -79,8 +79,16 @@ Public Class ProfileViewModel
             Return _role
         End Get
         Set(value As String)
-            SetProperty(_role, value)
+            If SetProperty(_role, value) Then
+                OnPropertyChanged(NameOf(RoleDisplay))
+            End If
         End Set
+    End Property
+
+    Public ReadOnly Property RoleDisplay As String
+        Get
+            Return If(Role, String.Empty).ToUpperInvariant()
+        End Get
     End Property
 
     Public ReadOnly Property ProfileName As String
