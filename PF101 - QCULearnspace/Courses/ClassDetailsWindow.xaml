@@ -7,6 +7,7 @@
              TextOptions.TextFormattingMode="Display"
              RenderOptions.BitmapScalingMode="HighQuality"
              Background="{StaticResource BrandBackgroundBrush}">
+
     <UserControl.Resources>
         <Style x:Key="PopupPrimaryButton" TargetType="Button">
             <Setter Property="Background" Value="#F5AA00" />
@@ -21,18 +22,24 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="8">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
                         </Border>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="PopupCancelButton" TargetType="Button" BasedOn="{StaticResource PopupPrimaryButton}">
+
+        <Style x:Key="PopupCancelButton"
+               TargetType="Button"
+               BasedOn="{StaticResource PopupPrimaryButton}">
             <Setter Property="Background" Value="#D7E6F6" />
             <Setter Property="Foreground" Value="#1E3A5F" />
             <Setter Property="MinWidth" Value="100" />
         </Style>
+
         <Style x:Key="PopupField" TargetType="TextBox">
             <Setter Property="Height" Value="40" />
             <Setter Property="Padding" Value="10,6" />
@@ -42,6 +49,7 @@
             <Setter Property="Background" Value="White" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
+
         <Style x:Key="OverviewCard" TargetType="Border">
             <Setter Property="Background" Value="White" />
             <Setter Property="BorderBrush" Value="#E1E4EF" />
@@ -51,30 +59,39 @@
             <Setter Property="Margin" Value="0,0,14,0" />
             <Setter Property="Effect">
                 <Setter.Value>
-                    <DropShadowEffect BlurRadius="12" ShadowDepth="3" Opacity="0.16" Color="#555555" />
+                    <DropShadowEffect BlurRadius="12"
+                                      ShadowDepth="3"
+                                      Opacity="0.16"
+                                      Color="#555555" />
                 </Setter.Value>
             </Setter>
         </Style>
+
         <Style x:Key="OverviewHeading" TargetType="TextBlock">
             <Setter Property="Foreground" Value="#1E246B" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
     </UserControl.Resources>
+
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="215" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
+
         <local:MainNavigation Grid.Column="0" CurrentPage="Classes" />
+
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="92" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
+
             <local:UniversalHeader Grid.Row="0"
                                    PageTitle="Class Details"
                                    PageSubtitle="{Binding CourseTitle}" />
+
             <Grid Grid.Row="1" Margin="26">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -82,15 +99,15 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- Database-style icon -->
+                <!-- COURSE HEADER -->
                 <Border Grid.Row="0"
-        Margin="0,0,0,14"
-        MinHeight="120"
-        Padding="16"
-        CornerRadius="8"
-        BorderBrush="#141D4A"
-        BorderThickness="1"
-        Background="#1E246B">
+                        Margin="0,0,0,14"
+                        MinHeight="120"
+                        Padding="16"
+                        CornerRadius="8"
+                        BorderBrush="#141D4A"
+                        BorderThickness="1"
+                        Background="#1E246B">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="60" />
@@ -99,104 +116,90 @@
                         </Grid.ColumnDefinitions>
 
                         <Border Grid.Column="0"
-                Width="52"
-                Height="52"
-                CornerRadius="26"
-                VerticalAlignment="Top"
-                Background="#283A73"
-                BorderBrush="#AFC8FF"
-                BorderThickness="1">
-                            <Border Grid.Column="0"
-        Width="52"
-        Height="52"
-        CornerRadius="26"
-        ClipToBounds="True"
-        VerticalAlignment="Top"
-        Background="#283A73"
-        BorderBrush="#AFC8FF"
-        BorderThickness="1">
-                                <Image Source="{Binding CourseIcon}"
-           Stretch="UniformToFill" />
-                                
-                            </Border>
-                            
-                            
+                                Width="52"
+                                Height="52"
+                                CornerRadius="26"
+                                ClipToBounds="True"
+                                VerticalAlignment="Top"
+                                Background="#283A73"
+                                BorderBrush="#AFC8FF"
+                                BorderThickness="1">
+                            <Image Source="{Binding CourseIcon}"
+                                   Stretch="UniformToFill" />
                         </Border>
-
-                        
 
                         <StackPanel Grid.Column="1" Margin="12,0">
                             <TextBlock Text="{Binding CourseTitle}"
-                       FontSize="20"
-                       FontWeight="SemiBold"
-                       Foreground="White"
-                       TextWrapping="Wrap" />
+                                       FontSize="20"
+                                       FontWeight="SemiBold"
+                                       Foreground="White"
+                                       TextWrapping="Wrap" />
 
                             <TextBlock Text="{Binding CourseMeta}"
-                       Margin="0,4,0,0"
-                       FontSize="12"
-                       Foreground="#D4DEFF"
-                       TextWrapping="Wrap" />
+                                       Margin="0,4,0,0"
+                                       FontSize="12"
+                                       Foreground="#D4DEFF"
+                                       TextWrapping="Wrap" />
 
                             <TextBlock Text="{Binding Instructor}"
-                       Margin="0,3,0,0"
-                       FontSize="12"
-                       Foreground="#D4DEFF"
-                       TextWrapping="Wrap" />
+                                       Margin="0,3,0,0"
+                                       FontSize="12"
+                                       Foreground="#D4DEFF"
+                                       TextWrapping="Wrap" />
 
                             <TextBlock Text="{Binding Description}"
-                       Margin="0,5,0,0"
-                       FontSize="12"
-                       Foreground="#E6EBFF"
-                       TextWrapping="Wrap" />
+                                       Margin="0,5,0,0"
+                                       FontSize="12"
+                                       Foreground="#E6EBFF"
+                                       TextWrapping="Wrap" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="2"
-            Margin="12,0,0,0"
-            VerticalAlignment="Top">
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Top">
 
-                            <Button Grid.Column="2"
-        Content="Copy invite code"
-        Command="{Binding CopyInviteCodeCommand}"
-        Visibility="{Binding CopyInviteVisibility}"
-        Width="145"
-        Height="38"
-        Background="#F5AA00"
-        Foreground="#1A1A1A"
-        BorderThickness="0"
-        Margin="12,0,0,0"
-        Padding="10,6"
-        FontWeight="Bold">
+                            <Button Content="Copy invite code"
+                                    Command="{Binding CopyInviteCodeCommand}"
+                                    Visibility="{Binding CopyInviteVisibility}"
+                                    Width="145"
+                                    Height="38"
+                                    Background="#F5AA00"
+                                    Foreground="#1A1A1A"
+                                    BorderThickness="0"
+                                    Margin="12,0,0,0"
+                                    Padding="10,6"
+                                    FontWeight="Bold">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border Background="{TemplateBinding Background}"
-                    CornerRadius="6"
-                    Padding="{TemplateBinding Padding}">
+                                                CornerRadius="6"
+                                                Padding="{TemplateBinding Padding}">
                                             <ContentPresenter HorizontalAlignment="Center"
-                                  VerticalAlignment="Center" />
+                                                              VerticalAlignment="Center" />
                                         </Border>
                                     </ControlTemplate>
                                 </Button.Template>
                             </Button>
 
                             <Button Content="Change photo"
-        Command="{Binding ChangeCourseIconCommand}"
-        Width="130"
-        Height="25"
-        Background="#F5AA00"
-        Foreground="#1A1A1A"
-        BorderThickness="0"
-        Margin="12,8,0,0"
-        FontSize="10"                            
-        Padding="10,6"
-        FontWeight="Bold">
+                                    Command="{Binding ChangeCourseIconCommand}"
+                                    Visibility="{Binding InstructorVisibility}"
+                                    Width="130"
+                                    Height="25"
+                                    Background="#F5AA00"
+                                    Foreground="#1A1A1A"
+                                    BorderThickness="0"
+                                    Margin="12,8,0,0"
+                                    FontSize="10"
+                                    Padding="10,6"
+                                    FontWeight="Bold">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border Background="{TemplateBinding Background}"
-                    CornerRadius="6"
-                    Padding="{TemplateBinding Padding}">
+                                                CornerRadius="6"
+                                                Padding="{TemplateBinding Padding}">
                                             <ContentPresenter HorizontalAlignment="Center"
-                                  VerticalAlignment="Center" />
+                                                              VerticalAlignment="Center" />
                                         </Border>
                                     </ControlTemplate>
                                 </Button.Template>
@@ -204,25 +207,25 @@
                         </StackPanel>
                     </Grid>
                 </Border>
+
+                <!-- MAIN CLASS CONTENT -->
                 <Border Grid.Row="1"
-        Background="White"
-        BorderBrush="#DCE3EF"
-        BorderThickness="1"
-        CornerRadius="12"
-        Padding="8"
-                        >
+                        Background="White"
+                        BorderBrush="#DCE3EF"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="8">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="14"
-                          ShadowDepth="3"
-                          Opacity="0.12"
-                          Color="#000000" />
+                                          ShadowDepth="3"
+                                          Opacity="0.12"
+                                          Color="#000000" />
                     </Border.Effect>
 
-                    <TabControl Grid.Row="1"
-            SelectedIndex="{Binding SelectedTabIndex, Mode=OneWay}"
-            Background="Transparent"
-            BorderThickness="0"
-            Padding="0">
+                    <TabControl SelectedIndex="{Binding SelectedTabIndex, Mode=OneWay}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="0">
 
                         <TabControl.Template>
                             <ControlTemplate TargetType="TabControl">
@@ -232,29 +235,27 @@
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
 
-                                    <!-- Separate bordered box for the tab strip -->
                                     <Border Grid.Row="0"
-                        Background="#E8EEF8"
-                        BorderBrush="#DCE3EF"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="4">
+                                            Background="#E8EEF8"
+                                            BorderBrush="#DCE3EF"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="4">
                                         <TabPanel IsItemsHost="True"
-                              KeyboardNavigation.TabIndex="0" />
+                                                  KeyboardNavigation.TabIndex="0" />
                                     </Border>
 
-                                    <!-- Content panel -->
                                     <Border Grid.Row="1"
-                        Background="White"
-                        BorderBrush="#DCE3EF"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="10"
-                        Margin="0,10,0,0">
+                                            Background="White"
+                                            BorderBrush="#DCE3EF"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="10"
+                                            Margin="0,10,0,0">
                                         <ContentPresenter x:Name="PART_SelectedContentHost"
-                                      ContentSource="SelectedContent"
-                                      KeyboardNavigation.TabIndex="1"
-                                      KeyboardNavigation.DirectionalNavigation="Contained" />
+                                                          ContentSource="SelectedContent"
+                                                          KeyboardNavigation.TabIndex="1"
+                                                          KeyboardNavigation.DirectionalNavigation="Contained" />
                                     </Border>
                                 </Grid>
                             </ControlTemplate>
@@ -274,29 +275,29 @@
                                     <Setter.Value>
                                         <ControlTemplate TargetType="TabItem">
                                             <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                Padding="{TemplateBinding Padding}"
-                                SnapsToDevicePixels="True">
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                    Padding="{TemplateBinding Padding}"
+                                                    SnapsToDevicePixels="True">
                                                 <ContentPresenter ContentSource="Header"
-                                              HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              RecognizesAccessKey="True" />
+                                                                  HorizontalAlignment="Center"
+                                                                  VerticalAlignment="Center"
+                                                                  RecognizesAccessKey="True" />
                                             </Border>
 
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsSelected" Value="True">
                                                     <Setter TargetName="Bd"
-                                        Property="Background"
-                                        Value="#0E1A4D" />
+                                                            Property="Background"
+                                                            Value="#0E1A4D" />
                                                     <Setter Property="Foreground" Value="White" />
                                                     <Setter TargetName="Bd"
-                                        Property="BorderBrush"
-                                        Value="#F4B400" />
+                                                            Property="BorderBrush"
+                                                            Value="#F4B400" />
                                                     <Setter TargetName="Bd"
-                                        Property="BorderThickness"
-                                        Value="0,0,0,3" />
+                                                            Property="BorderThickness"
+                                                            Value="0,0,0,3" />
                                                 </Trigger>
 
                                                 <Trigger Property="IsMouseOver" Value="True">
@@ -315,6 +316,7 @@
                             </ItemsPanelTemplate>
                         </TabControl.ItemsPanel>
 
+                        <!-- OVERVIEW TAB -->
                         <TabItem Header="Overview">
                             <Grid Margin="4">
                                 <Grid.ColumnDefinitions>
@@ -323,23 +325,48 @@
                                     <ColumnDefinition Width="1.25*" />
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.Column="0" Style="{StaticResource OverviewCard}">
+                                <Border Grid.Column="0"
+                                        Style="{StaticResource OverviewCard}">
                                     <StackPanel>
-                                        <TextBlock Text="Class Information" Style="{StaticResource OverviewHeading}" />
-                                        <Border Height="1" Background="#D7DEEC" Margin="0,8,0,12" />
-                                        <TextBlock Text="Schedule" FontWeight="SemiBold" Foreground="#263B78" />
-                                        <TextBlock Text="{Binding CourseMeta}" Foreground="#3E5688" Margin="0,2,0,14" TextWrapping="Wrap" />
-                                        <TextBlock Text="Instructor" FontWeight="SemiBold" Foreground="#263B78" />
-                                        <TextBlock Text="{Binding Instructor}" Foreground="#3E5688" Margin="0,2,0,14" TextWrapping="Wrap" />
-                                        <TextBlock Text="Class Code" FontWeight="SemiBold" Foreground="#263B78" />
-                                        <TextBlock Text="{Binding InviteCode}" Foreground="#3E5688" Margin="0,2,0,0" />
+                                        <TextBlock Text="Class Information"
+                                                   Style="{StaticResource OverviewHeading}" />
+                                        <Border Height="1"
+                                                Background="#D7DEEC"
+                                                Margin="0,8,0,12" />
+
+                                        <TextBlock Text="Schedule"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#263B78" />
+                                        <TextBlock Text="{Binding CourseMeta}"
+                                                   Foreground="#3E5688"
+                                                   Margin="0,2,0,14"
+                                                   TextWrapping="Wrap" />
+
+                                        <TextBlock Text="Instructor"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#263B78" />
+                                        <TextBlock Text="{Binding Instructor}"
+                                                   Foreground="#3E5688"
+                                                   Margin="0,2,0,14"
+                                                   TextWrapping="Wrap" />
+
+                                        <TextBlock Text="Class Code"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#263B78" />
+                                        <TextBlock Text="{Binding InviteCode}"
+                                                   Foreground="#3E5688"
+                                                   Margin="0,2,0,0" />
                                     </StackPanel>
                                 </Border>
 
-                                <Border Grid.Column="1" Style="{StaticResource OverviewCard}">
+                                <Border Grid.Column="1"
+                                        Style="{StaticResource OverviewCard}">
                                     <StackPanel>
-                                        <TextBlock Text="Course Description" Style="{StaticResource OverviewHeading}" />
-                                        <Border Height="1" Background="#D7DEEC" Margin="0,8,0,12" />
+                                        <TextBlock Text="Course Description"
+                                                   Style="{StaticResource OverviewHeading}" />
+                                        <Border Height="1"
+                                                Background="#D7DEEC"
+                                                Margin="0,8,0,12" />
                                         <TextBlock Text="{Binding Description}"
                                                    Foreground="#263B78"
                                                    TextWrapping="Wrap"
@@ -347,18 +374,35 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Grid.Column="2" Style="{StaticResource OverviewCard}" Margin="0">
+                                <Border Grid.Column="2"
+                                        Style="{StaticResource OverviewCard}"
+                                        Margin="0">
                                     <DockPanel>
-                                        <TextBlock DockPanel.Dock="Top" Text="Upcoming Activities" Style="{StaticResource OverviewHeading}" />
-                                        <Border DockPanel.Dock="Top" Height="1" Background="#D7DEEC" Margin="0,8,0,10" />
+                                        <TextBlock DockPanel.Dock="Top"
+                                                   Text="Upcoming Activities"
+                                                   Style="{StaticResource OverviewHeading}" />
+                                        <Border DockPanel.Dock="Top"
+                                                Height="1"
+                                                Background="#D7DEEC"
+                                                Margin="0,8,0,10" />
+
                                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                                             <ItemsControl ItemsSource="{Binding Activities}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Margin="0,0,0,12">
-                                                            <TextBlock Text="{Binding Title}" Foreground="#263B78" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                            <TextBlock Text="{Binding Type}" Foreground="#263B78" FontSize="11" Margin="0,2,0,0" />
-                                                            <TextBlock Text="{Binding [Due Date], StringFormat=Due: {0}}" Foreground="#53627B" FontSize="11" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{Binding Title}"
+                                                                       Foreground="#263B78"
+                                                                       FontWeight="SemiBold"
+                                                                       TextWrapping="Wrap" />
+                                                            <TextBlock Text="{Binding Type}"
+                                                                       Foreground="#263B78"
+                                                                       FontSize="11"
+                                                                       Margin="0,2,0,0" />
+                                                            <TextBlock Text="{Binding [Due Date], StringFormat=Due: {0}}"
+                                                                       Foreground="#53627B"
+                                                                       FontSize="11"
+                                                                       TextWrapping="Wrap" />
                                                         </StackPanel>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
@@ -369,69 +413,122 @@
                             </Grid>
                         </TabItem>
 
+                        <!-- MATERIALS TAB -->
                         <TabItem Header="Materials">
                             <DockPanel Margin="10">
                                 <Button DockPanel.Dock="Top"
-                        Content="Upload material"
-                        Style="{StaticResource GoldButton}"
-                        Command="{Binding OpenMaterialPopupCommand}"
-                        Visibility="{Binding InstructorVisibility}"
-                        HorizontalAlignment="Right"
-                        Margin="0,0,0,10" />
-                                <DataGrid ItemsSource="{Binding Materials}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
+                                        Content="Upload material"
+                                        Style="{StaticResource GoldButton}"
+                                        Command="{Binding OpenMaterialPopupCommand}"
+                                        Visibility="{Binding InstructorVisibility}"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,0,0,10" />
+
+                                <DataGrid ItemsSource="{Binding Materials}"
+                                          AutoGenerateColumns="True"
+                                          IsReadOnly="True"
+                                          CanUserAddRows="False" />
                             </DockPanel>
                         </TabItem>
 
+                        <!-- ANNOUNCEMENTS TAB -->
                         <TabItem Header="Announcements">
                             <DockPanel Margin="10">
                                 <Button DockPanel.Dock="Top"
-                        Content="Post announcement"
-                        Style="{StaticResource GoldButton}"
-                        Command="{Binding OpenAnnouncementPopupCommand}"
-                        Visibility="{Binding InstructorVisibility}"
-                        HorizontalAlignment="Right"
-                        Margin="0,0,0,10" />
-                                <DataGrid ItemsSource="{Binding Announcements}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" />
+                                        Content="Post announcement"
+                                        Style="{StaticResource GoldButton}"
+                                        Command="{Binding OpenAnnouncementPopupCommand}"
+                                        Visibility="{Binding InstructorVisibility}"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,0,0,10" />
+
+                                <DataGrid ItemsSource="{Binding Announcements}"
+                                          AutoGenerateColumns="True"
+                                          IsReadOnly="True"
+                                          CanUserAddRows="False" />
                             </DockPanel>
                         </TabItem>
 
+                        <!-- ASSIGNMENTS TAB -->
                         <TabItem Header="Assignments">
                             <DockPanel Margin="10">
-                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,10">
+                                <StackPanel DockPanel.Dock="Top"
+                                            Orientation="Horizontal"
+                                            HorizontalAlignment="Right"
+                                            Margin="0,0,0,10">
                                     <Button Content="Create assignment"
-                            Style="{StaticResource GoldButton}"
-                            Command="{Binding OpenAssignmentPopupCommand}"
-                            Visibility="{Binding InstructorVisibility}" />
+                                            Style="{StaticResource GoldButton}"
+                                            Command="{Binding OpenAssignmentPopupCommand}"
+                                            Visibility="{Binding InstructorVisibility}" />
+
                                     <Button Content="Submit assignment"
-                            Style="{StaticResource GoldButton}"
-                            Command="{Binding OpenSubmitPopupCommand}"
-                            Visibility="{Binding SubmitButtonVisibility}"
-                            Margin="8,0,0,0" />
+                                            Style="{StaticResource GoldButton}"
+                                            Command="{Binding OpenSubmitPopupCommand}"
+                                            Visibility="{Binding SubmitButtonVisibility}"
+                                            Margin="8,0,0,0" />
                                 </StackPanel>
-                                <Border DockPanel.Dock="Bottom" Background="#F3F6FB" CornerRadius="8" Padding="14" Margin="0,10,0,0" Visibility="{Binding StudentVisibility}">
+
+                                <Border DockPanel.Dock="Bottom"
+                                        Background="#F3F6FB"
+                                        CornerRadius="8"
+                                        Padding="14"
+                                        Margin="0,10,0,0"
+                                        Visibility="{Binding StudentVisibility}">
                                     <StackPanel>
-                                        <TextBlock Text="{Binding SelectedActivityTitle}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" TextWrapping="Wrap" />
-                                        <TextBlock Text="{Binding SelectedActivityDescription}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                        <TextBlock Text="Due" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                        <TextBlock Text="{Binding SelectedActivityTitle}"
+                                                   FontSize="17"
+                                                   FontWeight="Bold"
+                                                   Foreground="{StaticResource BrandNavyBrush}"
+                                                   TextWrapping="Wrap" />
+
+                                        <TextBlock Text="{Binding SelectedActivityDescription}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,6,0,0" />
+
+                                        <TextBlock Text="Due"
+                                                   FontWeight="SemiBold"
+                                                   Margin="0,6,0,0" />
                                         <TextBlock Text="{Binding SelectedActivityDueDate}" />
-                                        <TextBlock Text="Status" FontWeight="SemiBold" Margin="0,6,0,0" />
+
+                                        <TextBlock Text="Status"
+                                                   FontWeight="SemiBold"
+                                                   Margin="0,6,0,0" />
                                         <TextBlock Text="{Binding SelectedActivitySubmissionStatus}" />
-                                        <TextBlock Text="Submitted" FontWeight="SemiBold" Margin="0,4,0,0" />
+
+                                        <TextBlock Text="Submitted"
+                                                   FontWeight="SemiBold"
+                                                   Margin="0,4,0,0" />
                                         <TextBlock Text="{Binding SelectedActivitySubmittedAt}" />
-                                        <TextBlock Text="Score" FontWeight="SemiBold" Margin="0,4,0,0" />
+
+                                        <TextBlock Text="Score"
+                                                   FontWeight="SemiBold"
+                                                   Margin="0,4,0,0" />
                                         <TextBlock Text="{Binding SelectedActivityGrade}" />
-                                        <TextBlock Text="{Binding SelectedActivitySubmissionContent}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                        <Button Content="Open my submitted file" Command="{Binding OpenSelectedSubmissionFileCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+
+                                        <TextBlock Text="{Binding SelectedActivitySubmissionContent}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,6,0,0" />
+
+                                        <Button Content="Open my submitted file"
+                                                Command="{Binding OpenSelectedSubmissionFileCommand}"
+                                                HorizontalAlignment="Left"
+                                                Margin="0,8,0,0" />
                                     </StackPanel>
                                 </Border>
-                                <DataGrid ItemsSource="{Binding Activities}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" SelectedValuePath="ID" SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}">
+
+                                <DataGrid ItemsSource="{Binding Activities}"
+                                          AutoGenerateColumns="True"
+                                          IsReadOnly="True"
+                                          CanUserAddRows="False"
+                                          SelectedValuePath="ID"
+                                          SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}">
                                     <DataGrid.Columns>
                                         <DataGridTemplateColumn Header="Attachment">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Button Content="Open"
-                                            Command="{Binding DataContext.OpenActivityAttachmentCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
-                                            CommandParameter="{Binding AttachmentPath}" />
+                                                            Command="{Binding DataContext.OpenActivityAttachmentCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                                            CommandParameter="{Binding AttachmentPath}" />
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
@@ -440,6 +537,7 @@
                             </DockPanel>
                         </TabItem>
 
+                        <!-- QUIZZES TAB -->
                         <TabItem Header="Quizzes">
                             <Grid Margin="10">
                                 <Grid.RowDefinitions>
@@ -447,7 +545,6 @@
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
 
-                                <!-- Search and create quiz -->
                                 <Grid Grid.Row="0" Margin="0,0,0,12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -455,25 +552,25 @@
                                     </Grid.ColumnDefinitions>
 
                                     <Border Grid.Column="0"
-                    Height="42"
-                    Margin="0,0,10,0"
-                    CornerRadius="8"
-                    BorderBrush="#CDD3E1"
-                    BorderThickness="1"
-                    Background="White">
+                                            Height="42"
+                                            Margin="0,0,10,0"
+                                            CornerRadius="8"
+                                            BorderBrush="#CDD3E1"
+                                            BorderThickness="1"
+                                            Background="White">
                                         <DockPanel Margin="12,0">
                                             <TextBlock Text="⌕"
-                               FontSize="18"
-                               Foreground="#455269"
-                               VerticalAlignment="Center"
-                               Margin="0,0,8,0" />
+                                                       FontSize="18"
+                                                       Foreground="#455269"
+                                                       VerticalAlignment="Center"
+                                                       Margin="0,0,8,0" />
 
                                             <TextBox VerticalAlignment="Center"
-                             BorderThickness="0"
-                             Background="Transparent"
-                             Foreground="#1E246B"
-                             FontSize="13"
-                             Text="{Binding QuizSearchText, UpdateSourceTrigger=PropertyChanged}">
+                                                     BorderThickness="0"
+                                                     Background="Transparent"
+                                                     Foreground="#1E246B"
+                                                     FontSize="13"
+                                                     Text="{Binding QuizSearchText, UpdateSourceTrigger=PropertyChanged}">
                                                 <TextBox.Resources>
                                                     <Style TargetType="Border">
                                                         <Setter Property="BorderThickness" Value="0" />
@@ -484,37 +581,37 @@
                                     </Border>
 
                                     <Button Grid.Column="1"
-        Content="+ Create Quiz"
-        Command="{Binding OpenCreateQuizPopupCommand}"
-        Height="42"
-        Background="#F5AA00"
-        Foreground="#1A1A1A"
-        BorderThickness="0"
-        FontWeight="Bold"
-        Cursor="Hand">
+                                            Content="+ Create Quiz"
+                                            Command="{Binding OpenCreateQuizPopupCommand}"
+                                            Visibility="{Binding InstructorVisibility}"
+                                            Height="42"
+                                            Background="#F5AA00"
+                                            Foreground="#1A1A1A"
+                                            BorderThickness="0"
+                                            FontWeight="Bold"
+                                            Cursor="Hand">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
                                                 <Border Background="{TemplateBinding Background}"
-                                CornerRadius="8">
+                                                        CornerRadius="8">
                                                     <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
+                                                                      VerticalAlignment="Center" />
                                                 </Border>
                                             </ControlTemplate>
                                         </Button.Template>
                                     </Button>
                                 </Grid>
 
-                                <!-- Quiz table -->
                                 <Border Grid.Row="1"
-                CornerRadius="12"
-                BorderBrush="#E1E6EF"
-                BorderThickness="1"
-                Background="#F3F7FC"
-                Padding="10">
+                                        CornerRadius="12"
+                                        BorderBrush="#E1E6EF"
+                                        BorderThickness="1"
+                                        Background="#F3F7FC"
+                                        Padding="10">
                                     <ListView BorderThickness="0"
-                      Background="Transparent"
-                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                      ItemsSource="{Binding Quizzes}">
+                                              Background="Transparent"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                              ItemsSource="{Binding Quizzes}">
                                         <ListView.ItemContainerStyle>
                                             <Style TargetType="ListViewItem">
                                                 <Setter Property="Margin" Value="0,0,0,8" />
@@ -526,8 +623,8 @@
                                                     <Setter.Value>
                                                         <ControlTemplate TargetType="ListViewItem">
                                                             <Border Background="{TemplateBinding Background}"
-                                            CornerRadius="10"
-                                            Padding="{TemplateBinding Padding}">
+                                                                    CornerRadius="10"
+                                                                    Padding="{TemplateBinding Padding}">
                                                                 <ContentPresenter />
                                                             </Border>
                                                         </ControlTemplate>
@@ -546,39 +643,39 @@
                                                     </Grid.ColumnDefinitions>
 
                                                     <Border Width="34"
-                                    Height="34"
-                                    CornerRadius="7"
-                                    Background="#DBEAFE"
-                                    VerticalAlignment="Center">
+                                                            Height="34"
+                                                            CornerRadius="7"
+                                                            Background="#DBEAFE"
+                                                            VerticalAlignment="Center">
                                                         <TextBlock Text="▤"
-                                           FontSize="18"
-                                           Foreground="#5B85C8"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" />
+                                                                   FontSize="18"
+                                                                   Foreground="#5B85C8"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center" />
                                                     </Border>
 
                                                     <StackPanel Grid.Column="1"
-                                        Margin="8,0"
-                                        VerticalAlignment="Center">
+                                                                Margin="8,0"
+                                                                VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Title}"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
-                                           Foreground="#1E246B" />
+                                                                   FontSize="13"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="#1E246B" />
                                                         <TextBlock Text="{Binding Details}"
-                                           FontSize="11"
-                                           Foreground="#58627A"
-                                           Margin="0,2,0,0" />
+                                                                   FontSize="11"
+                                                                   Foreground="#58627A"
+                                                                   Margin="0,2,0,0" />
                                                     </StackPanel>
 
                                                     <Border Grid.Column="2"
-                                    CornerRadius="12"
-                                    Padding="12,6"
-                                    VerticalAlignment="Center"
-                                    Background="{Binding ButtonBackground}">
+                                                            CornerRadius="12"
+                                                            Padding="12,6"
+                                                            VerticalAlignment="Center"
+                                                            Background="{Binding ButtonBackground}">
                                                         <TextBlock Text="{Binding ActionText}"
-                                           FontSize="11"
-                                           FontWeight="Bold"
-                                           Foreground="{Binding ButtonForeground}" />
+                                                                   FontSize="11"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="{Binding ButtonForeground}" />
                                                     </Border>
                                                 </Grid>
                                             </DataTemplate>
@@ -588,219 +685,64 @@
                             </Grid>
                         </TabItem>
 
-                        <TabItem Header="Submissions" Visibility="{Binding InstructorVisibility}">
+                        <!-- SUBMISSIONS TAB: STUDENT AND FACULTY -->
+                        <TabItem Header="Submissions">
                             <Grid Margin="10">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
 
-                                <!-- Search by student name -->
-
-                                <Grid Grid.Row="0" Margin="0,0,0,10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="180" />
-                                    </Grid.ColumnDefinitions>
-
-                                    <Border Grid.Column="0"
-            Height="38"
-            Margin="0,0,10,0"
-            Padding="12,0"
-            CornerRadius="8"
-            BorderBrush="#CDD3E1"
-            BorderThickness="1"
-            Background="White">
-                                        <DockPanel>
-                                            <TextBlock Text="⌕"
-                       FontSize="20"
-                       Foreground="#455269"
-                       VerticalAlignment="Center"
-                       Margin="0,0,10,0" />
-
-                                            <TextBox Text="{Binding SubmissionSearchText,
-                         UpdateSourceTrigger=PropertyChanged}"
-                     VerticalContentAlignment="Center"
-                     BorderThickness="0"
-                     Background="Transparent"
-                     Foreground="#1E246B"
-                     ToolTip="Search student name..." />
-                                        </DockPanel>
-                                    </Border>
-
-                                    <Button Grid.Column="1"
-            Width="180"
-            Height="38"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Center"
-            Content="+ Create Submission"
-            Command="{Binding OpenCreateSubmissionPopupCommand}"
-            Style="{StaticResource GoldButton}" />
-                                </Grid>
-                                <!-- Submissions table -->
-                                <Border Grid.Row="1"
-                Padding="10"
-                CornerRadius="12"
-                BorderBrush="#E1E6EF"
-                BorderThickness="1"
-                Background="White">
-                                    <DataGrid ItemsSource="{Binding Submissions}"
-          AutoGenerateColumns="False"
-          IsReadOnly="True"
-          CanUserAddRows="False"
-          CanUserResizeRows="False"
-          HeadersVisibility="Column"
-          GridLinesVisibility="None"
-          RowHeaderWidth="0"
-          Background="White"
-          BorderThickness="0"
-          RowHeight="48"
-          AlternationCount="2">
-
-                                        <DataGrid.Resources>
-                                            <!-- Column headers -->
-                                            <Style TargetType="DataGridColumnHeader">
-                                                <Setter Property="Background" Value="#1E246B" />
-                                                <Setter Property="Foreground" Value="White" />
-                                                <Setter Property="FontWeight" Value="Bold" />
-                                                <Setter Property="Padding" Value="12,10" />
-                                                <Setter Property="BorderBrush" Value="#D5DEEC" />
-                                                <Setter Property="BorderThickness" Value="0,0,1,1" />
-                                                <Setter Property="HorizontalContentAlignment" Value="Center" />
-                                            </Style>
-
-                                            <!-- Normal table cells -->
-                                            <Style x:Key="TableCell" TargetType="DataGridCell">
-                                                <Setter Property="Padding" Value="12,6" />
-                                                <Setter Property="Foreground" Value="#1E246B" />
-                                                <Setter Property="BorderBrush" Value="#D5DEEC" />
-                                                <Setter Property="BorderThickness" Value="0,0,1,1" />
-                                                <Setter Property="VerticalContentAlignment" Value="Center" />
-                                                <Setter Property="HorizontalContentAlignment" Value="Center" />
-                                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                                            </Style>
-
-                                            <!-- Student cells stand out like the first column in the example -->
-                                            <Style x:Key="StudentTableCell"
-               TargetType="DataGridCell"
-               BasedOn="{StaticResource TableCell}">
-                                                <Setter Property="Background" Value="#E7EEF8" />
-                                                <Setter Property="FontWeight" Value="SemiBold" />
-                                                <Setter Property="HorizontalContentAlignment" Value="Left" />
-                                            </Style>
-
-                                            <!-- Alternating pale-blue rows -->
-                                            <Style TargetType="DataGridRow">
-                                                <Setter Property="Background" Value="#F8FAFD" />
-                                                <Setter Property="Foreground" Value="#1E246B" />
-                                                <Setter Property="BorderBrush" Value="#D5DEEC" />
-                                                <Setter Property="BorderThickness" Value="0" />
-                                                <Style.Triggers>
-                                                    <Trigger Property="AlternationIndex" Value="1">
-                                                        <Setter Property="Background" Value="#EEF3FA" />
-                                                    </Trigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </DataGrid.Resources>
-
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn Header="Student"
-                            Binding="{Binding Student}"
-                            Width="1.3*"
-                            CellStyle="{StaticResource StudentTableCell}" />
-
-                                            <DataGridTextColumn Header="Activity"
-                            Binding="{Binding Assignment}"
-                            Width="1.2*"
-                            CellStyle="{StaticResource TableCell}" />
-
-                                            <DataGridTextColumn Header="Submitted Date"
-                            Binding="{Binding [Submitted At], StringFormat={}{0:MMM d, yyyy}}"
-                            Width="1.2*"
-                            CellStyle="{StaticResource TableCell}" />
-
-                                            <DataGridTextColumn Header="Status"
-                            Binding="{Binding Status}"
-                            Width="0.8*"
-                            CellStyle="{StaticResource TableCell}" />
-
-                                            <DataGridTemplateColumn Header="Action" Width="0.7*">
-                                                <DataGridTemplateColumn.CellStyle>
-                                                    <Style TargetType="DataGridCell"
-                       BasedOn="{StaticResource TableCell}" />
-                                                </DataGridTemplateColumn.CellStyle>
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <Button Content="View"
-                            Command="{Binding DataContext.OpenGradePopupCommand,
-                                RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                            CommandParameter="{Binding}"
-                            Background="Transparent"
-                            Foreground="#C38300"
-                            BorderThickness="0"
-                            FontWeight="Bold"
-                            Cursor="Hand" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                        </DataGrid.Columns>
-                                    </DataGrid>
-                                </Border>
-                            </Grid>
-                        </TabItem>
-                        
-                        <TabItem Header="Students" Visibility="{Binding InstructorVisibility}">
-                                <Grid Margin="10">
+                                <!-- STUDENT POV -->
+                                <Grid Visibility="{Binding StudentVisibility}">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
 
-                                    <!-- Search bar -->
-                                    <Border Grid.Row="0"
-                Height="38"
-                Margin="0,0,0,10"
-                Padding="12,0"
-                CornerRadius="8"
-                BorderBrush="#1E246B"
-                BorderThickness="1"
-                Background="White">
-                                        <DockPanel>
-                                            <TextBlock Text="⌕"
-                           FontSize="20"
-                           Foreground="#455269"
-                           VerticalAlignment="Center"
-                           Margin="0,0,10,0" />
+                                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
 
-                                            <TextBox Text="{Binding StudentSearchText, UpdateSourceTrigger=PropertyChanged}"
-                         VerticalContentAlignment="Center"
-                         BorderThickness="0"
-                         Background="Transparent"
-                         Foreground="#1E246B"
-                         ToolTip="Search student name..." />
-                                        </DockPanel>
-                                    </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="My Submissions"
+                                                       FontSize="18"
+                                                       FontWeight="Bold"
+                                                       Foreground="#1E246B" />
+                                            <TextBlock Text="View your submitted tasks and their status."
+                                                       FontSize="12"
+                                                       Foreground="#58627A"
+                                                       Margin="0,4,0,0" />
+                                        </StackPanel>
 
-                                    <!-- Students table -->
+                                        <Button Grid.Column="1"
+                                                Content="Submit a Task"
+                                                Command="{Binding OpenSubmitPopupCommand}"
+                                                Style="{StaticResource GoldButton}"
+                                                Height="40"
+                                                MinWidth="130"
+                                                VerticalAlignment="Center" />
+                                    </Grid>
+
                                     <Border Grid.Row="1"
-                Padding="10"
-                CornerRadius="12"
-                BorderBrush="#E1E6EF"
-                BorderThickness="1"
-                Background="White">
-                                    <DataGrid ItemsSource="{Binding Students}"
-          AutoGenerateColumns="False"
-          IsReadOnly="True"
-          CanUserAddRows="False"
-          CanUserResizeRows="False"
-          HeadersVisibility="Column"
-          GridLinesVisibility="Horizontal"
-          RowHeaderWidth="0"
-          Background="White"
-          BorderThickness="0"
-          RowHeight="48" >
+                                            Padding="10"
+                                            CornerRadius="12"
+                                            BorderBrush="#E1E6EF"
+                                            BorderThickness="1"
+                                            Background="White">
 
-                                        <DataGrid.Resources>
+                                        <DataGrid ItemsSource="{Binding Submissions}"
+                                                  AutoGenerateColumns="False"
+                                                  IsReadOnly="True"
+                                                  CanUserAddRows="False"
+                                                  CanUserResizeRows="False"
+                                                  HeadersVisibility="Column"
+                                                  GridLinesVisibility="Horizontal"
+                                                  RowHeaderWidth="0"
+                                                  Background="White"
+                                                  BorderThickness="0"
+                                                  RowHeight="48"
+                                                  AlternationCount="2">
+
+                                            <DataGrid.Resources>
                                                 <Style TargetType="DataGridColumnHeader">
                                                     <Setter Property="Background" Value="#1E246B" />
                                                     <Setter Property="Foreground" Value="White" />
@@ -808,23 +750,14 @@
                                                     <Setter Property="Padding" Value="12,10" />
                                                     <Setter Property="BorderBrush" Value="#D5DEEC" />
                                                     <Setter Property="BorderThickness" Value="0,0,1,1" />
-                                                    <Setter Property="HorizontalContentAlignment" Value="Left" />
                                                 </Style>
 
-                                                <Style x:Key="StudentTableCell" TargetType="DataGridCell">
+                                                <Style TargetType="DataGridCell">
                                                     <Setter Property="Padding" Value="12,6" />
                                                     <Setter Property="Foreground" Value="#1E246B" />
                                                     <Setter Property="BorderBrush" Value="#D5DEEC" />
                                                     <Setter Property="BorderThickness" Value="0,0,1,1" />
                                                     <Setter Property="VerticalContentAlignment" Value="Center" />
-                                                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                                                </Style>
-
-                                                <Style x:Key="NameTableCell"
-                           TargetType="DataGridCell"
-                           BasedOn="{StaticResource StudentTableCell}">
-                                                    <Setter Property="Background" Value="#E7EEF8" />
-                                                    <Setter Property="FontWeight" Value="SemiBold" />
                                                 </Style>
 
                                                 <Style TargetType="DataGridRow">
@@ -838,88 +771,353 @@
                                                 </Style>
                                             </DataGrid.Resources>
 
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn Header="Student"
-                            Binding="{Binding [Student]}"
-                            Width="2*" />
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="Task"
+                                                                    Binding="{Binding Assignment}"
+                                                                    Width="2*" />
 
-                                            <DataGridTextColumn Header="Joined At"
-                            Binding="{Binding [Joined At]}"
-                            Width="1.5*" />
+                                                <DataGridTextColumn Header="Submitted Date"
+                                                                    Binding="{Binding [Submitted At], StringFormat={}{0:MMM d, yyyy}}"
+                                                                    Width="1.5*" />
 
-                                            <DataGridTextColumn Header="Student ID"
-                            Binding="{Binding [Student ID]}"
-                            Width="1*" />
+                                                <DataGridTextColumn Header="Status"
+                                                                    Binding="{Binding Status}"
+                                                                    Width="1*" />
 
-                                            <DataGridTextColumn Header="Program"
-                            Binding="{Binding [Program]}"
-                            Width="1*" />
-
-                                            <DataGridTextColumn Header="Year"
-                            Binding="{Binding [Year]}"
-                            Width="1*" />
-
-                                            <DataGridTextColumn Header="Status"
-                            Binding="{Binding [Status]}"
-                            Width="1*" />
-                                        </DataGrid.Columns>
-                                    </DataGrid>
+                                                <DataGridTextColumn Header="Grade"
+                                                                    Binding="{Binding Grade}"
+                                                                    Width="1*" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
                                     </Border>
                                 </Grid>
-                            </TabItem>
 
-                        <TabItem Header="Grade" Visibility="{Binding InstructorVisibility}">
+                                <!-- FACULTY POV -->
+                                <Grid Visibility="{Binding InstructorVisibility}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+
+                                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="180" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Grid.Column="0"
+                                                Height="38"
+                                                Margin="0,0,10,0"
+                                                Padding="12,0"
+                                                CornerRadius="8"
+                                                BorderBrush="#CDD3E1"
+                                                BorderThickness="1"
+                                                Background="White">
+                                            <DockPanel>
+                                                <TextBlock Text="⌕"
+                                                           FontSize="20"
+                                                           Foreground="#455269"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,10,0" />
+
+                                                <TextBox Text="{Binding SubmissionSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                                         VerticalContentAlignment="Center"
+                                                         BorderThickness="0"
+                                                         Background="Transparent"
+                                                         Foreground="#1E246B"
+                                                         ToolTip="Search student name..." />
+                                            </DockPanel>
+                                        </Border>
+
+                                        <Button Grid.Column="1"
+                                                Width="180"
+                                                Height="38"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Center"
+                                                Content="+ Create Submission"
+                                                Command="{Binding OpenCreateSubmissionPopupCommand}"
+                                                Style="{StaticResource GoldButton}" />
+                                    </Grid>
+
+                                    <Border Grid.Row="1"
+                                            Padding="10"
+                                            CornerRadius="12"
+                                            BorderBrush="#E1E6EF"
+                                            BorderThickness="1"
+                                            Background="White">
+
+                                        <DataGrid ItemsSource="{Binding Submissions}"
+                                                  AutoGenerateColumns="False"
+                                                  IsReadOnly="True"
+                                                  CanUserAddRows="False"
+                                                  CanUserResizeRows="False"
+                                                  HeadersVisibility="Column"
+                                                  GridLinesVisibility="None"
+                                                  RowHeaderWidth="0"
+                                                  Background="White"
+                                                  BorderThickness="0"
+                                                  RowHeight="48"
+                                                  AlternationCount="2">
+
+                                            <DataGrid.Resources>
+                                                <Style TargetType="DataGridColumnHeader">
+                                                    <Setter Property="Background" Value="#1E246B" />
+                                                    <Setter Property="Foreground" Value="White" />
+                                                    <Setter Property="FontWeight" Value="Bold" />
+                                                    <Setter Property="Padding" Value="12,10" />
+                                                    <Setter Property="BorderBrush" Value="#D5DEEC" />
+                                                    <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                                </Style>
+
+                                                <Style x:Key="TableCell" TargetType="DataGridCell">
+                                                    <Setter Property="Padding" Value="12,6" />
+                                                    <Setter Property="Foreground" Value="#1E246B" />
+                                                    <Setter Property="BorderBrush" Value="#D5DEEC" />
+                                                    <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                                </Style>
+
+                                                <Style x:Key="StudentTableCell"
+                                                       TargetType="DataGridCell"
+                                                       BasedOn="{StaticResource TableCell}">
+                                                    <Setter Property="Background" Value="#E7EEF8" />
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                    <Setter Property="HorizontalContentAlignment" Value="Left" />
+                                                </Style>
+
+                                                <Style TargetType="DataGridRow">
+                                                    <Setter Property="Background" Value="#F8FAFD" />
+                                                    <Setter Property="Foreground" Value="#1E246B" />
+                                                    <Setter Property="BorderBrush" Value="#D5DEEC" />
+                                                    <Setter Property="BorderThickness" Value="0" />
+                                                    <Style.Triggers>
+                                                        <Trigger Property="AlternationIndex" Value="1">
+                                                            <Setter Property="Background" Value="#EEF3FA" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </DataGrid.Resources>
+
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="Student"
+                                                                    Binding="{Binding Student}"
+                                                                    Width="1.3*"
+                                                                    CellStyle="{StaticResource StudentTableCell}" />
+
+                                                <DataGridTextColumn Header="Activity"
+                                                                    Binding="{Binding Assignment}"
+                                                                    Width="1.2*"
+                                                                    CellStyle="{StaticResource TableCell}" />
+
+                                                <DataGridTextColumn Header="Submitted Date"
+                                                                    Binding="{Binding [Submitted At], StringFormat={}{0:MMM d, yyyy}}"
+                                                                    Width="1.2*"
+                                                                    CellStyle="{StaticResource TableCell}" />
+
+                                                <DataGridTextColumn Header="Status"
+                                                                    Binding="{Binding Status}"
+                                                                    Width="0.8*"
+                                                                    CellStyle="{StaticResource TableCell}" />
+
+                                                <DataGridTemplateColumn Header="Action" Width="0.7*">
+                                                    <DataGridTemplateColumn.CellStyle>
+                                                        <Style TargetType="DataGridCell"
+                                                               BasedOn="{StaticResource TableCell}" />
+                                                    </DataGridTemplateColumn.CellStyle>
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <Button Content="View"
+                                                                    Command="{Binding DataContext.OpenGradePopupCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                    CommandParameter="{Binding}"
+                                                                    Background="Transparent"
+                                                                    Foreground="#C38300"
+                                                                    BorderThickness="0"
+                                                                    FontWeight="Bold"
+                                                                    Cursor="Hand" />
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- STUDENTS TAB -->
+                        <TabItem Header="Students"
+                                 Visibility="{Binding InstructorVisibility}">
                             <Grid Margin="10">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
 
-                                <!-- Search by student name -->
                                 <Border Grid.Row="0"
-                Height="38"
-                Margin="0,0,0,10"
-                Padding="12,0"
-                CornerRadius="8"
-                BorderBrush="#CDD3E1"
-                BorderThickness="1"
-                Background="White">
+                                        Height="38"
+                                        Margin="0,0,0,10"
+                                        Padding="12,0"
+                                        CornerRadius="8"
+                                        BorderBrush="#1E246B"
+                                        BorderThickness="1"
+                                        Background="White">
                                     <DockPanel>
                                         <TextBlock Text="⌕"
-                           FontSize="20"
-                           Foreground="#455269"
-                           VerticalAlignment="Center"
-                           Margin="0,0,10,0" />
+                                                   FontSize="20"
+                                                   Foreground="#455269"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,10,0" />
 
-                                        <TextBox Text="{Binding GradeSearchText, UpdateSourceTrigger=PropertyChanged}"
-                         VerticalContentAlignment="Center"
-                         BorderThickness="0"
-                         Background="Transparent"
-                         Foreground="#1E246B"
-                         ToolTip="Search student name..." />
+                                        <TextBox Text="{Binding StudentSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                                 VerticalContentAlignment="Center"
+                                                 BorderThickness="0"
+                                                 Background="Transparent"
+                                                 Foreground="#1E246B"
+                                                 ToolTip="Search student name..." />
                                     </DockPanel>
                                 </Border>
 
-                                <!-- Grades table -->
                                 <Border Grid.Row="1"
-                Padding="10"
-                CornerRadius="12"
-                BorderBrush="#E1E6EF"
-                BorderThickness="1"
-                Background="White">
+                                        Padding="10"
+                                        CornerRadius="12"
+                                        BorderBrush="#E1E6EF"
+                                        BorderThickness="1"
+                                        Background="White">
+                                    <DataGrid ItemsSource="{Binding Students}"
+                                              AutoGenerateColumns="False"
+                                              IsReadOnly="True"
+                                              CanUserAddRows="False"
+                                              CanUserResizeRows="False"
+                                              HeadersVisibility="Column"
+                                              GridLinesVisibility="Horizontal"
+                                              RowHeaderWidth="0"
+                                              Background="White"
+                                              BorderThickness="0"
+                                              RowHeight="48">
+
+                                        <DataGrid.Resources>
+                                            <Style TargetType="DataGridColumnHeader">
+                                                <Setter Property="Background" Value="#1E246B" />
+                                                <Setter Property="Foreground" Value="White" />
+                                                <Setter Property="FontWeight" Value="Bold" />
+                                                <Setter Property="Padding" Value="12,10" />
+                                                <Setter Property="BorderBrush" Value="#D5DEEC" />
+                                                <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                                <Setter Property="HorizontalContentAlignment" Value="Left" />
+                                            </Style>
+
+                                            <Style x:Key="StudentTableCell" TargetType="DataGridCell">
+                                                <Setter Property="Padding" Value="12,6" />
+                                                <Setter Property="Foreground" Value="#1E246B" />
+                                                <Setter Property="BorderBrush" Value="#D5DEEC" />
+                                                <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                                <Setter Property="VerticalContentAlignment" Value="Center" />
+                                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                            </Style>
+
+                                            <Style x:Key="NameTableCell"
+                                                   TargetType="DataGridCell"
+                                                   BasedOn="{StaticResource StudentTableCell}">
+                                                <Setter Property="Background" Value="#E7EEF8" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </Style>
+
+                                            <Style TargetType="DataGridRow">
+                                                <Setter Property="Background" Value="#F8FAFD" />
+                                                <Setter Property="Foreground" Value="#1E246B" />
+                                                <Style.Triggers>
+                                                    <Trigger Property="AlternationIndex" Value="1">
+                                                        <Setter Property="Background" Value="#EEF3FA" />
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGrid.Resources>
+
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Student"
+                                                                Binding="{Binding [Student]}"
+                                                                Width="2*" />
+
+                                            <DataGridTextColumn Header="Joined At"
+                                                                Binding="{Binding [Joined At]}"
+                                                                Width="1.5*" />
+
+                                            <DataGridTextColumn Header="Student ID"
+                                                                Binding="{Binding [Student ID]}"
+                                                                Width="1*" />
+
+                                            <DataGridTextColumn Header="Program"
+                                                                Binding="{Binding [Program]}"
+                                                                Width="1*" />
+
+                                            <DataGridTextColumn Header="Year"
+                                                                Binding="{Binding [Year]}"
+                                                                Width="1*" />
+
+                                            <DataGridTextColumn Header="Status"
+                                                                Binding="{Binding [Status]}"
+                                                                Width="1*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Border>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- GRADE TAB -->
+                        <TabItem Header="Grade"
+                                 Visibility="{Binding InstructorVisibility}">
+                            <Grid Margin="10">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <Border Grid.Row="0"
+                                        Height="38"
+                                        Margin="0,0,0,10"
+                                        Padding="12,0"
+                                        CornerRadius="8"
+                                        BorderBrush="#CDD3E1"
+                                        BorderThickness="1"
+                                        Background="White">
+                                    <DockPanel>
+                                        <TextBlock Text="⌕"
+                                                   FontSize="20"
+                                                   Foreground="#455269"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,10,0" />
+
+                                        <TextBox Text="{Binding GradeSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                                 VerticalContentAlignment="Center"
+                                                 BorderThickness="0"
+                                                 Background="Transparent"
+                                                 Foreground="#1E246B"
+                                                 ToolTip="Search student name..." />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Grid.Row="1"
+                                        Padding="10"
+                                        CornerRadius="12"
+                                        BorderBrush="#E1E6EF"
+                                        BorderThickness="1"
+                                        Background="White">
                                     <DataGrid ItemsSource="{Binding Grades}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      CanUserAddRows="False"
-                      CanUserResizeRows="False"
-                      HeadersVisibility="Column"
-                      GridLinesVisibility="Horizontal"
-                      HorizontalGridLinesBrush="#D5DEEC"
-                      RowHeaderWidth="0"
-                      Background="White"
-                      BorderThickness="0"
-                      RowHeight="48"
-                      AlternationCount="2">
+                                              AutoGenerateColumns="False"
+                                              IsReadOnly="True"
+                                              CanUserAddRows="False"
+                                              CanUserResizeRows="False"
+                                              HeadersVisibility="Column"
+                                              GridLinesVisibility="Horizontal"
+                                              HorizontalGridLinesBrush="#D5DEEC"
+                                              RowHeaderWidth="0"
+                                              Background="White"
+                                              BorderThickness="0"
+                                              RowHeight="48"
+                                              AlternationCount="2">
 
                                         <DataGrid.Resources>
                                             <Style TargetType="DataGridColumnHeader">
@@ -954,20 +1152,24 @@
 
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Student"
-                                        Binding="{Binding [Student]}"
-                                        Width="1.4*" />
+                                                                Binding="{Binding [Student]}"
+                                                                Width="1.4*" />
+
                                             <DataGridTextColumn Header="Final Exam"
-                                        Binding="{Binding [Final Exam]}"
-                                        Width="1.2*" />
+                                                                Binding="{Binding [Final Exam]}"
+                                                                Width="1.2*" />
+
                                             <DataGridTextColumn Header="Quiz 1"
-                                        Binding="{Binding [Quiz 1]}"
-                                        Width="1*" />
+                                                                Binding="{Binding [Quiz 1]}"
+                                                                Width="1*" />
+
                                             <DataGridTextColumn Header="Quiz 2"
-                                        Binding="{Binding [Quiz 2]}"
-                                        Width="1*" />
+                                                                Binding="{Binding [Quiz 2]}"
+                                                                Width="1*" />
+
                                             <DataGridTextColumn Header="Grade"
-                                        Binding="{Binding [Grade]}"
-                                        Width="0.8*" />
+                                                                Binding="{Binding [Grade]}"
+                                                                Width="0.8*" />
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </Border>
@@ -976,142 +1178,382 @@
 
                     </TabControl>
                 </Border>
+
+                <!-- STATUS MESSAGES -->
                 <StackPanel Grid.Row="2" Margin="0,8,0,0">
-                    <TextBlock Text="{Binding StatusMessage}" Foreground="#946200" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding ErrorMessage}" Foreground="#C0392B" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding StatusMessage}"
+                               Foreground="#946200"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="#C0392B"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </Grid>
 
-            <Grid Grid.RowSpan="2" Visibility="{Binding AnyPopupVisibility}">
-                <Border Background="#66101840" Margin="1229,842,-1229,-842">
+            <!-- POPUP OVERLAY -->
+            <Grid Grid.RowSpan="2"
+                  Panel.ZIndex="100"
+                  Visibility="{Binding AnyPopupVisibility}">
+
+                <Border Background="#66101840"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch">
                     <Border.InputBindings>
-                        <MouseBinding MouseAction="LeftClick" Command="{Binding ClosePopupCommand}" />
+                        <MouseBinding MouseAction="LeftClick"
+                                      Command="{Binding ClosePopupCommand}" />
                     </Border.InputBindings>
                 </Border>
 
-                <Border Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AnnouncementPopupVisibility}" Margin="1062,331,-615,-117">
+                <!-- ANNOUNCEMENT POPUP -->
+                <Border Width="560"
+                        MaxHeight="650"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="White"
+                        CornerRadius="16"
+                        Padding="28,24"
+                        Visibility="{Binding AnnouncementPopupVisibility}">
                     <Border.Effect>
-                        <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
+                        <DropShadowEffect BlurRadius="28"
+                                          ShadowDepth="8"
+                                          Opacity="0.28"
+                                          Color="#0B1024" />
                     </Border.Effect>
-                    <StackPanel>
-                        <TextBlock Text="Post an announcement" FontSize="24" FontWeight="Bold" Foreground="#1E246B" />
-                        <Border Height="1" Background="#E4E7F0" Margin="0,14,0,18" />
-                        <TextBlock Text="Title" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource PopupField}" Text="{Binding AnnouncementTitle, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Message" FontWeight="SemiBold" Margin="0,14,0,8" />
-                        <TextBox Style="{StaticResource PopupField}" Height="110" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Text="{Binding AnnouncementContent, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="{Binding StatusMessage}" Foreground="#B45309" TextWrapping="Wrap" Margin="0,10,0,0" />
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                            <Button Content="Cancel" Style="{StaticResource PopupCancelButton}" Command="{Binding ClosePopupCommand}" Margin="0,0,10,0" />
-                            <Button Content="Post" Style="{StaticResource PopupPrimaryButton}" Command="{Binding PostAnnouncementCommand}" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
 
-                <Border Width="560" HorizontalAlignment="Left" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding MaterialPopupVisibility}" Margin="-871,-107,0,312">
-                    <Border.Effect>
-                        <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
-                    </Border.Effect>
-                    <StackPanel>
-                        <TextBlock Text="Upload material" FontSize="24" FontWeight="Bold" Foreground="#1E246B" />
-                        <Border Height="1" Background="#E4E7F0" Margin="0,14,0,18" />
-                        <TextBlock Text="Title" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource PopupField}" Text="{Binding MaterialTitle, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Description" FontWeight="SemiBold" Margin="0,14,0,8" />
-                        <TextBox Style="{StaticResource PopupField}" Text="{Binding MaterialDescription, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="File" FontWeight="SemiBold" Margin="0,14,0,8" />
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Browse" Click="BrowseMaterial_Click" Margin="8,0,0,0" MinWidth="90" Height="40" />
-                            <TextBox Style="{StaticResource PopupField}" Text="{Binding MaterialPath, UpdateSourceTrigger=PropertyChanged}" />
-                        </DockPanel>
-                        <TextBlock Text="{Binding StatusMessage}" Foreground="#B45309" TextWrapping="Wrap" Margin="0,10,0,0" />
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                            <Button Content="Cancel" Style="{StaticResource PopupCancelButton}" Command="{Binding ClosePopupCommand}" Margin="0,0,10,0" />
-                            <Button Content="Upload" Style="{StaticResource PopupPrimaryButton}" Command="{Binding UploadMaterialCommand}" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Post an announcement"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="#1E246B" />
 
-                <Border Width="640" HorizontalAlignment="Left" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding AssignmentPopupVisibility}" Margin="367,657,0,-580">
-                    <Border.Effect>
-                        <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
-                    </Border.Effect>
-                    <StackPanel>
-                        <TextBlock Text="Create an assignment" FontSize="24" FontWeight="Bold" Foreground="#1E246B" />
-                        <Border Height="1" Background="#E4E7F0" Margin="0,14,0,18" />
-                        <TextBlock Text="Title" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource PopupField}" Text="{Binding ActivityTitle, UpdateSourceTrigger=PropertyChanged}" />
-                        <Grid Margin="0,14,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="Due date" FontWeight="SemiBold" Margin="0,0,0,8" />
-                                <TextBox Style="{StaticResource PopupField}" Text="{Binding ActivityDueDate, UpdateSourceTrigger=PropertyChanged}" ToolTip="Due date and time" />
+                            <Border Height="1"
+                                    Background="#E4E7F0"
+                                    Margin="0,14,0,18" />
+
+                            <TextBlock Text="Title"
+                                       FontWeight="SemiBold"
+                                       Margin="0,0,0,8" />
+                            <TextBox Style="{StaticResource PopupField}"
+                                     Text="{Binding AnnouncementTitle, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock Text="Message"
+                                       FontWeight="SemiBold"
+                                       Margin="0,14,0,8" />
+                            <TextBox Style="{StaticResource PopupField}"
+                                     Height="110"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     VerticalContentAlignment="Top"
+                                     Text="{Binding AnnouncementContent, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock Text="{Binding StatusMessage}"
+                                       Foreground="#B45309"
+                                       TextWrapping="Wrap"
+                                       Margin="0,10,0,0" />
+
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,20,0,0">
+                                <Button Content="Cancel"
+                                        Style="{StaticResource PopupCancelButton}"
+                                        Command="{Binding ClosePopupCommand}"
+                                        Margin="0,0,10,0" />
+
+                                <Button Content="Post"
+                                        Style="{StaticResource PopupPrimaryButton}"
+                                        Command="{Binding PostAnnouncementCommand}" />
                             </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Maximum score" FontWeight="SemiBold" Margin="0,0,0,8" />
-                                <TextBox Style="{StaticResource PopupField}" Text="{Binding ActivityMaxScore, UpdateSourceTrigger=PropertyChanged}" />
-                            </StackPanel>
-                        </Grid>
-                        <TextBlock Text="Instructions" FontWeight="SemiBold" Margin="0,14,0,8" />
-                        <TextBox Style="{StaticResource PopupField}" Height="90" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Text="{Binding ActivityDescription, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Attachment (optional)" FontWeight="SemiBold" Margin="0,14,0,8" />
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Browse" Click="BrowseActivityAttachment_Click" Margin="8,0,0,0" MinWidth="90" Height="40" />
-                            <TextBox Style="{StaticResource PopupField}" Text="{Binding ActivityAttachmentPath, UpdateSourceTrigger=PropertyChanged}" />
-                        </DockPanel>
-                        <TextBlock Text="{Binding StatusMessage}" Foreground="#B45309" TextWrapping="Wrap" Margin="0,10,0,0" />
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                            <Button Content="Cancel" Style="{StaticResource PopupCancelButton}" Command="{Binding ClosePopupCommand}" Margin="0,0,10,0" />
-                            <Button Content="Create" Style="{StaticResource PopupPrimaryButton}" Command="{Binding CreateActivityCommand}" />
                         </StackPanel>
-                    </StackPanel>
+                    </ScrollViewer>
                 </Border>
 
-                <Border Width="560" HorizontalAlignment="Left" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding SubmitPopupVisibility}" Margin="-231,657,0,-530">
+                <!-- MATERIAL POPUP -->
+                <Border Width="560"
+                        MaxHeight="650"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="White"
+                        CornerRadius="16"
+                        Padding="28,24"
+                        Visibility="{Binding MaterialPopupVisibility}">
                     <Border.Effect>
-                        <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
+                        <DropShadowEffect BlurRadius="28"
+                                          ShadowDepth="8"
+                                          Opacity="0.28"
+                                          Color="#0B1024" />
                     </Border.Effect>
-                    <StackPanel>
-                        <TextBlock Text="Submit an assignment" FontSize="24" FontWeight="Bold" Foreground="#1E246B" />
-                        <Border Height="1" Background="#E4E7F0" Margin="0,14,0,18" />
-                        <TextBlock Text="Assignment" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <ComboBox ItemsSource="{Binding Activities}" DisplayMemberPath="Title" SelectedValuePath="ID" SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}" Height="40" />
-                        <Button Content="View assignment attachment" Command="{Binding OpenSelectedActivityAttachmentCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
-                        <TextBlock Text="File" FontWeight="SemiBold" Margin="0,14,0,8" />
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Browse" Click="BrowseSubmission_Click" Margin="8,0,0,0" MinWidth="90" Height="40" />
-                            <TextBox Style="{StaticResource PopupField}" Text="{Binding SubmissionFilePath, UpdateSourceTrigger=PropertyChanged}" />
-                        </DockPanel>
-                        <TextBlock Text="Comment" FontWeight="SemiBold" Margin="0,14,0,8" />
-                        <TextBox Style="{StaticResource PopupField}" Height="90" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Text="{Binding SubmissionContent, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="{Binding StatusMessage}" Foreground="#B45309" TextWrapping="Wrap" Margin="0,10,0,0" />
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                            <Button Content="Cancel" Style="{StaticResource PopupCancelButton}" Command="{Binding ClosePopupCommand}" Margin="0,0,10,0" />
-                            <Button Content="Submit" Style="{StaticResource PopupPrimaryButton}" Command="{Binding SubmitAssignmentCommand}" />
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Upload material"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="#1E246B" />
+
+                            <Border Height="1"
+                                    Background="#E4E7F0"
+                                    Margin="0,14,0,18" />
+
+                            <TextBlock Text="Title"
+                                       FontWeight="SemiBold"
+                                       Margin="0,0,0,8" />
+                            <TextBox Style="{StaticResource PopupField}"
+                                     Text="{Binding MaterialTitle, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock Text="Description"
+                                       FontWeight="SemiBold"
+                                       Margin="0,14,0,8" />
+                            <TextBox Style="{StaticResource PopupField}"
+                                     Text="{Binding MaterialDescription, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock Text="File"
+                                       FontWeight="SemiBold"
+                                       Margin="0,14,0,8" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right"
+                                        Content="Browse"
+                                        Click="BrowseMaterial_Click"
+                                        Margin="8,0,0,0"
+                                        MinWidth="90"
+                                        Height="40" />
+
+                                <TextBox Style="{StaticResource PopupField}"
+                                         Text="{Binding MaterialPath, UpdateSourceTrigger=PropertyChanged}" />
+                            </DockPanel>
+
+                            <TextBlock Text="{Binding StatusMessage}"
+                                       Foreground="#B45309"
+                                       TextWrapping="Wrap"
+                                       Margin="0,10,0,0" />
+
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,20,0,0">
+                                <Button Content="Cancel"
+                                        Style="{StaticResource PopupCancelButton}"
+                                        Command="{Binding ClosePopupCommand}"
+                                        Margin="0,0,10,0" />
+
+                                <Button Content="Upload"
+                                        Style="{StaticResource PopupPrimaryButton}"
+                                        Command="{Binding UploadMaterialCommand}" />
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
+                    </ScrollViewer>
                 </Border>
 
+                <!-- ASSIGNMENT POPUP -->
+                <Border Width="640"
+                        MaxHeight="720"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="White"
+                        CornerRadius="16"
+                        Padding="28,24"
+                        Visibility="{Binding AssignmentPopupVisibility}">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="28"
+                                          ShadowDepth="8"
+                                          Opacity="0.28"
+                                          Color="#0B1024" />
+                    </Border.Effect>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Create an assignment"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="#1E246B" />
+
+                            <Border Height="1"
+                                    Background="#E4E7F0"
+                                    Margin="0,14,0,18" />
+
+                            <TextBlock Text="Title"
+                                       FontWeight="SemiBold"
+                                       Margin="0,0,0,8" />
+                            <TextBox Style="{StaticResource PopupField}"
+                                     Text="{Binding ActivityTitle, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Text="Due date"
+                                               FontWeight="SemiBold"
+                                               Margin="0,0,0,8" />
+                                    <TextBox Style="{StaticResource PopupField}"
+                                             Text="{Binding ActivityDueDate, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="Due date and time" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Maximum score"
+                                               FontWeight="SemiBold"
+                                               Margin="0,0,0,8" />
+                                    <TextBox Style="{StaticResource PopupField}"
+                                             Text="{Binding ActivityMaxScore, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="Instructions"
+                                       FontWeight="SemiBold"
+                                       Margin="0,14,0,8" />
+                            <TextBox Style="{StaticResource PopupField}"
+                                     Height="90"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     VerticalContentAlignment="Top"
+                                     Text="{Binding ActivityDescription, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock Text="Attachment (optional)"
+                                       FontWeight="SemiBold"
+                                       Margin="0,14,0,8" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right"
+                                        Content="Browse"
+                                        Click="BrowseActivityAttachment_Click"
+                                        Margin="8,0,0,0"
+                                        MinWidth="90"
+                                        Height="40" />
+
+                                <TextBox Style="{StaticResource PopupField}"
+                                         Text="{Binding ActivityAttachmentPath, UpdateSourceTrigger=PropertyChanged}" />
+                            </DockPanel>
+
+                            <TextBlock Text="{Binding StatusMessage}"
+                                       Foreground="#B45309"
+                                       TextWrapping="Wrap"
+                                       Margin="0,10,0,0" />
+
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,20,0,0">
+                                <Button Content="Cancel"
+                                        Style="{StaticResource PopupCancelButton}"
+                                        Command="{Binding ClosePopupCommand}"
+                                        Margin="0,0,10,0" />
+
+                                <Button Content="Create"
+                                        Style="{StaticResource PopupPrimaryButton}"
+                                        Command="{Binding CreateActivityCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- SUBMIT ASSIGNMENT POPUP -->
+                <Border Width="560"
+                        MaxHeight="720"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="White"
+                        CornerRadius="16"
+                        Padding="28,24"
+                        Visibility="{Binding SubmitPopupVisibility}">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="28"
+                                          ShadowDepth="8"
+                                          Opacity="0.28"
+                                          Color="#0B1024" />
+                    </Border.Effect>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Submit an assignment"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="#1E246B" />
+
+                            <Border Height="1"
+                                    Background="#E4E7F0"
+                                    Margin="0,14,0,18" />
+
+                            <TextBlock Text="Assignment"
+                                       FontWeight="SemiBold"
+                                       Margin="0,0,0,8" />
+
+                            <ComboBox ItemsSource="{Binding Activities}"
+                                      DisplayMemberPath="Title"
+                                      SelectedValuePath="ID"
+                                      SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}"
+                                      Height="40" />
+
+                            <Button Content="View assignment attachment"
+                                    Command="{Binding OpenSelectedActivityAttachmentCommand}"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,8,0,0" />
+
+                            <TextBlock Text="File"
+                                       FontWeight="SemiBold"
+                                       Margin="0,14,0,8" />
+
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right"
+                                        Content="Browse"
+                                        Click="BrowseSubmission_Click"
+                                        Margin="8,0,0,0"
+                                        MinWidth="90"
+                                        Height="40" />
+
+                                <TextBox Style="{StaticResource PopupField}"
+                                         Text="{Binding SubmissionFilePath, UpdateSourceTrigger=PropertyChanged}" />
+                            </DockPanel>
+
+                            <TextBlock Text="Comment"
+                                       FontWeight="SemiBold"
+                                       Margin="0,14,0,8" />
+
+                            <TextBox Style="{StaticResource PopupField}"
+                                     Height="90"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     VerticalContentAlignment="Top"
+                                     Text="{Binding SubmissionContent, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock Text="{Binding StatusMessage}"
+                                       Foreground="#B45309"
+                                       TextWrapping="Wrap"
+                                       Margin="0,10,0,0" />
+
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,20,0,0">
+                                <Button Content="Cancel"
+                                        Style="{StaticResource PopupCancelButton}"
+                                        Command="{Binding ClosePopupCommand}"
+                                        Margin="0,0,10,0" />
+
+                                <Button Content="Submit"
+                                        Style="{StaticResource PopupPrimaryButton}"
+                                        Command="{Binding SubmitAssignmentCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- CREATE QUIZ POPUP: ORIGINAL CENTER POSITION PRESERVED -->
                 <Border Width="620"
-        HorizontalAlignment="Center"
-        VerticalAlignment="Center"
-        Background="White"
-        CornerRadius="12"
-        Padding="22"
-        Visibility="{Binding CreateQuizPopupVisibility}">
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="White"
+                        CornerRadius="12"
+                        Padding="22"
+                        Visibility="{Binding CreateQuizPopupVisibility}">
                     <StackPanel>
                         <TextBlock Text="Create Quiz"
-                   FontSize="20"
-                   FontWeight="Bold"
-                   Foreground="#1E246B" />
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="#1E246B" />
 
                         <Border Height="1"
-                Background="#D9E0EA"
-                Margin="0,14,0,16" />
+                                Background="#D9E0EA"
+                                Margin="0,14,0,16" />
 
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -1119,73 +1561,7 @@
                                 <ColumnDefinition Width="24" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="14" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
 
-                            <StackPanel>
-                                <TextBlock Text="Title" FontWeight="SemiBold" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource PopupField}"
-                         Text="{Binding QuizTitle, UpdateSourceTrigger=PropertyChanged}" />
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Class" FontWeight="SemiBold" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource PopupField}"
-                         Text="{Binding QuizClass, UpdateSourceTrigger=PropertyChanged}" />
-                            </StackPanel>
-
-                            <StackPanel Grid.Row="2" Grid.ColumnSpan="3">
-                                <TextBlock Text="Insert Quiz File" FontWeight="SemiBold" Margin="0,0,0,6" />
-                                <TextBox Style="{StaticResource PopupField}"
-                         Text="{Binding QuizFilePath, UpdateSourceTrigger=PropertyChanged}" />
-                            </StackPanel>
-                        </Grid>
-
-                        <TextBlock Text="{Binding StatusMessage}"
-                   Foreground="#B45309"
-                   TextWrapping="Wrap"
-                   Margin="0,10,0,0" />
-
-                        <StackPanel Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Margin="0,18,0,0">
-                            <Button Content="Cancel"
-                    Style="{StaticResource PopupCancelButton}"
-                    Command="{Binding ClosePopupCommand}"
-                    Margin="0,0,10,0" />
-                            <Button Content="Create Quiz"
-                    Style="{StaticResource PopupPrimaryButton}"
-                    Command="{Binding CreateQuizCommand}" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-
-                <Border Width="620"
-        HorizontalAlignment="Center"
-        VerticalAlignment="Center"
-        Background="White"
-        CornerRadius="12"
-        Padding="22"
-        Visibility="{Binding CreateSubmissionPopupVisibility}">
-                    <StackPanel>
-                        <TextBlock Text="Create Submission"
-                   FontSize="20"
-                   FontWeight="Bold"
-                   Foreground="#1E246B" />
-
-                        <Border Height="1"
-                Background="#D9E0EA"
-                Margin="0,12,0,16" />
-
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="24" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="14" />
@@ -1194,70 +1570,182 @@
 
                             <StackPanel>
                                 <TextBlock Text="Title"
-                           FontWeight="SemiBold"
-                           Margin="0,0,0,6" />
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource PopupField}"
-                         Text="{Binding SubmissionTitle,
-                                UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding QuizTitle, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
 
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Class"
-                           FontWeight="SemiBold"
-                           Margin="0,0,0,6" />
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource PopupField}"
-                         Text="{Binding SubmissionClass,
-                                UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding QuizClass, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
 
                             <StackPanel Grid.Row="2" Grid.ColumnSpan="3">
-                                <TextBlock Text="Insert Submission"
-                           FontWeight="SemiBold"
-                           Margin="0,0,0,6" />
+                                <TextBlock Text="Insert Quiz File"
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource PopupField}"
-                         Text="{Binding SubmissionFilePath,
-                                UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding QuizFilePath, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
                         </Grid>
 
                         <TextBlock Text="{Binding StatusMessage}"
-                   Foreground="#B45309"
-                   Margin="0,10,0,0" />
+                                   Foreground="#B45309"
+                                   TextWrapping="Wrap"
+                                   Margin="0,10,0,0" />
 
                         <StackPanel Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Margin="0,18,0,0">
+                                    HorizontalAlignment="Right"
+                                    Margin="0,18,0,0">
                             <Button Content="Cancel"
-                    Style="{StaticResource PopupCancelButton}"
-                    Command="{Binding ClosePopupCommand}"
-                    Margin="0,0,10,0" />
+                                    Style="{StaticResource PopupCancelButton}"
+                                    Command="{Binding ClosePopupCommand}"
+                                    Margin="0,0,10,0" />
+
+                            <Button Content="Create Quiz"
+                                    Visibility="{Binding InstructorVisibility}"
+                                    Style="{StaticResource PopupPrimaryButton}"
+                                    Command="{Binding CreateQuizCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- CREATE SUBMISSION POPUP: ORIGINAL CENTER POSITION PRESERVED -->
+                <Border Width="620"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="White"
+                        CornerRadius="12"
+                        Padding="22"
+                        Visibility="{Binding CreateSubmissionPopupVisibility}">
+                    <StackPanel>
+                        <TextBlock Text="Create Submission"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="#1E246B" />
+
+                        <Border Height="1"
+                                Background="#D9E0EA"
+                                Margin="0,12,0,16" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="14" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Text="Title"
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,6" />
+                                <TextBox Style="{StaticResource PopupField}"
+                                         Text="{Binding SubmissionTitle, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Class"
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,6" />
+                                <TextBox Style="{StaticResource PopupField}"
+                                         Text="{Binding SubmissionClass, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="2" Grid.ColumnSpan="3">
+                                <TextBlock Text="Insert Submission"
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,6" />
+                                <TextBox Style="{StaticResource PopupField}"
+                                         Text="{Binding SubmissionFilePath, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="{Binding StatusMessage}"
+                                   Foreground="#B45309"
+                                   Margin="0,10,0,0" />
+
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    Margin="0,18,0,0">
+                            <Button Content="Cancel"
+                                    Style="{StaticResource PopupCancelButton}"
+                                    Command="{Binding ClosePopupCommand}"
+                                    Margin="0,0,10,0" />
 
                             <Button Content="Create Submission"
-                    Style="{StaticResource PopupPrimaryButton}"
-                    Command="{Binding CreateSubmissionCommand}" />
+                                    Style="{StaticResource PopupPrimaryButton}"
+                                    Command="{Binding CreateSubmissionCommand}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
-                <Border Width="480" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,24" Visibility="{Binding GradePopupVisibility}">
+                <!-- GRADE POPUP: ORIGINAL CENTER POSITION PRESERVED -->
+                <Border Width="480"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="White"
+                        CornerRadius="16"
+                        Padding="28,24"
+                        Visibility="{Binding GradePopupVisibility}">
                     <Border.Effect>
-                        <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#0B1024" />
+                        <DropShadowEffect BlurRadius="28"
+                                          ShadowDepth="8"
+                                          Opacity="0.28"
+                                          Color="#0B1024" />
                     </Border.Effect>
+
                     <StackPanel>
-                        <TextBlock Text="Grade submission" FontSize="24" FontWeight="Bold" Foreground="#1E246B" />
-                        <Border Height="1" Background="#E4E7F0" Margin="0,14,0,18" />
-                        <TextBlock Text="{Binding GradeTarget}" TextWrapping="Wrap" Margin="0,0,0,14" />
-                        <TextBlock Text="Score" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource PopupField}" Text="{Binding GradeScore, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="{Binding StatusMessage}" Foreground="#B45309" TextWrapping="Wrap" Margin="0,10,0,0" />
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                            <Button Content="Cancel" Style="{StaticResource PopupCancelButton}" Command="{Binding ClosePopupCommand}" Margin="0,0,10,0" />
-                            <Button Content="Save grade" Style="{StaticResource PopupPrimaryButton}" Command="{Binding GradeSubmissionCommand}" />
+                        <TextBlock Text="Grade submission"
+                                   FontSize="24"
+                                   FontWeight="Bold"
+                                   Foreground="#1E246B" />
+
+                        <Border Height="1"
+                                Background="#E4E7F0"
+                                Margin="0,14,0,18" />
+
+                        <TextBlock Text="{Binding GradeTarget}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,14" />
+
+                        <TextBlock Text="Score"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,8" />
+
+                        <TextBox Style="{StaticResource PopupField}"
+                                 Text="{Binding GradeScore, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Text="{Binding StatusMessage}"
+                                   Foreground="#B45309"
+                                   TextWrapping="Wrap"
+                                   Margin="0,10,0,0" />
+
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    Margin="0,20,0,0">
+                            <Button Content="Cancel"
+                                    Style="{StaticResource PopupCancelButton}"
+                                    Command="{Binding ClosePopupCommand}"
+                                    Margin="0,0,10,0" />
+
+                            <Button Content="Save grade"
+                                    Style="{StaticResource PopupPrimaryButton}"
+                                    Command="{Binding GradeSubmissionCommand}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
+
             </Grid>
         </Grid>
     </Grid>
 </UserControl>
-
