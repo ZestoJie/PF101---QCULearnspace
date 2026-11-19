@@ -210,6 +210,15 @@ Public Class ClassDetailsViewModel
         End Set
     End Property
 
+    Public Property SubmissionTitle As String
+        Get
+            Return _submissionTitle
+        End Get
+        Set(value As String)
+            SetProperty(_submissionTitle, value)
+        End Set
+    End Property
+
     Public Property ActivityAttachmentPath As String
         Get
             Return _activityAttachmentPath
@@ -293,15 +302,6 @@ Public Class ClassDetailsViewModel
             If SetProperty(_submissionSearchText, value) Then
                 ApplySubmissionFilter()
             End If
-        End Set
-    End Property
-
-    Public Property SubmissionTitle As String
-        Get
-            Return _submissionTitle
-        End Get
-        Set(value As String)
-            SetProperty(_submissionTitle, value)
         End Set
     End Property
 
@@ -1205,10 +1205,6 @@ Public Class ClassDetailsViewModel
                     Return
                 End If
 
-                If Not SelectedActivityNeedsSubmission Then
-                    StatusMessage = "Select an assignment that still needs submission."
-                    Return
-                End If
         End Select
 
         _activePopup = requestedPopup

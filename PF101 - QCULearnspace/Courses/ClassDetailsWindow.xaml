@@ -335,14 +335,15 @@
                                     <StackPanel>
                                                 <TextBlock Text="Class Information"
                                                    Style="{StaticResource OverviewHeading}"
-                                                   FontSize="15" />
+                                                   FontSize="15"
+                                                   FontWeight="SemiBold" />
                                         <Border Height="1"
                                                 Background="#D7DEEC"
                                                 Margin="0,8,0,12" />
 
                                         <TextBlock Text="Schedule"
                                                     FontSize="14"
-                                                    FontWeight="SemiBold"
+                                                    FontWeight="Regular"
                                                    Foreground="#263B78" />
                                         <TextBlock Text="{Binding CourseMeta}"
                                                     FontSize="14"
@@ -352,20 +353,22 @@
 
                                         <TextBlock Text="Instructor"
                                                     FontSize="14"
-                                                    FontWeight="SemiBold"
+                                                    FontWeight="Regular"
                                                    Foreground="#263B78" />
                                         <TextBlock Text="{Binding Instructor}"
                                                     FontSize="14"
+                                                     FontWeight="Bold"
                                                     Foreground="#3E5688"
                                                    Margin="0,2,0,14"
                                                    TextWrapping="Wrap" />
 
                                         <TextBlock Text="Class Code"
                                                     FontSize="14"
-                                                    FontWeight="SemiBold"
+                                                     FontWeight="Regular"
                                                    Foreground="#263B78" />
                                         <TextBlock Text="{Binding InviteCode}"
                                                     FontSize="14"
+                                                     FontWeight="Bold"
                                                     Foreground="#3E5688"
                                                    Margin="0,2,0,0" />
                                     </StackPanel>
@@ -1881,31 +1884,31 @@
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <TextBlock Text="Submit an assignment"
+                            <TextBlock Text="Submit a Task"
                                        FontSize="24"
                                        FontWeight="Bold"
                                        Foreground="#1E246B" />
+                            <TextBlock Text="Submit your completed assignment to your professor."
+                                       Foreground="{StaticResource BrandMutedTextBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,6,0,0" />
 
                             <Border Height="1"
                                     Background="#E4E7F0"
                                     Margin="0,14,0,18" />
 
-                            <TextBlock Text="Assignment"
+                            <TextBlock Text="Assignment Title"
                                        FontWeight="SemiBold"
-                                       Margin="0,0,0,8" />
-
-                            <ComboBox ItemsSource="{Binding Activities}"
-                                      DisplayMemberPath="Title"
-                                      SelectedValuePath="ID"
-                                      SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}"
-                                      Height="40" />
+                                       Margin="0,14,0,8" />
+                            <TextBox Style="{StaticResource PopupField}"
+                                     Text="{Binding SubmissionTitle, UpdateSourceTrigger=PropertyChanged}" />
 
                             <Button Content="View assignment attachment"
                                     Command="{Binding OpenSelectedActivityAttachmentCommand}"
                                     HorizontalAlignment="Left"
                                     Margin="0,8,0,0" />
 
-                            <TextBlock Text="File"
+                            <TextBlock Text="Attach Your File"
                                        FontWeight="SemiBold"
                                        Margin="0,14,0,8" />
 
@@ -1915,10 +1918,20 @@
                                         Click="BrowseSubmission_Click"
                                         Margin="8,0,0,0"
                                         MinWidth="90"
-                                        Height="40" />
+                                        Height="40"
+                                        Style="{StaticResource PopupCancelButton}" />
 
-                                <TextBox Style="{StaticResource PopupField}"
-                                         Text="{Binding SubmissionFilePath, UpdateSourceTrigger=PropertyChanged}" />
+                                <Border Height="40"
+                                        Background="#F7F9FD"
+                                        BorderBrush="#D5DEEC"
+                                        BorderThickness="1"
+                                        CornerRadius="6">
+                                    <DockPanel>
+                                        <TextBox Style="{StaticResource PopupField}"
+                                                 Text="{Binding SubmissionFilePath, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="Choose the file to submit" />
+                                    </DockPanel>
+                                </Border>
                             </DockPanel>
 
                             <TextBlock Text="Comment"
@@ -1930,7 +1943,37 @@
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      VerticalContentAlignment="Top"
-                                     Text="{Binding SubmissionContent, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding SubmissionContent, UpdateSourceTrigger=PropertyChanged}">
+                                <TextBox.Resources>
+                                    <Style TargetType="TextBox">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="TextBox">
+                                                    <Grid>
+                                                        <ScrollViewer x:Name="PART_ContentHost" />
+                                                        <TextBlock Text="Add a message to your professor..."
+                                                                   IsHitTestVisible="False"
+                                                                   Foreground="#8A94A6"
+                                                                   Margin="10,7,10,0"
+                                                                   Visibility="Collapsed">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource AncestorType=TextBox}}" Value="">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Grid>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </TextBox.Resources>
+                            </TextBox>
 
                             <TextBlock Text="{Binding StatusMessage}"
                                        Foreground="#B45309"
