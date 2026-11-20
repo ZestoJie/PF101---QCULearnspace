@@ -1,0 +1,3 @@
+ALTER TABLE submissions
+	ADD COLUMN file_name VARCHAR(255) NULL,
+	ADD COLUMN file_data LONGBLOB NULL;

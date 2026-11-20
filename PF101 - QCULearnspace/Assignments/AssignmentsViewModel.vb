@@ -59,9 +59,20 @@ Public Class AssignmentsViewModel
         End Get
         Set(value As StudentAssignment)
             If SetProperty(_selectedAssignment, value) Then
+                OnPropertyChanged(NameOf(SelectedAssignmentActionLabel))
                 OpenSelectedAssignmentCommand.NotifyCanExecuteChanged()
             End If
         End Set
+    End Property
+
+    Public ReadOnly Property SelectedAssignmentActionLabel As String
+        Get
+            If SelectedAssignment Is Nothing Then Return "Select an assignment"
+
+            Return If(SelectedAssignment.Category.Equals("Completed", StringComparison.OrdinalIgnoreCase),
+                      "View submission",
+                      "Submit assignment")
+        End Get
     End Property
 
     Private Sub SelectCategory(category As String)
@@ -197,10 +208,7 @@ Public Class AssignmentsViewModel
         _navigation.Navigate(
             New ClassDetailsWindow(
                 SelectedAssignment.CourseId,
-                SelectedAssignment.ActivityId,
-                Not SelectedAssignment.Category.Equals(
-                    "Completed",
-                    StringComparison.OrdinalIgnoreCase)))
+                SelectedAssignment.ActivityId))
     End Sub
 
 End Class

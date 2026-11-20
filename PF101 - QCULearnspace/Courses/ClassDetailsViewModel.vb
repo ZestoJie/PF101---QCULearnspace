@@ -1,5 +1,6 @@
 Imports System.Collections
 Imports System.IO
+Imports System.Linq
 Imports System.Windows.Media
 Imports System.Windows.Media.Imaging
 Imports Microsoft.Win32
@@ -56,15 +57,24 @@ Public Class ClassDetailsViewModel
     Private _studentSearchText As String
     Private _gradeActivityId As Integer
     Private _gradeUserId As Integer
+    Private _gradeSubmissionId As Integer
     Private _gradeTarget As String
     Private _gradeSearchText As String
     Private _grades As DataTable
+    Private _submissionPreviewVisibility As Visibility = Visibility.Collapsed
+    Private _submissionPreviewFileName As String
+    Private _submissionPreviewDetails As String
+    Private _submissionPreviewComment As String
+    Private _submissionPreviewHasFile As Boolean
+    Private _submissionPreviewImage As ImageSource
+    Private _submissionPreviewText As String
+    Private _submissionPreviewMessage As String
+    Private _previewSubmissionId As Integer
 
     Public Sub New(courseId As Integer,
                    connectionFactory As IDbConnectionFactory,
                    session As SessionService,
-                   Optional selectedActivityId As Integer? = Nothing,
-                   Optional openSubmitPopup As Boolean = False)
+                   Optional selectedActivityId As Integer? = Nothing)
 
         If courseId <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(courseId))
         If connectionFactory Is Nothing Then Throw New ArgumentNullException(NameOf(connectionFactory))
@@ -82,8 +92,7 @@ Public Class ClassDetailsViewModel
         ' 3 Assignments
         ' 4 Quizzes
         ' 5 Submissions
-        _selectedTabIndex = If(openSubmitPopup, 5,
-                               If(selectedActivityId.HasValue, 3, 0))
+        _selectedTabIndex = If(selectedActivityId.HasValue, 3, 0)
 
         CopyInviteCodeCommand = New RelayCommand(
             Sub(parameter) CopyInviteCode(),
@@ -115,7 +124,7 @@ Public Class ClassDetailsViewModel
 
         SubmitAssignmentCommand = New RelayCommand(
             Sub(parameter) SubmitAssignment(),
-            Function(parameter) _isStudent AndAlso SelectedActivityNeedsSubmission)
+            Function(parameter) _isStudent AndAlso SelectedActivityId.HasValue)
 
         CreateQuizCommand = New RelayCommand(
             Sub(parameter) CreateQuiz(),
@@ -135,13 +144,40 @@ Public Class ClassDetailsViewModel
         OpenActivityAttachmentCommand = New RelayCommand(
             Sub(parameter) OpenActivityAttachment(TryCast(parameter, String)))
 
+        OpenSubmissionFileCommand = New RelayCommand(
+            Sub(parameter) OpenSubmissionFile(TryCast(parameter, DataRowView)),
+            Function(parameter) TypeOf parameter Is DataRowView)
+
+        PreviewSubmissionFileCommand = New RelayCommand(
+            Sub(parameter) PreviewSubmissionFile(TryCast(parameter, DataRowView)),
+            Function(parameter) TypeOf parameter Is DataRowView)
+
+        DownloadSubmissionFileCommand = New RelayCommand(
+            Sub(parameter) DownloadSubmissionFile(TryCast(parameter, DataRowView)),
+            Function(parameter) TypeOf parameter Is DataRowView)
+
+        PreviewGradeSubmissionFileCommand = New RelayCommand(
+            Sub(parameter) PreviewGradeSubmissionFile(),
+            Function(parameter) _gradeSubmissionId > 0)
+
+        DownloadGradeSubmissionFileCommand = New RelayCommand(
+            Sub(parameter) DownloadGradeSubmissionFile(),
+            Function(parameter) _gradeSubmissionId > 0)
+
+        DownloadPreviewSubmissionFileCommand = New RelayCommand(
+            Sub(parameter) DownloadPreviewSubmissionFile(),
+            Function(parameter) _previewSubmissionId > 0 AndAlso _submissionPreviewHasFile)
+
+        CloseSubmissionPreviewCommand = New RelayCommand(
+            Sub(parameter) CloseSubmissionPreview())
+
         OpenSelectedActivityAttachmentCommand = New RelayCommand(
             Sub(parameter) OpenActivityAttachment(SelectedActivityAttachmentPath),
             Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivityAttachmentPath))
 
         OpenSelectedSubmissionFileCommand = New RelayCommand(
-            Sub(parameter) OpenActivityAttachment(SelectedActivitySubmissionFilePath),
-            Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivitySubmissionFilePath))
+            Sub(parameter) OpenSelectedStudentSubmissionFile(),
+            Function(parameter) SelectedActivityHasSubmittedFile)
 
         OpenMaterialPopupCommand = New RelayCommand(
             Sub(parameter) ShowPopup("material"),
@@ -157,18 +193,18 @@ Public Class ClassDetailsViewModel
 
         OpenSubmitPopupCommand = New RelayCommand(
             Sub(parameter) ShowPopup("submit"),
-            Function(parameter) _isStudent)
+            Function(parameter) _isStudent AndAlso SelectedActivityId.HasValue)
 
         OpenGradePopupCommand = New RelayCommand(
             Sub(parameter) OpenGradePopup(TryCast(parameter, DataRowView)),
             Function(parameter) _canManageCourse)
 
         ClosePopupCommand = New RelayCommand(
-            Sub(parameter) ShowPopup(String.Empty))
+            Sub(parameter) CloseAllPopups())
 
         LoadClass()
 
-        If openSubmitPopup AndAlso _isStudent AndAlso SelectedActivityNeedsSubmission Then
+        If _isStudent AndAlso SelectedActivityId.HasValue Then
             ShowPopup("submit")
         End If
     End Sub
@@ -190,6 +226,13 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property CreateSubmissionCommand As RelayCommand
     Public ReadOnly Property GradeSubmissionCommand As RelayCommand
     Public ReadOnly Property OpenActivityAttachmentCommand As RelayCommand
+    Public ReadOnly Property OpenSubmissionFileCommand As RelayCommand
+    Public ReadOnly Property PreviewSubmissionFileCommand As RelayCommand
+    Public ReadOnly Property DownloadSubmissionFileCommand As RelayCommand
+    Public ReadOnly Property PreviewGradeSubmissionFileCommand As RelayCommand
+    Public ReadOnly Property DownloadGradeSubmissionFileCommand As RelayCommand
+    Public ReadOnly Property DownloadPreviewSubmissionFileCommand As RelayCommand
+    Public ReadOnly Property CloseSubmissionPreviewCommand As RelayCommand
     Public ReadOnly Property OpenSelectedActivityAttachmentCommand As RelayCommand
     Public ReadOnly Property OpenSelectedSubmissionFileCommand As RelayCommand
     Public ReadOnly Property OpenMaterialPopupCommand As RelayCommand
@@ -294,6 +337,14 @@ Public Class ClassDetailsViewModel
         End Get
     End Property
 
+    Public ReadOnly Property NoStudentSubmissionsVisibility As Visibility
+        Get
+            Return If(_submissions Is Nothing OrElse _submissions.Rows.Count = 0,
+                      Visibility.Visible,
+                      Visibility.Collapsed)
+        End Get
+    End Property
+
     Public Property SubmissionSearchText As String
         Get
             Return _submissionSearchText
@@ -334,7 +385,15 @@ Public Class ClassDetailsViewModel
 
     Public ReadOnly Property SubmitButtonVisibility As Visibility
         Get
-            Return If(SelectedActivityNeedsSubmission, Visibility.Visible, Visibility.Collapsed)
+            Return If(_isStudent AndAlso SelectedActivityId.HasValue, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivitySubmissionVisibility As Visibility
+        Get
+            Return If(StudentSubmissionIsComplete(SelectedStudentSubmissionRow()),
+                      Visibility.Visible,
+                      Visibility.Collapsed)
         End Get
     End Property
 
@@ -479,10 +538,17 @@ Public Class ClassDetailsViewModel
         Set(value As Integer?)
             If SetProperty(_selectedActivityId, value) Then
                 OnPropertyChanged(NameOf(SelectedActivityAttachmentPath))
+                OnPropertyChanged(NameOf(SelectedActivityAttachmentName))
                 NotifySelectedActivitySubmissionProperties()
                 RefreshRoleCommands()
                 OpenSelectedActivityAttachmentCommand.NotifyCanExecuteChanged()
                 OpenSelectedSubmissionFileCommand.NotifyCanExecuteChanged()
+
+                If _isStudent AndAlso SelectedActivityId.HasValue Then
+                    SubmissionFilePath = String.Empty
+                    SubmissionContent = String.Empty
+                    ShowPopup("submit")
+                End If
             End If
         End Set
     End Property
@@ -501,11 +567,18 @@ Public Class ClassDetailsViewModel
         End Get
     End Property
 
+    Public ReadOnly Property SelectedActivityAttachmentName As String
+        Get
+            Dim path = SelectedActivityAttachmentPath
+            Return If(String.IsNullOrWhiteSpace(path), "No attachment provided", IO.Path.GetFileName(path))
+        End Get
+    End Property
+
     Public ReadOnly Property SelectedActivityNeedsSubmission As Boolean
         Get
             Return _isStudent AndAlso
                    SelectedActivityId.HasValue AndAlso
-                   SelectedStudentSubmissionRow() Is Nothing
+                   Not StudentSubmissionIsComplete(SelectedStudentSubmissionRow())
         End Get
     End Property
 
@@ -513,7 +586,7 @@ Public Class ClassDetailsViewModel
         Get
             Dim submission = SelectedStudentSubmissionRow()
 
-            If submission Is Nothing Then
+            If Not StudentSubmissionIsComplete(submission) Then
                 If Not SelectedActivityNeedsSubmission Then Return "Select an assignment"
 
                 Dim dueDate As DateTime
@@ -567,6 +640,32 @@ Public Class ClassDetailsViewModel
         End Get
     End Property
 
+    Public ReadOnly Property SelectedActivitySubmissionFileName As String
+        Get
+            Dim submission = SelectedStudentSubmissionRow()
+            If submission Is Nothing Then Return "No file attached"
+
+            If Not submission.IsNull("FileName") AndAlso
+               Not String.IsNullOrWhiteSpace(Convert.ToString(submission("FileName"))) Then
+                Return IO.Path.GetFileName(Convert.ToString(submission("FileName")))
+            End If
+
+            Dim filePath = SelectedActivitySubmissionFilePath
+            Return If(String.IsNullOrWhiteSpace(filePath),
+                      "No file attached",
+                      IO.Path.GetFileName(filePath))
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivityHasSubmittedFile As Boolean
+        Get
+            Return StudentSubmissionIsComplete(SelectedStudentSubmissionRow()) AndAlso
+                   Not String.Equals(SelectedActivitySubmissionFileName,
+                                     "No file attached",
+                                     StringComparison.OrdinalIgnoreCase)
+        End Get
+    End Property
+
     Public ReadOnly Property SelectedActivitySubmissionContent As String
         Get
             Dim submission = SelectedStudentSubmissionRow()
@@ -617,7 +716,10 @@ Public Class ClassDetailsViewModel
 
     Public ReadOnly Property AnyPopupVisibility As Visibility
         Get
-            Return If(String.IsNullOrEmpty(_activePopup), Visibility.Collapsed, Visibility.Visible)
+            Return If(Not String.IsNullOrEmpty(_activePopup) OrElse
+                      SubmissionPreviewVisibility = Visibility.Visible,
+                      Visibility.Visible,
+                      Visibility.Collapsed)
         End Get
     End Property
 
@@ -690,6 +792,99 @@ Public Class ClassDetailsViewModel
         End Get
     End Property
 
+    Public Property SubmissionPreviewVisibility As Visibility
+        Get
+            Return _submissionPreviewVisibility
+        End Get
+        Private Set(value As Visibility)
+            SetProperty(_submissionPreviewVisibility, value)
+        End Set
+    End Property
+
+    Public Property SubmissionPreviewFileName As String
+        Get
+            Return _submissionPreviewFileName
+        End Get
+        Private Set(value As String)
+            SetProperty(_submissionPreviewFileName, value)
+        End Set
+    End Property
+
+    Public Property SubmissionPreviewDetails As String
+        Get
+            Return _submissionPreviewDetails
+        End Get
+        Private Set(value As String)
+            SetProperty(_submissionPreviewDetails, value)
+        End Set
+    End Property
+
+    Public Property SubmissionPreviewComment As String
+        Get
+            Return _submissionPreviewComment
+        End Get
+        Private Set(value As String)
+            SetProperty(_submissionPreviewComment, value)
+        End Set
+    End Property
+
+    Public ReadOnly Property SubmissionPreviewHasFile As Boolean
+        Get
+            Return _submissionPreviewHasFile
+        End Get
+    End Property
+
+    Public Property SubmissionPreviewImage As ImageSource
+        Get
+            Return _submissionPreviewImage
+        End Get
+        Private Set(value As ImageSource)
+            SetProperty(_submissionPreviewImage, value)
+        End Set
+    End Property
+
+    Public Property SubmissionPreviewText As String
+        Get
+            Return _submissionPreviewText
+        End Get
+        Private Set(value As String)
+            SetProperty(_submissionPreviewText, value)
+        End Set
+    End Property
+
+    Public Property SubmissionPreviewMessage As String
+        Get
+            Return _submissionPreviewMessage
+        End Get
+        Private Set(value As String)
+            SetProperty(_submissionPreviewMessage, value)
+        End Set
+    End Property
+
+    Public ReadOnly Property SubmissionPreviewImageVisibility As Visibility
+        Get
+            Return If(SubmissionPreviewImage Is Nothing, Visibility.Collapsed, Visibility.Visible)
+        End Get
+    End Property
+
+    Public ReadOnly Property SubmissionPreviewTextVisibility As Visibility
+        Get
+            Return If(String.IsNullOrEmpty(SubmissionPreviewText), Visibility.Collapsed, Visibility.Visible)
+        End Get
+    End Property
+
+    Public ReadOnly Property SubmissionPreviewMessageVisibility As Visibility
+        Get
+            Return If(String.IsNullOrWhiteSpace(SubmissionPreviewMessage), Visibility.Collapsed, Visibility.Visible)
+        End Get
+    End Property
+
+    Public ReadOnly Property SubmissionPreviewCommentVisibility As Visibility
+        Get
+            Return If(String.IsNullOrWhiteSpace(SubmissionPreviewComment), Visibility.Collapsed, Visibility.Visible)
+        End Get
+    End Property
+
     Public Property GradeScore As String
         Get
             Return _gradeScore
@@ -755,7 +950,9 @@ Public Class ClassDetailsViewModel
                     "c.description, u.full_name, c.instructor_id, c.course_image " &
                     "FROM courses c INNER JOIN users u ON u.user_id = c.instructor_id " &
                     "WHERE c.course_id = @course_id " &
-                    "AND ((@is_instructor = 1 AND c.instructor_id = @user_id) " &
+                    "AND ((@is_instructor = 1 AND (c.instructor_id = @user_id OR EXISTS (" &
+                    "SELECT 1 FROM course_members cm WHERE cm.course_id = c.course_id " &
+                    "AND cm.user_id = @user_id AND cm.role_in_course = 'instructor'))) " &
                     "OR (@is_instructor = 0 AND EXISTS (" &
                     "SELECT 1 FROM course_members cm WHERE cm.course_id = c.course_id " &
                     "AND cm.user_id = @user_id AND cm.role_in_course = 'student')))", conn)
@@ -785,7 +982,7 @@ Public Class ClassDetailsViewModel
                 ' Load the saved course photo for both Faculty and Student POV.
                 CourseIcon = LoadImageFromBytes(courseImageBytes)
 
-                _canManageCourse = isInstructor AndAlso user.UserId = instructorId
+                _canManageCourse = isInstructor
 
                 _materials = GetTable(conn,
                     "SELECT lm.title AS Title, lm.description AS Description, lm.file_type AS Type, " &
@@ -805,7 +1002,8 @@ Public Class ClassDetailsViewModel
 
                 If _canManageCourse Then
                     _submissions = GetTable(conn,
-                        "SELECT s.activity_id AS ActivityId, s.user_id AS UserId, u.full_name AS Student, " &
+                        "SELECT s.submission_id AS SubmissionId, s.activity_id AS ActivityId, s.user_id AS UserId, " &
+                        "COALESCE(NULLIF(s.file_name, ''), s.file_path, '') AS FileName, u.full_name AS Student, " &
                         "a.title AS Assignment, s.submitted_at AS 'Submitted At', s.status AS Status, " &
                         "COALESCE(s.grade, '--') AS Grade, s.file_path AS 'File Path', s.content AS Content " &
                         "FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id " &
@@ -813,17 +1011,20 @@ Public Class ClassDetailsViewModel
                         "WHERE a.course_id = @course_id ORDER BY s.submitted_at DESC")
 
                     _students = GetTable(conn,
-                        "SELECT u.full_name AS Student, cm.joined_at AS 'Joined At' " &
+                        "SELECT u.full_name AS Student, cm.joined_at AS 'Joined At', " &
+                        "u.login_code AS 'Student ID' " &
                         "FROM course_members cm INNER JOIN users u ON u.user_id = cm.user_id " &
                         "WHERE cm.course_id = @course_id AND cm.role_in_course = 'student' " &
                         "ORDER BY u.full_name")
                 Else
                     _submissions = GetTable(conn,
-                        "SELECT s.activity_id AS ActivityId, a.title AS Assignment, " &
+                        "SELECT s.submission_id AS SubmissionId, s.activity_id AS ActivityId, " &
+                        "a.title AS Assignment, COALESCE(NULLIF(s.file_name, ''), s.file_path, '') AS FileName, " &
                         "s.submitted_at AS 'Submitted At', s.status AS Status, " &
                         "COALESCE(s.grade, '--') AS Grade, s.file_path AS 'File Path', s.content AS Content " &
                         "FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id " &
                         "WHERE a.course_id = @course_id AND s.user_id = @user_id " &
+                        "AND (s.submitted_at IS NOT NULL OR LOWER(COALESCE(s.status, '')) IN ('submitted', 'graded', 'late')) " &
                         "ORDER BY s.submitted_at DESC", user.UserId)
                 End If
             End Using
@@ -833,6 +1034,7 @@ Public Class ClassDetailsViewModel
             OnPropertyChanged(NameOf(Activities))
             OnPropertyChanged(NameOf(SelectedActivityAttachmentPath))
             OnPropertyChanged(NameOf(Submissions))
+            OnPropertyChanged(NameOf(NoStudentSubmissionsVisibility))
             OnPropertyChanged(NameOf(Students))
 
             NotifySelectedActivitySubmissionProperties()
@@ -926,6 +1128,17 @@ Public Class ClassDetailsViewModel
         Return Nothing
     End Function
 
+    Private Function StudentSubmissionIsComplete(submission As DataRow) As Boolean
+        If submission Is Nothing Then Return False
+        If Not submission.IsNull("Submitted At") Then Return True
+        If submission.IsNull("Status") Then Return False
+
+        Dim status = Convert.ToString(submission("Status"))
+        Return status.Equals("submitted", StringComparison.OrdinalIgnoreCase) OrElse
+               status.Equals("graded", StringComparison.OrdinalIgnoreCase) OrElse
+               status.Equals("late", StringComparison.OrdinalIgnoreCase)
+    End Function
+
     Private Function SelectedActivityValue(columnName As String) As String
         If Not SelectedActivityId.HasValue OrElse _activities Is Nothing Then
             Return String.Empty
@@ -945,12 +1158,17 @@ Public Class ClassDetailsViewModel
         OnPropertyChanged(NameOf(SelectedActivityTitle))
         OnPropertyChanged(NameOf(SelectedActivityDescription))
         OnPropertyChanged(NameOf(SelectedActivityDueDate))
+        OnPropertyChanged(NameOf(SelectedActivityAttachmentName))
         OnPropertyChanged(NameOf(SelectedActivitySubmissionStatus))
         OnPropertyChanged(NameOf(SelectedActivityGrade))
         OnPropertyChanged(NameOf(SelectedActivitySubmittedAt))
         OnPropertyChanged(NameOf(SelectedActivitySubmissionFilePath))
+        OnPropertyChanged(NameOf(SelectedActivitySubmissionFileName))
+        OnPropertyChanged(NameOf(SelectedActivityHasSubmittedFile))
         OnPropertyChanged(NameOf(SelectedActivitySubmissionContent))
+        OnPropertyChanged(NameOf(SelectedActivitySubmissionVisibility))
         OnPropertyChanged(NameOf(SubmitButtonVisibility))
+        OpenSelectedSubmissionFileCommand.NotifyCanExecuteChanged()
     End Sub
 
     Private Sub UploadMaterial()
@@ -1089,6 +1307,68 @@ Public Class ClassDetailsViewModel
         End Try
     End Sub
 
+    Private Sub OpenSelectedStudentSubmissionFile()
+        Try
+            Dim submission = SelectedStudentSubmissionRow()
+            If submission Is Nothing OrElse submission.IsNull("SubmissionId") Then
+                Throw New InvalidOperationException("No submitted file is available for this assignment.")
+            End If
+
+            Dim fileName As String = String.Empty
+            Dim filePath As String = String.Empty
+            Dim fileData As Byte() = Nothing
+
+            Using conn = _connectionFactory.CreateConnection()
+                conn.Open()
+
+                Using cmd As New MySqlCommand(
+                    "SELECT s.file_name, s.file_data, s.file_path FROM submissions s " &
+                    "INNER JOIN activities a ON a.activity_id = s.activity_id " &
+                    "WHERE s.submission_id = @submission_id AND s.user_id = @user_id " &
+                    "AND a.course_id = @course_id", conn)
+                    cmd.Parameters.AddWithValue("@submission_id", Convert.ToInt32(submission("SubmissionId")))
+                    cmd.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
+                    cmd.Parameters.AddWithValue("@course_id", _courseId)
+
+                    Using reader = cmd.ExecuteReader()
+                        If Not reader.Read() Then
+                            Throw New InvalidOperationException("The submitted file is no longer available.")
+                        End If
+
+                        fileName = If(reader.IsDBNull(0), String.Empty, IO.Path.GetFileName(reader.GetString(0)))
+                        fileData = If(reader.IsDBNull(1), Nothing, DirectCast(reader("file_data"), Byte()))
+                        filePath = If(reader.IsDBNull(2), String.Empty, reader.GetString(2))
+                    End Using
+                End Using
+            End Using
+
+            If fileData Is Nothing OrElse fileData.Length = 0 Then
+                If String.IsNullOrWhiteSpace(filePath) OrElse Not IO.File.Exists(filePath) Then
+                    Throw New InvalidOperationException("The submitted file is no longer available.")
+                End If
+
+                Process.Start(New ProcessStartInfo(IO.Path.GetFullPath(filePath)) With {
+                    .UseShellExecute = True
+                })
+            Else
+                If String.IsNullOrWhiteSpace(fileName) Then fileName = "submission"
+
+                Dim folder = IO.Path.Combine(IO.Path.GetTempPath(), "QCULearnspace", "Submissions")
+                IO.Directory.CreateDirectory(folder)
+                Dim tempPath = IO.Path.Combine(folder, Guid.NewGuid().ToString("N") & IO.Path.GetExtension(fileName))
+                IO.File.WriteAllBytes(tempPath, fileData)
+                Process.Start(New ProcessStartInfo(tempPath) With {
+                    .UseShellExecute = True
+                })
+            End If
+
+            StatusMessage = String.Empty
+
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
     Private Sub SubmitAssignment()
         Try
             If Not _isStudent Then
@@ -1102,6 +1382,18 @@ Public Class ClassDetailsViewModel
             If String.IsNullOrWhiteSpace(SubmissionFilePath) AndAlso
                String.IsNullOrWhiteSpace(SubmissionContent) Then
                 Throw New ArgumentException("Attach a file or enter submission content.")
+            End If
+
+            Dim submittedFileBytes As Byte() = Nothing
+            Dim submittedFileName As String = Nothing
+            If Not String.IsNullOrWhiteSpace(SubmissionFilePath) Then
+                Dim fullPath = IO.Path.GetFullPath(SubmissionFilePath.Trim())
+                If Not IO.File.Exists(fullPath) Then
+                    Throw New IO.FileNotFoundException("The selected submission file could not be found.", fullPath)
+                End If
+
+                submittedFileBytes = IO.File.ReadAllBytes(fullPath)
+                submittedFileName = IO.Path.GetFileName(fullPath)
             End If
 
             Using conn = _connectionFactory.CreateConnection()
@@ -1123,14 +1415,16 @@ Public Class ClassDetailsViewModel
                 End Using
 
                 Using cmd As New MySqlCommand(
-                    "INSERT INTO submissions (activity_id, user_id, file_path, content, submitted_at, status) " &
-                    "VALUES (@activity_id, @user_id, @file_path, @content, NOW(), 'submitted') " &
-                    "ON DUPLICATE KEY UPDATE file_path = @file_path, content = @content, " &
+                    "INSERT INTO submissions (activity_id, user_id, file_path, file_name, file_data, content, submitted_at, status) " &
+                    "VALUES (@activity_id, @user_id, @file_path, @file_name, @file_data, @content, NOW(), 'submitted') " &
+                    "ON DUPLICATE KEY UPDATE file_path = @file_path, file_name = @file_name, file_data = @file_data, content = @content, " &
                     "submitted_at = NOW(), grade = NULL, status = 'submitted'", conn)
 
                     cmd.Parameters.AddWithValue("@activity_id", SelectedActivityId.Value)
                     cmd.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
                     cmd.Parameters.AddWithValue("@file_path", If(SubmissionFilePath, String.Empty).Trim())
+                    cmd.Parameters.AddWithValue("@file_name", If(submittedFileName, CType(DBNull.Value, Object)))
+                    cmd.Parameters.Add("@file_data", MySqlDbType.LongBlob).Value = If(submittedFileBytes Is Nothing, CType(DBNull.Value, Object), submittedFileBytes)
                     cmd.Parameters.AddWithValue("@content", If(SubmissionContent, String.Empty).Trim())
 
                     cmd.ExecuteNonQuery()
@@ -1150,6 +1444,256 @@ Public Class ClassDetailsViewModel
         End Try
     End Sub
 
+    Private Sub OpenSubmissionFile(row As DataRowView)
+        Try
+            EnsureInstructorOwnsClass()
+
+            If row Is Nothing OrElse row.Row.IsNull("SubmissionId") Then
+                Throw New ArgumentException("Select a submission first.")
+            End If
+
+            SetSubmissionPreviewDetails(row)
+            ShowSubmissionPreview(Convert.ToInt32(row("SubmissionId")))
+
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub PreviewSubmissionFile(row As DataRowView)
+        Try
+            EnsureInstructorOwnsClass()
+
+            If row Is Nothing OrElse row.Row.IsNull("SubmissionId") Then
+                Throw New ArgumentException("Select a submission first.")
+            End If
+
+            SetSubmissionPreviewDetails(row)
+            ShowSubmissionPreview(Convert.ToInt32(row("SubmissionId")))
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub PreviewGradeSubmissionFile()
+        ShowSubmissionPreview(_gradeSubmissionId)
+    End Sub
+
+    Private Sub SetSubmissionPreviewDetails(row As DataRowView)
+        If row Is Nothing Then
+            SubmissionPreviewDetails = String.Empty
+            SubmissionPreviewComment = String.Empty
+            Return
+        End If
+
+        Dim student = If(row.Row.IsNull("Student"), String.Empty, Convert.ToString(row("Student")))
+        Dim assignment = If(row.Row.IsNull("Assignment"), String.Empty, Convert.ToString(row("Assignment")))
+        Dim status = If(row.Row.IsNull("Status"), String.Empty, Convert.ToString(row("Status")))
+        Dim submittedAt = String.Empty
+
+        If Not row.Row.IsNull("Submitted At") Then
+            submittedAt = Convert.ToDateTime(row("Submitted At")).ToString("MMM d, yyyy h:mm tt")
+        End If
+
+        SubmissionPreviewDetails = String.Join(" — ", {student, assignment, status, submittedAt}.Where(
+            Function(value) Not String.IsNullOrWhiteSpace(value)))
+        SubmissionPreviewComment = If(row.Row.IsNull("Content"), String.Empty, Convert.ToString(row("Content")))
+        OnPropertyChanged(NameOf(SubmissionPreviewCommentVisibility))
+    End Sub
+
+    Private Sub ShowSubmissionPreview(submissionId As Integer)
+        Try
+            EnsureInstructorOwnsClass()
+            If submissionId <= 0 Then Throw New ArgumentException("Select a submission first.")
+
+            Dim submissionFile = LoadSubmissionFile(submissionId)
+            _previewSubmissionId = submissionId
+            SubmissionPreviewFileName = submissionFile.FileName
+            SubmissionPreviewImage = Nothing
+            SubmissionPreviewText = String.Empty
+            SubmissionPreviewMessage = String.Empty
+
+            _submissionPreviewHasFile = submissionFile.Data IsNot Nothing AndAlso submissionFile.Data.Length > 0
+            OnPropertyChanged(NameOf(SubmissionPreviewHasFile))
+            DownloadPreviewSubmissionFileCommand.NotifyCanExecuteChanged()
+
+            If Not _submissionPreviewHasFile Then
+                SubmissionPreviewFileName = If(submissionFile.FileName.Equals("submission", StringComparison.OrdinalIgnoreCase),
+                                               "No file uploaded",
+                                               submissionFile.FileName)
+                SubmissionPreviewMessage = "The student comment is shown below. The submitted file is not available in storage."
+                SubmissionPreviewVisibility = Visibility.Visible
+                OnPropertyChanged(NameOf(AnyPopupVisibility))
+                OnPropertyChanged(NameOf(SubmissionPreviewImageVisibility))
+                OnPropertyChanged(NameOf(SubmissionPreviewTextVisibility))
+                OnPropertyChanged(NameOf(SubmissionPreviewMessageVisibility))
+                OnPropertyChanged(NameOf(SubmissionPreviewCommentVisibility))
+                StatusMessage = String.Empty
+                Return
+            End If
+
+            Dim extension = IO.Path.GetExtension(submissionFile.FileName).ToLowerInvariant()
+            If {".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff"}.Contains(extension) Then
+                SubmissionPreviewImage = LoadImageFromBytes(submissionFile.Data)
+                If SubmissionPreviewImage Is Nothing Then
+                    SubmissionPreviewMessage = "This image could not be previewed. Use Download to save it."
+                End If
+            ElseIf {".txt", ".csv", ".json", ".xml", ".md", ".sql", ".cs", ".vb", ".xaml",
+                    ".py", ".js", ".ts", ".jsx", ".tsx", ".html", ".htm", ".css", ".scss", ".less",
+                    ".java", ".c", ".h", ".cpp", ".hpp", ".go", ".rs", ".php", ".rb", ".swift",
+                    ".kt", ".kts", ".sh", ".bash", ".ps1", ".psm1", ".bat", ".cmd", ".yml", ".yaml",
+                    ".toml", ".ini", ".cfg", ".conf", ".config", ".properties", ".log", ".vue", ".svelte"}.Contains(extension) Then
+                If submissionFile.Data.Length > 2 * 1024 * 1024 Then
+                    SubmissionPreviewMessage = "This file is too large to preview. Use Download to save it."
+                Else
+                    Using stream As New MemoryStream(submissionFile.Data)
+                        Using reader As New StreamReader(stream, True)
+                            SubmissionPreviewText = reader.ReadToEnd()
+                        End Using
+                    End Using
+                End If
+            ElseIf {".ppt", ".pptx", ".pptm", ".pps", ".ppsx", ".ppsm"}.Contains(extension) Then
+                OpenSubmissionFileInDefaultApp(submissionFile)
+                SubmissionPreviewMessage = "Opened in Microsoft PowerPoint."
+            ElseIf {".doc", ".docx", ".docm", ".dot", ".dotx", ".dotm", ".rtf"}.Contains(extension) Then
+                OpenSubmissionFileInDefaultApp(submissionFile)
+                SubmissionPreviewMessage = "Opened in Microsoft Word."
+            Else
+                SubmissionPreviewMessage = "Preview is not available for this file type. Use Download to save and open it."
+            End If
+
+            SubmissionPreviewVisibility = Visibility.Visible
+            OnPropertyChanged(NameOf(AnyPopupVisibility))
+            OnPropertyChanged(NameOf(SubmissionPreviewImageVisibility))
+            OnPropertyChanged(NameOf(SubmissionPreviewTextVisibility))
+            OnPropertyChanged(NameOf(SubmissionPreviewMessageVisibility))
+            StatusMessage = String.Empty
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub OpenSubmissionFileInDefaultApp(submissionFile As SubmissionFileData)
+        Dim folder = IO.Path.Combine(IO.Path.GetTempPath(), "QCULearnspace", "Submissions")
+        IO.Directory.CreateDirectory(folder)
+        Dim filePath = IO.Path.Combine(folder,
+                                       Guid.NewGuid().ToString("N") & IO.Path.GetExtension(submissionFile.FileName))
+        IO.File.WriteAllBytes(filePath, submissionFile.Data)
+        Process.Start(New ProcessStartInfo(filePath) With {.UseShellExecute = True})
+    End Sub
+
+    Private Sub DownloadSubmissionFile(row As DataRowView)
+        Try
+            EnsureInstructorOwnsClass()
+            If row Is Nothing OrElse row.Row.IsNull("SubmissionId") Then
+                Throw New ArgumentException("Select a submission first.")
+            End If
+            SaveSubmissionFile(Convert.ToInt32(row("SubmissionId")))
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub DownloadGradeSubmissionFile()
+        SaveSubmissionFile(_gradeSubmissionId)
+    End Sub
+
+    Private Sub DownloadPreviewSubmissionFile()
+        SaveSubmissionFile(_previewSubmissionId)
+    End Sub
+
+    Private Sub SaveSubmissionFile(submissionId As Integer)
+        Try
+            EnsureInstructorOwnsClass()
+            If submissionId <= 0 Then Throw New ArgumentException("Select a submission first.")
+
+            Dim submissionFile = LoadSubmissionFile(submissionId)
+            If submissionFile.Data Is Nothing OrElse submissionFile.Data.Length = 0 Then
+                Throw New InvalidOperationException("This submission has no stored file. Ask the student to submit it again.")
+            End If
+
+            Dim dialog As New SaveFileDialog With {
+                .Title = "Download student submission",
+                .FileName = submissionFile.FileName,
+                .Filter = "All files (*.*)|*.*",
+                .AddExtension = True
+            }
+
+            If dialog.ShowDialog() = True Then
+                IO.File.WriteAllBytes(dialog.FileName, submissionFile.Data)
+                StatusMessage = "Submission downloaded successfully."
+            End If
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Function LoadSubmissionFile(submissionId As Integer) As SubmissionFileData
+        EnsureInstructorOwnsClass()
+
+        Using conn = _connectionFactory.CreateConnection()
+            conn.Open()
+            Using cmd As New MySqlCommand(
+                "SELECT s.file_name, s.file_data, s.file_path FROM submissions s " &
+                "INNER JOIN activities a ON a.activity_id = s.activity_id " &
+                "WHERE s.submission_id = @submission_id AND a.course_id = @course_id", conn)
+                cmd.Parameters.AddWithValue("@submission_id", submissionId)
+                cmd.Parameters.AddWithValue("@course_id", _courseId)
+
+                Dim fileName As String = String.Empty
+                Dim filePath As String = String.Empty
+                Dim fileData As Byte() = Nothing
+
+                Using reader = cmd.ExecuteReader()
+                    If Not reader.Read() Then Throw New InvalidOperationException("The submitted file is no longer available.")
+
+                    fileName = If(reader.IsDBNull(0), String.Empty, IO.Path.GetFileName(reader.GetString(0)))
+                    fileData = If(reader.IsDBNull(1), Nothing, DirectCast(reader("file_data"), Byte()))
+                    filePath = If(reader.IsDBNull(2), String.Empty, reader.GetString(2))
+                End Using
+
+                If (fileData Is Nothing OrElse fileData.Length = 0) AndAlso
+                   Not String.IsNullOrWhiteSpace(filePath) Then
+                    Dim fullPath = IO.Path.GetFullPath(filePath.Trim())
+                    If IO.File.Exists(fullPath) Then
+                        fileData = IO.File.ReadAllBytes(fullPath)
+                        If String.IsNullOrWhiteSpace(fileName) Then fileName = IO.Path.GetFileName(fullPath)
+                    End If
+                End If
+
+                If String.IsNullOrWhiteSpace(fileName) Then fileName = "submission"
+
+                Return New SubmissionFileData With {
+                    .FileName = fileName,
+                    .Data = fileData
+                }
+            End Using
+        End Using
+    End Function
+
+    Private Sub CloseSubmissionPreview()
+        SubmissionPreviewVisibility = Visibility.Collapsed
+        OnPropertyChanged(NameOf(AnyPopupVisibility))
+        _previewSubmissionId = 0
+        _submissionPreviewHasFile = False
+        SubmissionPreviewDetails = String.Empty
+        SubmissionPreviewComment = String.Empty
+        SubmissionPreviewImage = Nothing
+        SubmissionPreviewText = String.Empty
+        SubmissionPreviewMessage = String.Empty
+        OnPropertyChanged(NameOf(SubmissionPreviewHasFile))
+        DownloadPreviewSubmissionFileCommand.NotifyCanExecuteChanged()
+        OnPropertyChanged(NameOf(SubmissionPreviewImageVisibility))
+        OnPropertyChanged(NameOf(SubmissionPreviewTextVisibility))
+        OnPropertyChanged(NameOf(SubmissionPreviewMessageVisibility))
+        OnPropertyChanged(NameOf(SubmissionPreviewCommentVisibility))
+    End Sub
+
+    Private Sub CloseAllPopups()
+        ShowPopup(String.Empty)
+        CloseSubmissionPreview()
+    End Sub
+
     Private Sub OpenGradePopup(row As DataRowView)
         Try
             EnsureInstructorOwnsClass()
@@ -1161,6 +1705,10 @@ Public Class ClassDetailsViewModel
 
             _gradeActivityId = Convert.ToInt32(row("ActivityId"))
             _gradeUserId = Convert.ToInt32(row("UserId"))
+            _gradeSubmissionId = Convert.ToInt32(row("SubmissionId"))
+            SetSubmissionPreviewDetails(row)
+            PreviewGradeSubmissionFileCommand.NotifyCanExecuteChanged()
+            DownloadGradeSubmissionFileCommand.NotifyCanExecuteChanged()
 
             GradeTarget = row("Student").ToString() & " — " & row("Assignment").ToString()
             GradeScore = String.Empty
@@ -1380,7 +1928,7 @@ Public Class ClassDetailsViewModel
     Private Sub EnsureInstructorOwnsClass()
         If Not _canManageCourse OrElse _session.CurrentUser Is Nothing Then
             Throw New UnauthorizedAccessException(
-                "Only the instructor who created this class can manage it.")
+                "Only an instructor assigned to this class can manage it.")
         End If
     End Sub
 
@@ -1431,7 +1979,9 @@ Public Class ClassDetailsViewModel
 
                 Using cmd As New MySqlCommand(
                     "UPDATE courses SET course_image = @image, updated_at = NOW() " &
-                    "WHERE course_id = @course_id AND instructor_id = @user_id", conn)
+                    "WHERE course_id = @course_id AND (instructor_id = @user_id OR EXISTS (" &
+                    "SELECT 1 FROM course_members cm WHERE cm.course_id = courses.course_id " &
+                    "AND cm.user_id = @user_id AND cm.role_in_course = 'instructor'))", conn)
 
                     cmd.Parameters.Add("@image", MySqlDbType.MediumBlob).Value = imageBytes
                     cmd.Parameters.AddWithValue("@course_id", _courseId)
@@ -1450,5 +2000,10 @@ Public Class ClassDetailsViewModel
             StatusMessage = "Unable to change the course photo: " & ex.Message
         End Try
     End Sub
+
+    Private NotInheritable Class SubmissionFileData
+        Public Property FileName As String
+        Public Property Data As Byte()
+    End Class
 
 End Class
