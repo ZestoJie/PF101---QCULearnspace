@@ -143,7 +143,9 @@ Public Class CoursesViewModel
                           "'Not specified' AS Schedule, i.full_name AS InstructorName, '' AS Progress, " &
                           "(SELECT COUNT(*) FROM course_members students WHERE students.course_id = c.course_id AND students.role_in_course = 'student') AS StudentCount " &
                           "FROM courses c INNER JOIN users i ON i.user_id = c.instructor_id " &
-                          "WHERE c.instructor_id = @user_id ORDER BY c.course_name"
+                          "WHERE c.instructor_id = @user_id OR EXISTS (SELECT 1 FROM course_members instructors " &
+                          "WHERE instructors.course_id = c.course_id AND instructors.user_id = @user_id AND instructors.role_in_course = 'instructor') " &
+                          "ORDER BY c.course_name"
                 Else
                     sql = "SELECT c.course_id AS CourseId, c.course_code AS CourseCode, c.course_name AS CourseName, c.class_code AS ClassCode, " &
                           "'Not specified' AS Schedule, i.full_name AS InstructorName, " &

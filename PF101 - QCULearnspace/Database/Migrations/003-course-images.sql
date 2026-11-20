@@ -1,0 +1,2 @@
+ALTER TABLE courses
+	ADD COLUMN course_image MEDIUMBLOB NULL;
