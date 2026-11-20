@@ -1,28 +1,38 @@
-
-    <UserControl x:Class="MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="clr-namespace:PF101___QCULearnspace"
-        Background="{StaticResource BrandBackgroundBrush}">
+<UserControl x:Class="MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:PF101___QCULearnspace"
+    Background="{StaticResource BrandBackgroundBrush}">
 
     <UserControl.Resources>
-        <Style x:Key="DashboardSectionTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="19"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="{StaticResource BrandTextBrush}"/>
+        <Style x:Key="PanelCard" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="20"/>
+            <Setter Property="Margin" Value="0,0,0,16"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="18" ShadowDepth="2" Opacity="0.10" Color="#172052"/>
+                </Setter.Value>
+            </Setter>
         </Style>
-
-        <Style x:Key="DashboardSubtitle" TargetType="TextBlock">
+        <Style x:Key="PanelTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource BrandNavyBrush}"/>
+        </Style>
+        <Style x:Key="PanelSubtitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Foreground" Value="{StaticResource BrandMutedTextBrush}"/>
         </Style>
-
-        <Style x:Key="DashboardCard" TargetType="Border">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#E1E5EF"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="18"/>
+        <Style x:Key="ViewAllButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource BrandNavyBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="8,4"/>
         </Style>
     </UserControl.Resources>
 
@@ -31,432 +41,152 @@
             <ColumnDefinition Width="215"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
+        <local:MainNavigation Grid.Column="0" CurrentPage="Dashboard"/>
 
-        <local:MainNavigation Grid.Column="0" CurrentPage="Dashboard" />
-
-        <!-- MAIN CONTENT -->
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
-                <RowDefinition Height="92"/>
+                <RowDefinition Height="82"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
+            <local:UniversalHeader Grid.Row="0" PageTitle="Dashboard" PageSubtitle="QCU LearnSpace - STUDENT"/>
 
-            <local:UniversalHeader Grid.Row="0"
-                                   PageTitle="{Binding WelcomeText}"
-                                   PageSubtitle="Your learning journey starts here." />
-
-            <!-- PAGE CONTENT -->
-            <ScrollViewer Grid.Row="1"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
-
-                <StackPanel Margin="28,25,28,28">
-
-                    <!-- SIGNED OUT -->
-                    <Border x:Name="SignedOutPanel"
-                            Background="White"
-                            BorderBrush="#D9DCE7"
-                            BorderThickness="1"
-                            CornerRadius="12"
-                            Padding="28"
-                            Visibility="{Binding SignedOutVisibility}">
-
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="30,24,30,28">
+                    <Border Visibility="{Binding SignedOutVisibility}" Background="White" CornerRadius="16" Padding="28">
                         <StackPanel>
-                            <TextBlock Text="Welcome to QCU LearnSpace"
-                                       FontSize="23"
-                                       FontWeight="Bold"
-                                       Foreground="{StaticResource BrandNavyBrush}"/>
-
-                            <TextBlock Text="Join classes, submit assignments, and reserve campus facilities."
-                                       Foreground="{StaticResource BrandMutedTextBrush}"
-                                       Margin="0,8,0,18"/>
-
+                            <TextBlock Text="Welcome to QCU LearnSpace" FontSize="23" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}"/>
+                            <TextBlock Text="Join classes, submit assignments, and reserve campus facilities." Foreground="{StaticResource BrandMutedTextBrush}" Margin="0,8,0,18"/>
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="Log In"
-                                        Style="{StaticResource GoldButton}"
-                                        Command="{Binding LoginCommand}"
-                                        Margin="0,0,10,0"/>
-
-                                <Button Content="Register"
-                                        Style="{StaticResource BrandButton}"
-                                        Command="{Binding RegisterCommand}"/>
+                                <Button Content="Log In" Style="{StaticResource GoldButton}" Command="{Binding LoginCommand}" Margin="0,0,10,0"/>
+                                <Button Content="Register" Style="{StaticResource BrandButton}" Command="{Binding RegisterCommand}"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
 
-                    <!-- DASHBOARD -->
-                    <Grid x:Name="DashboardPanel" Visibility="{Binding DashboardVisibility}">
+                    <Grid Visibility="{Binding DashboardVisibility}">
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <!-- SUMMARY CARDS -->
-                        <UniformGrid Grid.Row="0"
-                                     Columns="4"
-                                     Margin="0,0,0,16">
-
-                            <!-- ENROLLED CLASSES -->
-                            <Border Style="{StaticResource DashboardCard}"
-                                    Margin="0,0,10,10">
+                        <Border Grid.Row="0" CornerRadius="16" Padding="24,15" Margin="0,0,0,18">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#080D4B" Offset="0"/>
+                                    <GradientStop Color="#24377D" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
                                 <StackPanel>
-                                    <TextBlock Text="ENROLLED CLASSES"
-                                               FontSize="10"
-                                               FontWeight="Bold"
-                                               Foreground="{StaticResource BrandMutedTextBrush}"/>
-
-                                    <TextBlock x:Name="EnrolledCountText"
-                                               Text="{Binding EnrolledCount}"
-                                               FontSize="32"
-                                               FontWeight="Bold"
-                                               Foreground="{StaticResource BrandNavyBrush}"
-                                               Margin="0,12,0,0"/>
-
-                                    <TextBlock Text="My active classes"
-                                               FontSize="10"
-                                               Foreground="{StaticResource BrandMutedTextBrush}"
-                                               Margin="0,5,0,0"/>
+                                    <TextBlock FontSize="25" FontWeight="Bold" Foreground="White">
+                                        <Run Text="Welcome, "/><Run Text="{Binding UserName}"/><Run Text="!"/>
+                                    </TextBlock>
+                                    <TextBlock Text="Here's what's happening in your class" Foreground="#DDE7FF" FontSize="12" Margin="0,5,0,0"/>
                                 </StackPanel>
+                                <TextBlock Text="✦" Foreground="#FFB800" FontSize="34" Opacity="0.8" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                            </Grid>
+                        </Border>
+
+                        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,18">
+                            <Border Background="White" CornerRadius="14" Padding="18" Margin="0,0,10,0">
+                                <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.10" Color="#172052"/></Border.Effect>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Background="#E8F0FF" CornerRadius="11" Width="44" Height="44">
+                                        <TextBlock Text="☷" FontSize="25" Foreground="{StaticResource BrandNavyBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding EnrolledCount}" FontSize="27" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}"/>
+                                        <TextBlock Text="Enrolled Courses" Style="{StaticResource PanelSubtitle}"/>
+                                    </StackPanel>
+                                </Grid>
                             </Border>
-
-                            <!-- PENDING -->
-                            <Border Style="{StaticResource DashboardCard}"
-                                    Margin="0,0,10,10">
-                                <StackPanel>
-                                    <TextBlock Text="PENDING"
-                                               FontSize="10"
-                                               FontWeight="Bold"
-                                               Foreground="{StaticResource BrandMutedTextBrush}"/>
-
-                                    <TextBlock x:Name="PendingCountText"
-                                               Text="{Binding PendingCount}"
-                                               FontSize="32"
-                                               FontWeight="Bold"
-                                               Foreground="#C17A00"
-                                               Margin="0,12,0,0"/>
-
-                                    <TextBlock Text="Assignments to submit"
-                                               FontSize="10"
-                                               Foreground="{StaticResource BrandMutedTextBrush}"
-                                               Margin="0,5,0,0"/>
-                                </StackPanel>
+                            <Border Background="White" CornerRadius="14" Padding="18" Margin="5,0,5,0">
+                                <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.10" Color="#172052"/></Border.Effect>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Background="#FFF3D1" CornerRadius="11" Width="44" Height="44">
+                                        <TextBlock Text="⚙" FontSize="23" Foreground="#B47700" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding PendingCount}" FontSize="27" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}"/>
+                                        <TextBlock Text="Pending Activities" Style="{StaticResource PanelSubtitle}"/>
+                                    </StackPanel>
+                                </Grid>
                             </Border>
-
-                            <!-- COMPLETED -->
-                            <Border Style="{StaticResource DashboardCard}"
-                                    Margin="0,0,10,10">
-                                <StackPanel>
-                                    <TextBlock Text="COMPLETED"
-                                               FontSize="10"
-                                               FontWeight="Bold"
-                                               Foreground="{StaticResource BrandMutedTextBrush}"/>
-
-                                    <TextBlock x:Name="CompletedCountText"
-                                               Text="{Binding CompletedCount}"
-                                               FontSize="32"
-                                               FontWeight="Bold"
-                                               Foreground="#23834A"
-                                               Margin="0,12,0,0"/>
-
-                                    <TextBlock Text="Tasks submitted"
-                                               FontSize="10"
-                                               Foreground="{StaticResource BrandMutedTextBrush}"
-                                               Margin="0,5,0,0"/>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- NOTIFICATIONS -->
-                            <Border Style="{StaticResource DashboardCard}"
-                                    Margin="0,0,0,10">
-                                <StackPanel>
-                                    <TextBlock Text="NOTIFICATIONS"
-                                               FontSize="10"
-                                               FontWeight="Bold"
-                                               Foreground="{StaticResource BrandMutedTextBrush}"/>
-
-                                    <TextBlock x:Name="NotificationCountText"
-                                               Text="{Binding NotificationCount}"
-                                               FontSize="32"
-                                               FontWeight="Bold"
-                                               Foreground="{StaticResource BrandGoldBrush}"
-                                               Margin="0,12,0,0"/>
-
-                                    <TextBlock Text="Recent announcements"
-                                               FontSize="10"
-                                               Foreground="{StaticResource BrandMutedTextBrush}"
-                                               Margin="0,5,0,0"/>
-                                </StackPanel>
+                            <Border Background="White" CornerRadius="14" Padding="18" Margin="10,0,0,0">
+                                <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.10" Color="#172052"/></Border.Effect>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Background="#E8F0FF" CornerRadius="11" Width="44" Height="44">
+                                        <TextBlock Text="▣" FontSize="22" Foreground="{StaticResource BrandNavyBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding UpcomingCount}" FontSize="27" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}"/>
+                                        <TextBlock Text="Upcoming Deadlines" Style="{StaticResource PanelSubtitle}"/>
+                                    </StackPanel>
+                                </Grid>
                             </Border>
                         </UniformGrid>
 
-                        <!-- DASHBOARD LISTS -->
-                        <Grid Grid.Row="1">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.1*"/>
-                                <ColumnDefinition Width="0.9*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- MY CLASSES -->
-                            <Border Grid.Column="0"
-                                    Style="{StaticResource DashboardCard}"
-                                    Padding="20"
-                                    Margin="0,0,12,12">
-
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource PanelCard}" Margin="0,0,10,0">
                                 <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="190"/>
-                                    </Grid.RowDefinitions>
-
-                                    <!-- SECTION HEADER -->
-                                    <Grid Grid.Row="0" Margin="0,0,0,18">
-                                        <StackPanel>
-                                            <TextBlock Text="My Classes"
-                                                       Style="{StaticResource DashboardSectionTitle}"/>
-
-                                            <TextBlock Text="Your currently enrolled courses"
-                                                       Style="{StaticResource DashboardSubtitle}"
-                                                       Margin="0,4,0,0"/>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="220"/></Grid.RowDefinitions>
+                                    <Grid Grid.Row="0" Margin="0,0,0,16">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="◈" Foreground="{StaticResource BrandGoldBrush}" FontSize="20" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                            <TextBlock Text="My Classes" Style="{StaticResource PanelTitle}" VerticalAlignment="Center"/>
                                         </StackPanel>
-
-                                        <Button Content="View All  →"
-                                                HorizontalAlignment="Right"
-                                                VerticalAlignment="Center"
-                                                Style="{StaticResource GoldButton}"
-                                                Command="{Binding CoursesCommand}"
-                                                Padding="12,7"
-                                                FontSize="10"/>
+                                        <Button Content="View All  →" Style="{StaticResource ViewAllButton}" Command="{Binding CoursesCommand}" HorizontalAlignment="Right"/>
                                     </Grid>
-
-                                    <!-- FIXED-HEIGHT CONTENT AREA -->
                                     <Grid Grid.Row="1">
-
-                                        <ListView x:Name="CoursesList"
-                                                  ItemsSource="{Binding Courses}"
-                                                  BorderThickness="0"
-                                                  Background="Transparent"
-                                                  Padding="0"
-                                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                                  ScrollViewer.VerticalScrollBarVisibility="Auto">
-
-                                            <ListView.ItemContainerStyle>
-                                                <Style TargetType="ListViewItem">
-                                                    <Setter Property="Padding" Value="0"/>
-                                                    <Setter Property="Margin" Value="0,0,0,9"/>
-                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                                    <Setter Property="BorderThickness" Value="0"/>
-                                                    <Setter Property="Background" Value="Transparent"/>
-                                                </Style>
-                                            </ListView.ItemContainerStyle>
-
+                                        <ListView ItemsSource="{Binding Courses}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                            <ListView.ItemContainerStyle><Style TargetType="ListViewItem"><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,0,8"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="BorderThickness" Value="0"/></Style></ListView.ItemContainerStyle>
                                             <ListView.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Button Background="Transparent"
-                                                            BorderThickness="0"
-                                                            Padding="0"
-                                                            HorizontalContentAlignment="Stretch"
-                                                            Cursor="Hand"
-                                                            Command="{Binding DataContext.OpenCourseCommand, RelativeSource={RelativeSource AncestorType={x:Type ListView}}}"
-                                                            CommandParameter="{Binding}">
-                                                    <Border Background="#F8F9FD"
-                                                            BorderBrush="#E5E8F1"
-                                                            BorderThickness="1"
-                                                            CornerRadius="9"
-                                                            Padding="13">
-
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                            </Grid.ColumnDefinitions>
-
-                                                            <Border Background="#E9ECF8"
-                                                                    CornerRadius="7"
-                                                                    Padding="10,9"
-                                                                    VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding CourseCode}"
-                                                                           FontSize="10"
-                                                                           FontWeight="Bold"
-                                                                           Foreground="{StaticResource BrandNavyBrush}"/>
-                                                            </Border>
-
-                                                            <StackPanel Grid.Column="1"
-                                                                        Margin="13,0,8,0"
-                                                                        VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding CourseName}"
-                                                                           FontSize="12"
-                                                                           FontWeight="SemiBold"
-                                                                           Foreground="{StaticResource BrandTextBrush}"
-                                                                           TextWrapping="Wrap"/>
-
-                                                                <TextBlock Text="{Binding InstructorName}"
-                                                                           FontSize="10"
-                                                                           Foreground="{StaticResource BrandMutedTextBrush}"
-                                                                           Margin="0,5,0,0"
-                                                                           TextWrapping="Wrap"/>
-                                                            </StackPanel>
-
-                                                            <Border Grid.Column="2"
-                                                                    Background="#FFF5D9"
-                                                                    CornerRadius="5"
-                                                                    Padding="8,5"
-                                                                    VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding ClassCode}"
-                                                                           FontSize="9"
-                                                                           FontWeight="SemiBold"
-                                                                           Foreground="{StaticResource BrandDarkNavyBrush}"/>
-                                                            </Border>
-                                                        </Grid>
-                                                    </Border>
+                                                    <Button Background="Transparent" BorderThickness="0" Padding="0" HorizontalContentAlignment="Stretch" Command="{Binding DataContext.OpenCourseCommand, RelativeSource={RelativeSource AncestorType={x:Type ListView}}}" CommandParameter="{Binding}">
+                                                        <Border Background="#F5F7FC" CornerRadius="10" Padding="12">
+                                                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                                <Border Background="#C7DDFB" CornerRadius="9" Width="38" Height="38"><TextBlock Text="▣" Foreground="{StaticResource BrandNavyBrush}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                                                <StackPanel Grid.Column="1" Margin="12,0,0,0"><TextBlock Text="{Binding CourseName}" FontWeight="SemiBold" Foreground="{StaticResource BrandNavyBrush}" TextWrapping="Wrap"/><TextBlock Text="{Binding CourseCode}" Style="{StaticResource PanelSubtitle}" Margin="0,4,0,0"/><TextBlock Text="{Binding InstructorName}" Style="{StaticResource PanelSubtitle}" Margin="0,2,0,0"/></StackPanel>
+                                                            </Grid>
+                                                        </Border>
                                                     </Button>
                                                 </DataTemplate>
                                             </ListView.ItemTemplate>
                                         </ListView>
-
-                                        <TextBlock x:Name="CoursesEmptyText"
-                                                   Text="No classes joined yet."
-                                                   Foreground="{StaticResource BrandMutedTextBrush}"
-                                                   FontSize="11"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"
-                                                   TextAlignment="Center"
-                                                   Visibility="{Binding CoursesEmptyVisibility}"/>
+                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding CoursesEmptyVisibility}">
+                                            <TextBlock Text="◈" FontSize="28" Foreground="#C7DDFB" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="No classes enrolled yet." Style="{StaticResource PanelTitle}" FontSize="14" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                                            <TextBlock Text="Join a class using an invite code to get started." Style="{StaticResource PanelSubtitle}" TextAlignment="Center" Margin="0,5,0,0"/>
+                                        </StackPanel>
                                     </Grid>
                                 </Grid>
                             </Border>
 
-                            <!-- COMPLETED TASKS -->
-                            <Border Grid.Column="1"
-                                    Style="{StaticResource DashboardCard}"
-                                    Padding="20"
-                                    Margin="0,0,0,12">
-
+                            <Border Grid.Column="1" Style="{StaticResource PanelCard}" Margin="10,0,0,0">
                                 <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="190"/>
-                                    </Grid.RowDefinitions>
-
-                                    <!-- SECTION HEADER -->
-                                    <Grid Grid.Row="0" Margin="0,0,0,18">
-                                        <StackPanel>
-                                            <TextBlock Text="Completed Tasks"
-                                                       Style="{StaticResource DashboardSectionTitle}"/>
-
-                                            <TextBlock Text="Your recently submitted assignments"
-                                                       Style="{StaticResource DashboardSubtitle}"
-                                                       Margin="0,4,0,0"/>
-                                        </StackPanel>
-
-                                    </Grid>
-
-                                    <!-- FIXED-HEIGHT CONTENT AREA -->
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="220"/></Grid.RowDefinitions>
+                                    <Grid Grid.Row="0" Margin="0,0,0,16"><TextBlock Text="Recent Activities" Style="{StaticResource PanelTitle}"/><Button Content="View All  →" Style="{StaticResource ViewAllButton}" HorizontalAlignment="Right"/></Grid>
                                     <Grid Grid.Row="1">
-
-                                        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                                      HorizontalScrollBarVisibility="Disabled">
-
-                                            <ItemsControl x:Name="CompletedActivitiesList" ItemsSource="{Binding CompletedActivities}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Button Background="Transparent"
-                                                                BorderThickness="0"
-                                                                Padding="0"
-                                                                HorizontalContentAlignment="Stretch"
-                                                                Cursor="Hand"
-                                                                Command="{Binding DataContext.OpenActivityCommand, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"
-                                                                CommandParameter="{Binding}">
-                                                        <Border Background="#F8F9FD"
-                                                                BorderBrush="#E5E8F1"
-                                                                BorderThickness="1"
-                                                                CornerRadius="9"
-                                                                Padding="13"
-                                                                Margin="0,0,0,9">
-
-                                                            <Grid>
-                                                                <Grid.ColumnDefinitions>
-                                                                    <ColumnDefinition Width="4"/>
-                                                                    <ColumnDefinition Width="*"/>
-                                                                </Grid.ColumnDefinitions>
-
-                                                                <Border Background="{StaticResource BrandGoldBrush}"
-                                                                        CornerRadius="3"/>
-
-                                                                <StackPanel Grid.Column="1"
-                                                                            Margin="12,0,0,0">
-
-                                                                    <TextBlock Text="{Binding Title}"
-                                                                               FontSize="12"
-                                                                               FontWeight="SemiBold"
-                                                                               Foreground="{StaticResource BrandTextBrush}"
-                                                                               TextWrapping="Wrap"/>
-
-                                                                    <TextBlock Text="{Binding CourseName}"
-                                                                               FontSize="10"
-                                                                               Foreground="{StaticResource BrandMutedTextBrush}"
-                                                                               Margin="0,5,0,9"
-                                                                               TextWrapping="Wrap"/>
-
-                                                                    <Border Background="#E5F5EA"
-                                                                            CornerRadius="5"
-                                                                            Padding="8,5"
-                                                                            HorizontalAlignment="Left">
-                                                                        <StackPanel Orientation="Horizontal">
-                                                                            <TextBlock Text="✓"
-                                                                                       Foreground="#23834A"
-                                                                                       FontSize="11"
-                                                                                       Margin="0,0,5,0"/>
-
-                                                                            <TextBlock Text="Submitted"
-                                                                                       Foreground="#23834A"
-                                                                                       FontSize="10"
-                                                                                       FontWeight="SemiBold"
-                                                                                       Margin="0,0,4,0"/>
-                                                                            <TextBlock Text="{Binding SubmittedAt}"
-                                                                                       Foreground="#23834A"
-                                                                                       FontSize="10"
-                                                                                       FontWeight="SemiBold"/>
-                                                                        </StackPanel>
-                                                                    </Border>
-                                                                </StackPanel>
-                                                            </Grid>
-                                                        </Border>
-                                                        </Button>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </ScrollViewer>
-
-                                        <TextBlock x:Name="CompletedActivitiesEmptyText"
-                                                   Text="No completed tasks yet."
-                                                   Foreground="{StaticResource BrandMutedTextBrush}"
-                                                   FontSize="11"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"
-                                                   TextAlignment="Center"
-                                                   Visibility="{Binding CompletedActivitiesEmptyVisibility}"/>
+                                        <ItemsControl ItemsSource="{Binding Announcements}">
+                                            <ItemsControl.ItemTemplate><DataTemplate><Border Background="#F5F7FC" CornerRadius="9" Padding="11" Margin="0,0,0,8"><StackPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{StaticResource BrandNavyBrush}" TextWrapping="Wrap"/><TextBlock Text="{Binding CourseName}" Style="{StaticResource PanelSubtitle}" Margin="0,4,0,0"/><TextBlock Text="{Binding Summary}" Style="{StaticResource PanelSubtitle}" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding AnnouncementsEmptyVisibility}">
+                                            <TextBlock Text="☷" FontSize="28" Foreground="#C7DDFB" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="No recent activities yet." Style="{StaticResource PanelTitle}" FontSize="14" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                                            <TextBlock Text="Your class announcements and activities will appear here." Style="{StaticResource PanelSubtitle}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                        </StackPanel>
                                     </Grid>
                                 </Grid>
                             </Border>
                         </Grid>
                     </Grid>
 
-                    <!-- STATUS MESSAGE -->
-                    <TextBlock x:Name="DataStatusText"
-                               Text="{Binding ErrorMessage}"
-                               Foreground="#B45309"
-                               TextWrapping="Wrap"
-                               Margin="0,8,0,0"/>
-
-                    <!-- EXISTING DATA CONTROLS -->
-                    <ItemsControl x:Name="AnnouncementsList"
-                                  ItemsSource="{Binding Announcements}"
-                                  Visibility="Collapsed"/>
-
-                    <TextBlock x:Name="AnnouncementsEmptyText"
-                               Visibility="Collapsed"/>
-
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="#B45309" TextWrapping="Wrap" Margin="0,8,0,0"/>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

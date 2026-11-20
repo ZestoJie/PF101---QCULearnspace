@@ -5,14 +5,14 @@
              Startup="Application_Startup"
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
-        <SolidColorBrush x:Key="BrandNavyBrush" Color="#1E246B" />
-        <SolidColorBrush x:Key="BrandDarkNavyBrush" Color="#080C4A" />
-        <SolidColorBrush x:Key="BrandGoldBrush" Color="#F5AA00" />
-        <SolidColorBrush x:Key="BrandBlueBrush" Color="#2F6CA3" />
-        <SolidColorBrush x:Key="BrandTextBrush" Color="#1E2440" />
-        <SolidColorBrush x:Key="BrandMutedTextBrush" Color="#687080" />
+        <SolidColorBrush x:Key="BrandNavyBrush" Color="#1C286B" />
+        <SolidColorBrush x:Key="BrandDarkNavyBrush" Color="#080D4B" />
+        <SolidColorBrush x:Key="BrandGoldBrush" Color="#FFB800" />
+        <SolidColorBrush x:Key="BrandBlueBrush" Color="#24377D" />
+        <SolidColorBrush x:Key="BrandTextBrush" Color="#1C286B" />
+        <SolidColorBrush x:Key="BrandMutedTextBrush" Color="#69758C" />
         <SolidColorBrush x:Key="BrandSurfaceBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="BrandBackgroundBrush" Color="#F4F5FA" />
+        <SolidColorBrush x:Key="BrandBackgroundBrush" Color="#F5F5F7" />
 
         <Style x:Key="BrandButton" TargetType="Button">
             <Setter Property="Background" Value="{StaticResource BrandNavyBrush}" />

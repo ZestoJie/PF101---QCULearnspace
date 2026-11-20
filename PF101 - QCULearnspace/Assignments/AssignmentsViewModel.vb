@@ -1,3 +1,4 @@
+
 Imports System.Collections.ObjectModel
 Imports MySql.Data.MySqlClient
 
@@ -14,13 +15,19 @@ Public Class AssignmentsViewModel
     Public Sub New(connectionFactory As IDbConnectionFactory,
                    session As SessionService,
                    navigation As INavigationService)
+
         _connectionFactory = connectionFactory
         _session = session
         _navigation = navigation
+
         Assignments = New ObservableCollection(Of StudentAssignment)()
         _filteredAssignments = New ObservableCollection(Of StudentAssignment)()
+
         SelectCategoryCommand = New RelayCommand(Sub(parameter) SelectCategory(TryCast(parameter, String)))
-        OpenSelectedAssignmentCommand = New RelayCommand(Sub(parameter) OpenSelectedAssignment(), Function(parameter) SelectedAssignment IsNot Nothing)
+        OpenSelectedAssignmentCommand = New RelayCommand(
+            Sub(parameter) OpenSelectedAssignment(),
+            Function(parameter) SelectedAssignment IsNot Nothing)
+
         LoadAssignments()
     End Sub
 
@@ -51,45 +58,95 @@ Public Class AssignmentsViewModel
             Return _selectedAssignment
         End Get
         Set(value As StudentAssignment)
-            If SetProperty(_selectedAssignment, value) Then OpenSelectedAssignmentCommand.NotifyCanExecuteChanged()
+            If SetProperty(_selectedAssignment, value) Then
+                OpenSelectedAssignmentCommand.NotifyCanExecuteChanged()
+            End If
         End Set
     End Property
 
     Private Sub SelectCategory(category As String)
-        If category = "Pending" OrElse category = "Missed" OrElse category = "Completed" Then
+        If category = "Pending" OrElse
+           category = "Missed" OrElse
+           category = "Completed" Then
+
             SelectedCategory = category
         End If
     End Sub
 
     Private Sub LoadAssignments()
         Assignments.Clear()
+
         Dim user = _session.CurrentUser
-        If user Is Nothing OrElse Not user.Role.Equals("student", StringComparison.OrdinalIgnoreCase) Then
+
+        If user Is Nothing OrElse
+           Not user.Role.Equals("student", StringComparison.OrdinalIgnoreCase) Then
+
             ErrorMessage = "Sign in as a student to view assignments."
+            RefreshFilteredAssignments()
             Return
         End If
 
         Try
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
-                Const sql As String = "SELECT a.activity_id, a.course_id, a.title, a.description, a.type, a.due_date, a.max_score, a.attachment_path, c.course_name, s.status, s.grade, s.file_path, s.content, s.submitted_at " &
-                                      "FROM activities a INNER JOIN courses c ON c.course_id = a.course_id " &
-                                      "INNER JOIN course_members cm ON cm.course_id = c.course_id AND cm.user_id = @user_id AND cm.role_in_course = 'student' " &
-                                      "LEFT JOIN submissions s ON s.activity_id = a.activity_id AND s.user_id = @user_id " &
-                                      "ORDER BY a.due_date, a.title"
+
+                Const sql As String =
+                    "SELECT a.activity_id, a.course_id, a.title, a.description, " &
+                    "a.type, a.due_date, a.max_score, c.course_name, " &
+                    "s.status, s.grade, s.file_path, s.content, s.submitted_at " &
+                    "FROM activities a " &
+                    "INNER JOIN courses c ON c.course_id = a.course_id " &
+                    "INNER JOIN course_members cm ON cm.course_id = c.course_id " &
+                    "AND cm.user_id = @user_id AND cm.role_in_course = 'student' " &
+                    "LEFT JOIN submissions s ON s.activity_id = a.activity_id " &
+                    "AND s.user_id = @user_id " &
+                    "ORDER BY a.due_date, a.title"
+
                 Using cmd As New MySqlCommand(sql, conn)
                     cmd.Parameters.AddWithValue("@user_id", user.UserId)
+
                     Using reader = cmd.ExecuteReader()
                         While reader.Read()
-                            Dim submissionStatus = If(reader.IsDBNull(9), String.Empty, reader.GetString(9))
-                            Dim isSubmitted = Not reader.IsDBNull(13) OrElse
-                                              submissionStatus.Equals("submitted", StringComparison.OrdinalIgnoreCase) OrElse
-                                              submissionStatus.Equals("graded", StringComparison.OrdinalIgnoreCase) OrElse
-                                              submissionStatus.Equals("late", StringComparison.OrdinalIgnoreCase)
-                            Dim isGraded = Not reader.IsDBNull(10) OrElse submissionStatus.Equals("graded", StringComparison.OrdinalIgnoreCase)
-                            Dim dueDate = If(reader.IsDBNull(5), CType(Nothing, DateTime?), reader.GetDateTime(5))
-                            Dim category = If(isSubmitted, "Completed", If(dueDate.HasValue AndAlso dueDate.Value < DateTime.Now, "Missed", "Pending"))
-                            Dim status = If(isGraded, "Graded", If(isSubmitted, "Submitted — awaiting grade", If(category = "Missed", "Missed", "Pending")))
+
+                            Dim submissionStatus =
+                                If(reader.IsDBNull(8), String.Empty, reader.GetString(8))
+
+                            Dim isSubmitted =
+                                Not reader.IsDBNull(12) OrElse
+                                submissionStatus.Equals("submitted", StringComparison.OrdinalIgnoreCase) OrElse
+                                submissionStatus.Equals("graded", StringComparison.OrdinalIgnoreCase) OrElse
+                                submissionStatus.Equals("late", StringComparison.OrdinalIgnoreCase)
+
+                            Dim isGraded =
+                                Not reader.IsDBNull(9) OrElse
+                                submissionStatus.Equals("graded", StringComparison.OrdinalIgnoreCase)
+
+                            Dim dueDate As DateTime? =
+                                If(reader.IsDBNull(5),
+                                   CType(Nothing, DateTime?),
+                                   reader.GetDateTime(5))
+
+                            Dim category =
+                                If(isSubmitted,
+                                   "Completed",
+                                   If(dueDate.HasValue AndAlso dueDate.Value < DateTime.Now,
+                                      "Missed",
+                                      "Pending"))
+
+                            Dim status =
+                                If(isGraded,
+                                   "Graded",
+                                   If(isSubmitted,
+                                      "Submitted — awaiting grade",
+                                      If(category = "Missed", "Missed", "Pending")))
+
+                            Dim submittedAtText As String = String.Empty
+
+                            If Not reader.IsDBNull(12) Then
+                                submittedAtText =
+                                    reader.GetDateTime(12).ToString("MMM d, yyyy h:mm tt")
+                            End If
+
                             Assignments.Add(New StudentAssignment With {
                                 .ActivityId = reader.GetInt32(0),
                                 .CourseId = reader.GetInt32(1),
@@ -97,23 +154,28 @@ Public Class AssignmentsViewModel
                                 .Description = If(reader.IsDBNull(3), String.Empty, reader.GetString(3)),
                                 .ActivityType = If(reader.IsDBNull(4), String.Empty, reader.GetString(4)),
                                 .DueDate = dueDate,
-                                .DueDateText = If(dueDate.HasValue, dueDate.Value.ToString("MMM d, yyyy h:mm tt"), "No due date"),
+                                .DueDateText = If(dueDate.HasValue,
+                                                  dueDate.Value.ToString("MMM d, yyyy h:mm tt"),
+                                                  "No due date"),
                                 .MaxScore = If(reader.IsDBNull(6), String.Empty, reader.GetValue(6).ToString()),
-                                .AttachmentPath = If(reader.IsDBNull(7), String.Empty, reader.GetString(7)),
-                                .CourseName = reader.GetString(8),
+                                .AttachmentPath = String.Empty,
+                                .CourseName = reader.GetString(7),
                                 .Status = status,
-                                .Grade = If(reader.IsDBNull(10), String.Empty, reader.GetValue(10).ToString()),
-                                .SubmissionFilePath = If(reader.IsDBNull(11), String.Empty, reader.GetString(11)),
-                                .SubmissionContent = If(reader.IsDBNull(12), String.Empty, reader.GetString(12)),
-                                .SubmittedAt = If(isSubmitted, reader.GetDateTime(13).ToString("MMM d, yyyy h:mm tt"), String.Empty),
+                                .Grade = If(reader.IsDBNull(9), String.Empty, reader.GetValue(9).ToString()),
+                                .SubmissionFilePath = If(reader.IsDBNull(10), String.Empty, reader.GetString(10)),
+                                .SubmissionContent = If(reader.IsDBNull(11), String.Empty, reader.GetString(11)),
+                                .SubmittedAt = submittedAtText,
                                 .Category = category
                             })
+
                         End While
                     End Using
                 End Using
             End Using
+
             RefreshFilteredAssignments()
             ErrorMessage = String.Empty
+
         Catch ex As Exception
             ErrorMessage = "Unable to load assignments. " & ex.Message
         End Try
@@ -121,17 +183,26 @@ Public Class AssignmentsViewModel
 
     Private Sub RefreshFilteredAssignments()
         _filteredAssignments.Clear()
+
         For Each assignment In Assignments
-            If assignment.Category = SelectedCategory Then _filteredAssignments.Add(assignment)
+            If assignment.Category = SelectedCategory Then
+                _filteredAssignments.Add(assignment)
+            End If
         Next
     End Sub
 
     Private Sub OpenSelectedAssignment()
         If SelectedAssignment Is Nothing Then Return
-        _navigation.Navigate(New ClassDetailsWindow(SelectedAssignment.CourseId,
-                                                    SelectedAssignment.ActivityId,
-                                                    Not SelectedAssignment.Category.Equals("Completed", StringComparison.OrdinalIgnoreCase)))
+
+        _navigation.Navigate(
+            New ClassDetailsWindow(
+                SelectedAssignment.CourseId,
+                SelectedAssignment.ActivityId,
+                Not SelectedAssignment.Category.Equals(
+                    "Completed",
+                    StringComparison.OrdinalIgnoreCase)))
     End Sub
+
 End Class
 
 Public Class StudentAssignment

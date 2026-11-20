@@ -82,11 +82,7 @@ Public Class AuthenticationService
                 End Using
             End Using
         Catch ex As MySqlException
-            If ex.Number = 1062 Then
-                message = "That ID/code is already registered."
-            Else
-                message = ex.Message
-            End If
+            message = "MySQL Error " & ex.Number.ToString() & ": " & ex.Message
             Return False
         Catch ex As Exception
             message = ex.Message

@@ -71,6 +71,7 @@ Public Class MainViewModel
 
     Public Property EnrolledCount As String
     Public Property PendingCount As String
+    Public Property UpcomingCount As String
     Public Property CompletedCount As String
     Public Property NotificationCount As String
 
@@ -114,6 +115,7 @@ Public Class MainViewModel
                 LoadAnnouncements(conn)
                 LoadCompletedActivities(conn)
                 LoadPendingCount(conn)
+                LoadUpcomingCount(conn)
                 LoadCompletedCount(conn)
             End Using
             ErrorMessage = String.Empty
@@ -214,6 +216,17 @@ Public Class MainViewModel
             PendingCount = Convert.ToInt32(cmd.ExecuteScalar()).ToString()
         End Using
         OnPropertyChanged(NameOf(PendingCount))
+    End Sub
+
+    Private Sub LoadUpcomingCount(conn As MySqlConnection)
+        Const sql As String = "SELECT COUNT(DISTINCT a.activity_id) FROM activities a " &
+                              "INNER JOIN course_members cm ON cm.course_id = a.course_id AND cm.user_id = @user_id AND cm.role_in_course = 'student' " &
+                              "WHERE a.due_date >= NOW()"
+        Using cmd As New MySqlCommand(sql, conn)
+            cmd.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
+            UpcomingCount = Convert.ToInt32(cmd.ExecuteScalar()).ToString()
+        End Using
+        OnPropertyChanged(NameOf(UpcomingCount))
     End Sub
 
     Private Sub NavigateToCourses()
