@@ -134,7 +134,7 @@
                                    TextAlignment="Center"
                                    TextWrapping="Wrap" />
 
-                        <TextBlock Text="{Binding Role}"
+                        <TextBlock Text="{Binding RoleDisplay}"
                                    FontSize="14"
                                    Foreground="{StaticResource BrandNavyBrush}"
                                    TextAlignment="Center"
@@ -225,7 +225,7 @@
                                 <TextBlock Text="Role"
                                            Style="{StaticResource ProfileLabel}"
                                            Margin="0,0,0,3" />
-                                <TextBlock Text="{Binding Role}"
+                                <TextBlock Text="{Binding RoleDisplay}"
                                            Style="{StaticResource ProfileValue}"
                                            Padding="0,4" />
                                 <TextBlock Text="{Binding StatusMessage}"
@@ -242,7 +242,7 @@
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
                             <StackPanel>
-                                <TextBlock Text="Faculty Information"
+                                <TextBlock Text="Account Information"
                        FontSize="24"
                        FontWeight="Bold"
                        Foreground="{StaticResource BrandNavyBrush}"
@@ -252,7 +252,7 @@
                                     <TextBlock Text="Position / Role"
                            Style="{StaticResource ProfileLabel}"
                            Margin="0,0,0,3" />
-                                    <TextBlock Text="{Binding Role}"
+                                     <TextBlock Text="{Binding RoleDisplay}"
                            Style="{StaticResource ProfileValue}"
                            Padding="0,4" />
                                     <Border Height="1"
@@ -261,7 +261,7 @@
                                 </StackPanel>
 
                                 <StackPanel Margin="10,0,10,14">
-                                    <TextBlock Text="Faculty / Account ID"
+                                    <TextBlock Text="Account ID"
                            Style="{StaticResource ProfileLabel}"
                            Margin="0,0,0,3" />
                                     <TextBlock Text="{Binding LoginCode}"

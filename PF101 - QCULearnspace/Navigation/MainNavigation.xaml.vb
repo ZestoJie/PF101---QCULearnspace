@@ -39,6 +39,7 @@ Partial Public Class MainNavigation
             Dim selected = String.Equals(button.Tag.ToString(), CurrentPage, StringComparison.OrdinalIgnoreCase)
             button.Background = If(selected, CType(FindResource("BrandGoldBrush"), Media.Brush), Media.Brushes.Transparent)
             button.Foreground = If(selected, CType(FindResource("BrandDarkNavyBrush"), Media.Brush), Media.Brushes.White)
+            button.FontWeight = If(selected, FontWeights.Bold, FontWeights.Normal)
         Next
     End Sub
 

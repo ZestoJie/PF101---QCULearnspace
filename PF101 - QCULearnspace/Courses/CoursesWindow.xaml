@@ -68,7 +68,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Margin="0,16,0,18">
+                <Grid Margin="0,18,0,22">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -143,7 +143,7 @@
                               HorizontalScrollBarVisibility="Disabled">
                     <Grid>
                         <TextBlock Text="No classes yet. Join a class with an invite code, or create one if you teach it."
-                                   FontSize="15"
+                                    FontSize="17"
                                    Foreground="{StaticResource BrandMutedTextBrush}"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"
@@ -159,9 +159,9 @@
 
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Width="320"
-                                            Margin="0,0,18,18"
-                                            Padding="18,16"
+                                    <Border Width="340"
+                                            Margin="0,0,22,22"
+                                            Padding="20,18"
                                             Cursor="Hand"
                                             Background="White"
                                             CornerRadius="16">
@@ -197,39 +197,39 @@
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
 
-                                            <Border Width="64"
-                                                    Height="64"
+                                            <Border Width="70"
+                                                    Height="70"
                                                     CornerRadius="12"
                                                     Background="#2F6CB5"
                                                     VerticalAlignment="Top">
                                                 <TextBlock Text="{Binding IconGlyph}"
                                                            FontFamily="Segoe MDL2 Assets"
-                                                           FontSize="28"
+                                                            FontSize="30"
                                                            Foreground="White"
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center" />
                                             </Border>
 
                                             <StackPanel Grid.Column="1" Margin="14,0,0,0">
-                                                <TextBlock Text="{Binding CourseCode}"
-                                                           FontSize="16"
+                                                 <TextBlock Text="{Binding CourseCode}"
+                                                            FontSize="19"
                                                            FontWeight="Bold"
                                                            Foreground="#1E246B" />
 
-                                                <TextBlock Text="{Binding CourseName}"
-                                                           FontSize="16"
+                                                 <TextBlock Text="{Binding CourseName}"
+                                                            FontSize="19"
                                                            FontWeight="Bold"
                                                            Foreground="#1E246B"
                                                            TextWrapping="Wrap"
                                                            Margin="0,2,0,8" />
 
                                                 <TextBlock Text="{Binding MetaLine}"
-                                                           FontSize="12"
+                                                            FontSize="14"
                                                            Foreground="#5C6578"
                                                            TextWrapping="Wrap" />
 
                                                 <TextBlock Text="{Binding DetailLine}"
-                                                           FontSize="12"
+                                                            FontSize="14"
                                                            Foreground="#7A8496"
                                                            Margin="0,4,0,0"
                                                            TextWrapping="Wrap" />
@@ -241,7 +241,7 @@
                                                         Background="Transparent"
                                                         BorderThickness="0"
                                                         Foreground="#2F6CB5"
-                                                        FontSize="12"
+                                                         FontSize="13"
                                                         FontWeight="SemiBold"
                                                         Cursor="Hand"
                                                         Visibility="{Binding DataContext.TeacherVisibility, RelativeSource={RelativeSource AncestorType=UserControl}}"
