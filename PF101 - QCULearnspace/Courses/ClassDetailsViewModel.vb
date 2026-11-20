@@ -1,3 +1,6 @@
+Imports System.Windows.Media
+Imports System.Windows.Media.Imaging
+Imports Microsoft.Win32
 Imports System.Data
 Imports System.Diagnostics
 Imports System.Windows
@@ -10,6 +13,7 @@ Public Class ClassDetailsViewModel
     Private ReadOnly _session As SessionService
     Private ReadOnly _courseId As Integer
     Private ReadOnly _selectedTabIndex As Integer
+    Private _courseIcon As ImageSource
     Private _courseTitle As String
     Private _courseMeta As String
     Private _description As String
@@ -19,6 +23,15 @@ Public Class ClassDetailsViewModel
     Private _announcements As DataTable
     Private _activities As DataTable
     Private _submissions As DataTable
+    Private _quizzes As DataTable
+    Private _submissionSearchText As String
+    Private _createQuizPopupVisibility As Visibility = Visibility.Collapsed
+    Private _quizTitle As String
+    Private _quizClass As String
+    Private _quizFilePath As String
+    Private _submissionTitle As String
+    Private _submissionClass As String
+    Private _submissionFilePath As String
     Private _students As DataTable
     Private _canManageCourse As Boolean
     Private _isStudent As Boolean
@@ -34,14 +47,16 @@ Public Class ClassDetailsViewModel
     Private _activityMaxScore As String
     Private _activityAttachmentPath As String
     Private _selectedActivityId As Integer?
-    Private _submissionFilePath As String
     Private _submissionContent As String
     Private _gradeScore As String
     Private _statusMessage As String
     Private _activePopup As String
+    Private _studentSearchText As String
     Private _gradeActivityId As Integer
     Private _gradeUserId As Integer
     Private _gradeTarget As String
+    Private _gradeSearchText As String
+    Private _grades As DataTable
 
     Public Sub New(courseId As Integer, connectionFactory As IDbConnectionFactory, session As SessionService, Optional selectedActivityId As Integer? = Nothing, Optional openSubmitPopup As Boolean = False)
         If courseId <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(courseId))
@@ -52,13 +67,20 @@ Public Class ClassDetailsViewModel
         _session = session
         _selectedActivityId = selectedActivityId
         _selectedTabIndex = If(selectedActivityId.HasValue, 2, 0)
-        CopyInviteCodeCommand = New RelayCommand(Sub(parameter) RaiseEvent CopyInviteCodeRequested(Me, EventArgs.Empty), Function(parameter) _canManageCourse AndAlso Not String.IsNullOrWhiteSpace(InviteCode))
+        CopyInviteCodeCommand = New RelayCommand(Sub(parameter) CopyInviteCode(), Function(parameter) _canManageCourse AndAlso Not String.IsNullOrWhiteSpace(InviteCode))
+        OpenCreateSubmissionPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("submission"))
+        CreateSubmissionCommand = New RelayCommand(Sub(parameter) CreateSubmission())
+        ChangeCourseIconCommand = New RelayCommand(Sub(parameter) ChangeCourseIcon())
         UploadMaterialCommand = New RelayCommand(Sub(parameter) UploadMaterial())
         PostAnnouncementCommand = New RelayCommand(Sub(parameter) PostAnnouncement())
         CreateActivityCommand = New RelayCommand(Sub(parameter) CreateActivity())
         SubmitAssignmentCommand = New RelayCommand(Sub(parameter) SubmitAssignment())
+        CreateQuizCommand = New RelayCommand(Sub(parameter) CreateQuiz())
+        CloseCreateQuizPopupCommand = New RelayCommand(Sub(parameter) CloseCreateQuizPopup())
+        OpenCreateQuizPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("quiz"))
         GradeSubmissionCommand = New RelayCommand(Sub(parameter) GradeSubmission(TryCast(parameter, DataRowView)))
         OpenActivityAttachmentCommand = New RelayCommand(Sub(parameter) OpenActivityAttachment(TryCast(parameter, String)))
+        OpenQuizCommand = New RelayCommand(Sub(parameter) OpenQuiz(TryCast(parameter, String)))
         OpenSelectedActivityAttachmentCommand = New RelayCommand(Sub(parameter) OpenActivityAttachment(SelectedActivityAttachmentPath), Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivityAttachmentPath))
         OpenSelectedSubmissionFileCommand = New RelayCommand(Sub(parameter) OpenActivityAttachment(SelectedActivitySubmissionFilePath), Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivitySubmissionFilePath))
         OpenMaterialPopupCommand = New RelayCommand(Sub(parameter) ShowPopup("material"))
@@ -72,10 +94,23 @@ Public Class ClassDetailsViewModel
     End Sub
 
     Public ReadOnly Property CopyInviteCodeCommand As RelayCommand
+    Public ReadOnly Property ChangeCourseIconCommand As RelayCommand
     Public ReadOnly Property UploadMaterialCommand As RelayCommand
     Public ReadOnly Property PostAnnouncementCommand As RelayCommand
     Public ReadOnly Property CreateActivityCommand As RelayCommand
     Public ReadOnly Property SubmitAssignmentCommand As RelayCommand
+    Public Property QuizSearchText As String
+    Public ReadOnly Property OpenCreateQuizPopupCommand As RelayCommand
+    Public ReadOnly Property CloseCreateQuizPopupCommand As RelayCommand
+    Public ReadOnly Property CreateQuizCommand As RelayCommand
+    Public ReadOnly Property OpenQuizCommand As RelayCommand
+    Public ReadOnly Property Quizzes As DataView
+        Get
+            Return If(_quizzes Is Nothing, Nothing, _quizzes.DefaultView)
+        End Get
+    End Property
+    Public ReadOnly Property OpenCreateSubmissionPopupCommand As RelayCommand
+    Public ReadOnly Property CreateSubmissionCommand As RelayCommand
     Public ReadOnly Property GradeSubmissionCommand As RelayCommand
     Public ReadOnly Property OpenActivityAttachmentCommand As RelayCommand
     Public ReadOnly Property OpenSelectedActivityAttachmentCommand As RelayCommand
@@ -172,6 +207,36 @@ Public Class ClassDetailsViewModel
         End Get
     End Property
 
+    Public Property SubmissionSearchText As String
+        Get
+            Return _submissionSearchText
+        End Get
+        Set(value As String)
+            If SetProperty(_submissionSearchText, value) Then
+                ApplySubmissionFilter()
+            End If
+        End Set
+    End Property
+
+    Public Property SubmissionTitle As String
+        Get
+            Return _submissionTitle
+        End Get
+        Set(value As String)
+            SetProperty(_submissionTitle, value)
+        End Set
+    End Property
+
+    Public Property SubmissionClass As String
+        Get
+            Return _submissionClass
+        End Get
+        Set(value As String)
+            SetProperty(_submissionClass, value)
+        End Set
+    End Property
+
+
     Public ReadOnly Property Students As DataView
         Get
             Return If(_students Is Nothing, Nothing, _students.DefaultView)
@@ -195,7 +260,14 @@ Public Class ClassDetailsViewModel
             Return If(SelectedActivityNeedsSubmission, Visibility.Visible, Visibility.Collapsed)
         End Get
     End Property
-
+    Public Property CourseIcon As ImageSource
+        Get
+            Return _courseIcon
+        End Get
+        Set(value As ImageSource)
+            SetProperty(_courseIcon, value)
+        End Set
+    End Property
     Public ReadOnly Property CopyInviteVisibility As Visibility
         Get
             Return If(_canManageCourse, Visibility.Visible, Visibility.Collapsed)
@@ -415,6 +487,17 @@ Public Class ClassDetailsViewModel
         End Set
     End Property
 
+    Public Property StudentSearchText As String
+        Get
+            Return _studentSearchText
+        End Get
+        Set(value As String)
+            If SetProperty(_studentSearchText, value) Then
+                ApplyStudentFilter()
+            End If
+        End Set
+    End Property
+
     Public Property GradeTarget As String
         Get
             Return _gradeTarget
@@ -454,6 +537,45 @@ Public Class ClassDetailsViewModel
         End Get
     End Property
 
+    Public ReadOnly Property CreateSubmissionPopupVisibility As Visibility
+        Get
+            Return PopupVisibility("submission")
+        End Get
+    End Property
+
+    Public Property QuizTitle As String
+        Get
+            Return _quizTitle
+        End Get
+        Set(value As String)
+            SetProperty(_quizTitle, value)
+        End Set
+    End Property
+
+    Public ReadOnly Property CreateQuizPopupVisibility As Visibility
+        Get
+            Return PopupVisibility("quiz")
+        End Get
+    End Property
+
+    Public Property QuizClass As String
+        Get
+            Return _quizClass
+        End Get
+        Set(value As String)
+            SetProperty(_quizClass, value)
+        End Set
+    End Property
+
+    Public Property QuizFilePath As String
+        Get
+            Return _quizFilePath
+        End Get
+        Set(value As String)
+            SetProperty(_quizFilePath, value)
+        End Set
+    End Property
+
     Public ReadOnly Property GradePopupVisibility As Visibility
         Get
             Return PopupVisibility("grade")
@@ -466,6 +588,27 @@ Public Class ClassDetailsViewModel
         End Get
         Set(value As String)
             SetProperty(_gradeScore, value)
+        End Set
+    End Property
+
+    Public Property GradeSearchText As String
+        Get
+            Return _gradeSearchText
+        End Get
+        Set(value As String)
+            If SetProperty(_gradeSearchText, value) Then
+                ApplyGradeFilter()
+            End If
+        End Set
+    End Property
+
+    Public Property Grades As DataTable
+        Get
+            Return _grades
+        End Get
+        Set(value As DataTable)
+            SetProperty(_grades, value)
+            OnPropertyChanged(NameOf(GradeSearchText))
         End Set
     End Property
 
@@ -508,6 +651,9 @@ Public Class ClassDetailsViewModel
                 _materials = GetTable(conn, "SELECT lm.title AS Title, lm.description AS Description, lm.file_type AS Type, lm.uploaded_at AS Date, lm.file_path AS FilePath, u.full_name AS 'Uploaded By' FROM learning_materials lm INNER JOIN users u ON u.user_id = lm.uploaded_by WHERE lm.course_id = @course_id ORDER BY lm.uploaded_at DESC")
                 _announcements = GetTable(conn, "SELECT a.title AS Title, a.content AS Content, u.full_name AS Author, a.created_at AS Date FROM announcements a INNER JOIN users u ON u.user_id = a.posted_by WHERE a.course_id = @course_id AND a.is_active = 1 ORDER BY a.created_at DESC")
                 _activities = GetTable(conn, "SELECT activity_id AS ID, title AS Title, description AS Description, type AS Type, due_date AS 'Due Date', max_score AS 'Max Score', attachment_path AS AttachmentPath FROM activities WHERE course_id = @course_id ORDER BY due_date")
+                If _isStudent Then
+                    _quizzes = GetTable(conn, "SELECT title AS Title," & "CONCAT('Due: ', COALESCE(DATE_FORMAT(due_date, '%b %d, %Y %h:%i %p'), 'No deadline')) AS Details" & "FROM quizzes" & "quiz_url AS QuizUrl" & "FROM quizzes" & "WHERE course_id = @course_id" & "ORDER BY due_date IS NULL, due_date ASC")
+                End If
                 If _canManageCourse Then
                     _submissions = GetTable(conn, "SELECT s.activity_id AS ActivityId, s.user_id AS UserId, u.full_name AS Student, a.title AS Assignment, s.submitted_at AS 'Submitted At', s.status AS Status, COALESCE(s.grade, '--') AS Grade, s.file_path AS 'File Path', s.content AS Content FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id INNER JOIN users u ON u.user_id = s.user_id WHERE a.course_id = @course_id ORDER BY s.submitted_at DESC")
                     _students = GetTable(conn, "SELECT u.full_name AS Student, cm.joined_at AS 'Joined At' FROM course_members cm INNER JOIN users u ON u.user_id = cm.user_id WHERE cm.course_id = @course_id AND cm.role_in_course = 'student' ORDER BY u.full_name")
@@ -519,6 +665,7 @@ Public Class ClassDetailsViewModel
             OnPropertyChanged(NameOf(Materials))
             OnPropertyChanged(NameOf(Announcements))
             OnPropertyChanged(NameOf(Activities))
+            OnPropertyChanged(NameOf(Quizzes))
             OnPropertyChanged(NameOf(SelectedActivityAttachmentPath))
             OnPropertyChanged(NameOf(Submissions))
             OnPropertyChanged(NameOf(Students))
@@ -656,6 +803,7 @@ Public Class ClassDetailsViewModel
             If Not _isStudent Then Throw New UnauthorizedAccessException("Only enrolled students can submit assignments.")
             If Not SelectedActivityId.HasValue Then Throw New ArgumentException("Select an assignment first.")
             If String.IsNullOrWhiteSpace(SubmissionFilePath) AndAlso String.IsNullOrWhiteSpace(SubmissionContent) Then Throw New ArgumentException("Attach a file or enter submission content.")
+            If Not String.IsNullOrWhiteSpace(SubmissionFilePath) AndAlso Not IO.File.Exists(SubmissionFilePath.Trim()) Then Throw New IO.FileNotFoundException("The selected file could not be found.")
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
                 Using activity As New MySqlCommand("SELECT COUNT(*) FROM activities a INNER JOIN course_members cm ON cm.course_id = a.course_id WHERE a.activity_id = @activity_id AND a.course_id = @course_id AND cm.user_id = @user_id AND cm.role_in_course = 'student'", conn)
@@ -695,6 +843,20 @@ Public Class ClassDetailsViewModel
         ShowPopup("grade")
     End Sub
 
+    Private Sub ApplySubmissionFilter()
+        If _submissions Is Nothing Then Return
+
+        Dim search = If(SubmissionSearchText, String.Empty).Trim()
+        search = search.Replace("'", "''")
+
+        If search.Length = 0 Then
+            _submissions.DefaultView.RowFilter = String.Empty
+        Else
+            _submissions.DefaultView.RowFilter =
+            $"Convert([Student], 'System.String') LIKE '%{search}%'"
+        End If
+    End Sub
+
     Private Sub ShowPopup(kind As String)
         _activePopup = If(kind, String.Empty)
         If _activePopup <> String.Empty Then StatusMessage = String.Empty
@@ -703,12 +865,84 @@ Public Class ClassDetailsViewModel
         OnPropertyChanged(NameOf(AnnouncementPopupVisibility))
         OnPropertyChanged(NameOf(AssignmentPopupVisibility))
         OnPropertyChanged(NameOf(SubmitPopupVisibility))
+        OnPropertyChanged(NameOf(CreateQuizPopupVisibility))
+        OnPropertyChanged(NameOf(CreateSubmissionPopupVisibility))
         OnPropertyChanged(NameOf(GradePopupVisibility))
     End Sub
 
     Private Function PopupVisibility(kind As String) As Visibility
         Return If(String.Equals(_activePopup, kind, StringComparison.Ordinal), Visibility.Visible, Visibility.Collapsed)
     End Function
+
+    Private Sub ShowCreateQuizPopup()
+        QuizTitle = String.Empty
+        QuizClass = CourseTitle
+        QuizFilePath = String.Empty
+        _createQuizPopupVisibility = Visibility.Visible
+        OnPropertyChanged(NameOf(CreateQuizPopupVisibility))
+    End Sub
+
+    Private Sub CloseCreateQuizPopup()
+        _createQuizPopupVisibility = Visibility.Collapsed
+        OnPropertyChanged(NameOf(CreateQuizPopupVisibility))
+    End Sub
+
+    Private Sub CreateQuiz()
+        If String.IsNullOrWhiteSpace(QuizTitle) Then
+            StatusMessage = "Enter a quiz title."
+            Return
+        End If
+
+        If String.IsNullOrWhiteSpace(QuizClass) Then
+            StatusMessage = "Enter the class."
+            Return
+        End If
+
+        If String.IsNullOrWhiteSpace(QuizFilePath) Then
+            StatusMessage = "Insert a quiz file."
+            Return
+        End If
+
+        StatusMessage = "Quiz created successfully."
+        ShowPopup(String.Empty)
+    End Sub
+
+    Private Sub CreateSubmission()
+        Try
+            If String.IsNullOrWhiteSpace(SubmissionTitle) Then
+                Throw New ArgumentException("Enter a submission title.")
+            End If
+
+            If String.IsNullOrWhiteSpace(SubmissionClass) Then
+                Throw New ArgumentException("Enter a class.")
+            End If
+
+            If String.IsNullOrWhiteSpace(SubmissionFilePath) Then
+                Throw New ArgumentException("Insert a submission.")
+            End If
+
+            StatusMessage = "Submission created successfully."
+            SubmissionTitle = String.Empty
+            SubmissionClass = String.Empty
+            SubmissionFilePath = String.Empty
+            ShowPopup(String.Empty)
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub ApplyStudentFilter()
+        If _students Is Nothing Then Return
+
+        Dim search = If(StudentSearchText, String.Empty).Trim().Replace("'", "''")
+
+        If search.Length = 0 Then
+            _students.DefaultView.RowFilter = String.Empty
+        Else
+            _students.DefaultView.RowFilter =
+            $"Convert([Name], 'System.String') LIKE '%{search}%'"
+        End If
+    End Sub
 
     Private Sub GradeSubmission(row As DataRowView)
         Try
@@ -741,6 +975,19 @@ Public Class ClassDetailsViewModel
         End Try
     End Sub
 
+    Private Sub ApplyGradeFilter()
+        If Grades Is Nothing Then Return
+
+        Dim search = If(GradeSearchText, String.Empty).
+        Trim().
+        Replace("'", "''")
+
+        Grades.DefaultView.RowFilter =
+        If(search.Length = 0,
+           String.Empty,
+           $"Convert([Student], 'System.String') LIKE '%{search}%'")
+    End Sub
+
     Private Sub EnsureInstructorOwnsClass()
         If Not _canManageCourse OrElse _session.CurrentUser Is Nothing Then Throw New UnauthorizedAccessException("Only the instructor who created this class can manage it.")
     End Sub
@@ -754,5 +1001,62 @@ Public Class ClassDetailsViewModel
                 cmd.ExecuteNonQuery()
             End Using
         End Using
+    End Sub
+
+    Private Sub CopyInviteCode()
+        Try
+            If String.IsNullOrWhiteSpace(InviteCode) Then
+                StatusMessage = "No invite code is available to copy."
+                Return
+            End If
+
+            Clipboard.SetText(InviteCode)
+            StatusMessage = "Invite code copied."
+        Catch ex As Exception
+            StatusMessage = "Unable to copy the invite code: " & ex.Message
+        End Try
+    End Sub
+
+    Private Sub ChangeCourseIcon()
+        Dim dialog As New OpenFileDialog With {
+            .Title = "Choose a course photo",
+            .Filter = "Image files|*.png;*.jpg;*.jpeg;*.bmp"
+        }
+
+        If dialog.ShowDialog() <> True Then Return
+
+        Try
+            Dim image As New BitmapImage()
+            image.BeginInit()
+            image.CacheOption = BitmapCacheOption.OnLoad
+            image.UriSource = New Uri(dialog.FileName)
+            image.EndInit()
+            image.Freeze()
+
+            CourseIcon = image
+            StatusMessage = "Course photo changed."
+        Catch ex As Exception
+            StatusMessage = "Unable to load the photo: " & ex.Message
+        End Try
+    End Sub
+
+    Private Sub OpenQuiz(quizUrl As String)
+        If String.IsNullOrWhiteSpace(quizUrl) Then
+            StatusMessage = "Quiz link is unavailable."
+        End If
+
+        Dim parsedUri As Uri
+        If Not Uri.TryCreate(quizUrl, UriKind.Absolute, parsedUri) OrElse
+                (parsedUri.Scheme <> Uri.UriSchemeHttp AndAlso
+                parsedUri.Scheme <> Uri.UriSchemeHttps) Then
+            StatusMessage = "Invalid quiz link."
+            Return
+        End If
+
+        Try
+            Process.Start(New ProcessStartInfo(quizUrl) With {.UseShellExecute = True})
+        Catch ex As Exception
+            StatusMessage = "Unable to open the quiz link."
+        End Try
     End Sub
 End Class
