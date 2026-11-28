@@ -129,7 +129,11 @@
                                 BorderBrush="#AFC8FF"
                                 BorderThickness="1">
                             <Image Source="{Binding CourseIcon}"
-                                   Stretch="UniformToFill" />
+                                   Stretch="UniformToFill">
+                                <Image.Clip>
+                                    <EllipseGeometry Center="26,26" RadiusX="26" RadiusY="26" />
+                                </Image.Clip>
+                            </Image>
                         </Border>
 
                         <StackPanel Grid.Column="1" Margin="12,0">
@@ -670,13 +674,14 @@
                                         <DataGridTextColumn Header="Due Date" Binding="{Binding [Due Date], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}" Width="1.2*" />
                                         <DataGridTextColumn Header="Maximum (%)" Binding="{Binding [Max Score]}" Width="0.8*" />
                                         <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.2*" />
-                                        <DataGridTemplateColumn Header="Actions" Width="2.4*">
+                                        <DataGridTemplateColumn Header="Actions" Width="3.2*">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                                         <Button Content="Preview" Command="{Binding DataContext.PreviewCourseFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" />
                                                         <Button Content="{Binding ArchiveAction}" Command="{Binding DataContext.ArchiveCourseRecordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                                                         <Button Content="Download" Command="{Binding DataContext.DownloadCourseFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" />
+                                                        <Button Content="Submissions" Command="{Binding DataContext.OpenActivitySubmissionsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                                                     </StackPanel>
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
@@ -700,6 +705,7 @@
                                      </Grid.Visibility>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="145" />
                                     </Grid.ColumnDefinitions>
 
@@ -732,7 +738,14 @@
                                         </DockPanel>
                                     </Border>
 
-                                    <Button Grid.Column="1"
+                                    <CheckBox Grid.Column="1"
+                                              Content="Archived quizzes"
+                                              IsChecked="{Binding ShowArchivedQuizzes, Mode=TwoWay}"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,12,0"
+                                              Visibility="{Binding InstructorVisibility}" />
+
+                                    <Button Grid.Column="2"
                                             Content="+ Create Quiz"
                                             Command="{Binding OpenCreateQuizPopupCommand}"
                                             Visibility="{Binding InstructorVisibility}"
@@ -820,16 +833,21 @@
                                                                    Margin="0,2,0,0" />
                                                     </StackPanel>
 
-                                                    <Border Grid.Column="2"
-                                                            CornerRadius="12"
-                                                            Padding="12,6"
-                                                            VerticalAlignment="Center"
-                                                            Background="{Binding ButtonBackground}">
-                                                        <TextBlock Text="{Binding ActionText}"
-                                                                   FontSize="11"
-                                                                   FontWeight="Bold"
-                                                                   Foreground="{Binding ButtonForeground}" />
-                                                    </Border>
+                                                    <StackPanel Grid.Column="2"
+                                                                Orientation="Horizontal"
+                                                                VerticalAlignment="Center">
+                                                        <Button Content="Scores"
+                                                                Command="{Binding DataContext.ShowQuizScoresCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                                CommandParameter="{Binding}"
+                                                                Padding="8,5"
+                                                                Margin="0,0,6,0" />
+                                                        <Button Content="{Binding ArchiveAction}"
+                                                                Command="{Binding DataContext.ArchiveQuizCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                                CommandParameter="{Binding}"
+                                                                Padding="8,5"
+                                                                Background="#FFF1C2"
+                                                                Foreground="#7A5100" />
+                                                    </StackPanel>
                                                 </Grid>
                                             </DataTemplate>
                                         </ListView.ItemTemplate>
@@ -846,35 +864,76 @@
                                      <ListView BorderThickness="0" Background="Transparent" ItemsSource="{Binding Quizzes}">
                                          <ListView.ItemTemplate>
                                              <DataTemplate>
-                                                 <Border Padding="16" Margin="0,0,0,12" BorderBrush="#DCE8F7" BorderThickness="1" CornerRadius="10">
-                                                     <StackPanel>
-                                                         <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" />
-                                                         <TextBlock Text="{Binding Details}" Margin="0,4,0,8" Foreground="{StaticResource BrandMutedTextBrush}" />
-                                                         <TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" Margin="0,0,0,8" />
-                                                         <ItemsControl ItemsSource="{Binding Questions}">
-                                                             <ItemsControl.ItemTemplate>
-                                                                 <DataTemplate>
-                                                                     <Grid Margin="0,6">
-                                                                         <Grid.ColumnDefinitions>
-                                                                             <ColumnDefinition Width="*" />
-                                                                             <ColumnDefinition Width="130" />
-                                                                         </Grid.ColumnDefinitions>
-                                                                         <TextBlock Text="{Binding QuestionText}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                                                         <ComboBox Grid.Column="1" SelectedValuePath="Content" SelectedValue="{Binding SelectedAnswer, Mode=TwoWay}">
-                                                                             <ComboBoxItem Content="True" />
-                                                                             <ComboBoxItem Content="False" />
-                                                                         </ComboBox>
-                                                                     </Grid>
-                                                                 </DataTemplate>
-                                                             </ItemsControl.ItemTemplate>
-                                                         </ItemsControl>
-                                                         <Button Content="{Binding ActionText}"
-                                                                 Command="{Binding DataContext.SubmitQuizCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                 CommandParameter="{Binding}"
-                                                                 HorizontalAlignment="Right"
-                                                                 Style="{StaticResource GoldButton}" />
-                                                     </StackPanel>
-                                                 </Border>
+                                              <Expander Margin="0,0,0,12"
+                                                        BorderBrush="#DCE8F7"
+                                                        BorderThickness="0,0,0,1"
+                                                        Padding="0,0,0,12">
+                                                  <Expander.Header>
+                                                      <Grid MinHeight="58">
+                                                          <Grid.ColumnDefinitions>
+                                                              <ColumnDefinition Width="52" />
+                                                              <ColumnDefinition Width="*" />
+                                                              <ColumnDefinition Width="Auto" />
+                                                          </Grid.ColumnDefinitions>
+                                                          <Border Width="40" Height="40" CornerRadius="20" Background="#EAF2FF" VerticalAlignment="Top">
+                                                              <TextBlock Text="?" FontSize="20" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                          </Border>
+                                                          <StackPanel Grid.Column="1" Margin="14,0,18,0" VerticalAlignment="Center">
+                                                              <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" TextWrapping="Wrap" />
+                                                              <TextBlock Text="{Binding Details}" FontSize="12" Foreground="#667085" Margin="0,4,0,0" />
+                                                              <TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" Margin="0,2,0,0" />
+                                                          </StackPanel>
+                                                          <ToggleButton Grid.Column="2"
+                                                                        Content="Take quiz"
+                                                                        IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource AncestorType=Expander}, Mode=TwoWay}"
+                                                                        Background="#EAF2FF"
+                                                                        Foreground="{StaticResource BrandNavyBrush}"
+                                                                        BorderThickness="0"
+                                                                        Padding="12,7"
+                                                                        FontSize="13"
+                                                                        FontWeight="SemiBold"
+                                                                        VerticalAlignment="Center" />
+                                                      </Grid>
+                                                  </Expander.Header>
+                                                  <Border Background="#F7F9FD" CornerRadius="8" Padding="14" Margin="52,10,0,0">
+                                                      <StackPanel>
+                                                          <ItemsControl ItemsSource="{Binding Questions}">
+                                                              <ItemsControl.ItemTemplate>
+                                                                  <DataTemplate>
+                                                                      <Grid Margin="0,8">
+                                                                          <Grid.ColumnDefinitions>
+                                                                              <ColumnDefinition Width="*" />
+                                                                              <ColumnDefinition Width="130" />
+                                                                          </Grid.ColumnDefinitions>
+                                                                          <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
+                                                                              <Run Text="{Binding QuestionText}" />
+                                                                              <Run Text=" *" Foreground="#C0392B" />
+                                                                          </TextBlock>
+                                                                          <Grid Grid.Column="1">
+                                                                              <Grid.RowDefinitions>
+                                                                                  <RowDefinition Height="Auto" />
+                                                                                  <RowDefinition Height="Auto" />
+                                                                              </Grid.RowDefinitions>
+                                                                              <TextBlock Text="Answer *" FontSize="11" FontWeight="SemiBold" Foreground="#C0392B" Margin="0,0,0,3" />
+                                                                              <ComboBox Grid.Row="1" SelectedValuePath="Content" SelectedValue="{Binding SelectedAnswer, Mode=TwoWay}">
+                                                                                  <ComboBoxItem Content="True" />
+                                                                                  <ComboBoxItem Content="False" />
+                                                                              </ComboBox>
+                                                                          </Grid>
+                                                                      </Grid>
+                                                                  </DataTemplate>
+                                                              </ItemsControl.ItemTemplate>
+                                                          </ItemsControl>
+                                                          <Button Content="Submit quiz"
+                                                                  Visibility="{Binding SubmitVisibility}"
+                                                                  Command="{Binding DataContext.SubmitQuizCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                  CommandParameter="{Binding}"
+                                                                  HorizontalAlignment="Right"
+                                                                  Margin="0,10,0,0"
+                                                                  Style="{StaticResource GoldButton}" />
+                                                      </StackPanel>
+                                                  </Border>
+                                              </Expander>
                                              </DataTemplate>
                                          </ListView.ItemTemplate>
                                      </ListView>
@@ -1032,6 +1091,10 @@
                                     </Grid.RowDefinitions>
 
                                     <Grid Grid.Row="0" Margin="0,0,0,10">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="180" />
@@ -1067,6 +1130,25 @@
                                             <Button Height="34" Content="+ Create Submission"
                                                     Command="{Binding OpenCreateSubmissionPopupCommand}"
                                                     Style="{StaticResource GoldButton}" />
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="1"
+                                                    Grid.ColumnSpan="2"
+                                                    Orientation="Horizontal"
+                                                    VerticalAlignment="Center"
+                                                    Margin="2,8,0,0"
+                                                    Visibility="{Binding AssignmentSubmissionFilterVisibility}">
+                                            <TextBlock Text="Showing submitted work for: "
+                                                       Foreground="#1E246B"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding AssignmentSubmissionTitle}"
+                                                       Foreground="#1E246B"
+                                                       VerticalAlignment="Center" />
+                                            <Button Content="Show all submissions"
+                                                    Command="{Binding ClearActivitySubmissionFilterCommand}"
+                                                    Margin="12,0,0,0"
+                                                    Padding="8,3" />
                                         </StackPanel>
                                     </Grid>
 
@@ -1921,10 +2003,10 @@
                                 Background="#D9E0EA"
                                 Margin="0,14,0,16" />
 
-                        <TextBlock Text="Title" FontWeight="SemiBold" Margin="0,0,0,6" />
+                        <TextBlock Text="Title *" FontWeight="SemiBold" Margin="0,0,0,6" />
                         <TextBox Style="{StaticResource PopupField}"
                                  Text="{Binding QuizTitle, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Add up to 20 True or False questions. Select the correct answer for each question."
+                        <TextBlock Text="Add up to 20 True or False questions. Question text and correct answer are required (*)."
                                    TextWrapping="Wrap" Margin="0,12,0,6" Foreground="#58627A" />
                         <ScrollViewer MaxHeight="390" VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding QuizQuestions}">
@@ -1933,12 +2015,18 @@
                                         <Grid Margin="0,6">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="120" />
+                                                <ColumnDefinition Width="160" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBox Grid.Column="0" Style="{StaticResource PopupField}"
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="Question *" FontSize="12" FontWeight="SemiBold" Foreground="#C0392B" Margin="0,0,0,3" />
+                                            <TextBlock Grid.Column="1" Text="Correct answer *" FontSize="12" FontWeight="SemiBold" Foreground="#C0392B" Margin="8,0,0,3" />
+                                            <TextBox Grid.Row="1" Style="{StaticResource PopupField}"
                                                      Text="{Binding QuestionText, UpdateSourceTrigger=PropertyChanged}"
-                                                     ToolTip="Question text" />
-                                            <ComboBox Grid.Column="1" Margin="8,0,0,0" Height="40"
+                                                     ToolTip="Question text (required)" />
+                                            <ComboBox Grid.Row="1" Grid.Column="1" Margin="8,0,0,0" Height="40"
                                                       SelectedValuePath="Content"
                                                       SelectedValue="{Binding CorrectAnswer, Mode=TwoWay}">
                                                 <ComboBoxItem Content="True" />
@@ -2261,6 +2349,60 @@
                                 <Button Content="Close"
                                         Style="{StaticResource PopupCancelButton}"
                                         Command="{Binding CloseCourseFilePreviewCommand}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <Grid Panel.ZIndex="70"
+                      Background="#99000000"
+                      Visibility="{Binding QuizScoresVisibility}">
+                    <Border Width="760"
+                            MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}"
+                            MaxHeight="620"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Background="White"
+                            CornerRadius="16"
+                            Padding="24">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0"
+                                       Text="{Binding QuizScoresTitle}"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Foreground="#1E246B"
+                                       Margin="0,0,0,16" />
+
+                            <DataGrid Grid.Row="1"
+                                      ItemsSource="{Binding SelectedQuizScores.DefaultView}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      HeadersVisibility="Column"
+                                      GridLinesVisibility="All"
+                                      RowBackground="#F8FAFD"
+                                      AlternatingRowBackground="#EEF3FA">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Student" Binding="{Binding [Student]}" Width="2*" />
+                                    <DataGridTextColumn Header="Score" Binding="{Binding [Score]}" Width="0.8*" />
+                                    <DataGridTextColumn Header="Maximum" Binding="{Binding [Max Score]}" Width="0.8*" />
+                                    <DataGridTextColumn Header="Submitted" Binding="{Binding [Submitted At], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}" Width="1.5*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <StackPanel Grid.Row="2"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,18,0,0">
+                                <Button Content="Close"
+                                        Style="{StaticResource PopupCancelButton}"
+                                        Command="{Binding CloseQuizScoresCommand}" />
                             </StackPanel>
                         </Grid>
                     </Border>

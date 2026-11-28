@@ -17,7 +17,7 @@ Public Class ClassDetailsViewModel
     Private ReadOnly _connectionFactory As IDbConnectionFactory
     Private ReadOnly _session As SessionService
     Private ReadOnly _courseId As Integer
-    Private ReadOnly _selectedTabIndex As Integer
+    Private _selectedTabIndex As Integer
 
     Private _courseIcon As ImageSource
     Private _courseTitle As String
@@ -36,6 +36,10 @@ Public Class ClassDetailsViewModel
     Private _quizFilePath As String
     Private ReadOnly _quizQuestions As ObservableCollection(Of QuizQuestionDraft)
     Private ReadOnly _quizzes As ObservableCollection(Of QuizCard)
+    Private _showArchivedQuizzes As Boolean
+    Private _selectedQuizScores As DataTable
+    Private _quizScoresVisibility As Visibility = Visibility.Collapsed
+    Private _quizScoresTitle As String
     Private _submissionTitle As String
     Private _submissionClass As String
     Private _submissionFilePath As String
@@ -70,6 +74,8 @@ Public Class ClassDetailsViewModel
     Private _gradeSubmissionId As Integer
     Private _gradeTarget As String
     Private _gradeSearchText As String
+    Private _selectedSubmissionActivityId As Integer?
+    Private _assignmentSubmissionTitle As String
     Private _grades As DataTable
     Private _submissionPreviewVisibility As Visibility = Visibility.Collapsed
     Private _submissionPreviewFileName As String
@@ -97,7 +103,8 @@ Public Class ClassDetailsViewModel
     Public Sub New(courseId As Integer,
                    connectionFactory As IDbConnectionFactory,
                    session As SessionService,
-                   Optional selectedActivityId As Integer? = Nothing)
+                   Optional selectedActivityId As Integer? = Nothing,
+                   Optional initialTabIndex As Integer? = Nothing)
 
         If courseId <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(courseId))
         If connectionFactory Is Nothing Then Throw New ArgumentNullException(NameOf(connectionFactory))
@@ -109,6 +116,7 @@ Public Class ClassDetailsViewModel
         _selectedActivityId = selectedActivityId
         _quizQuestions = New ObservableCollection(Of QuizQuestionDraft)()
         _quizzes = New ObservableCollection(Of QuizCard)()
+        AddHandler _quizzes.CollectionChanged, Sub(sender, args) SubmitQuizCommand.NotifyCanExecuteChanged()
 
         ' Tab order:
         ' 0 Overview
@@ -117,7 +125,9 @@ Public Class ClassDetailsViewModel
         ' 3 Assignments
         ' 4 Quizzes
         ' 5 Submissions
-        _selectedTabIndex = If(selectedActivityId.HasValue, 3, 0)
+        _selectedTabIndex = If(initialTabIndex.HasValue,
+                               Math.Max(0, Math.Min(initialTabIndex.Value, 5)),
+                               If(selectedActivityId.HasValue, 3, 0))
         AddHandler _toastTimer.Tick, Sub(sender, args) AdvanceToast()
 
         CopyInviteCodeCommand = New RelayCommand(
@@ -151,6 +161,14 @@ Public Class ClassDetailsViewModel
             Sub(parameter) CreateActivity(),
             Function(parameter) _canManageCourse)
 
+        OpenActivitySubmissionsCommand = New RelayCommand(
+            Sub(parameter) OpenActivitySubmissions(TryCast(parameter, DataRowView)),
+            Function(parameter) _canManageCourse AndAlso TypeOf parameter Is DataRowView)
+
+        ClearActivitySubmissionFilterCommand = New RelayCommand(
+            Sub(parameter) ClearActivitySubmissionFilter(),
+            Function(parameter) _selectedSubmissionActivityId.HasValue)
+
         SubmitAssignmentCommand = New RelayCommand(
             Sub(parameter) SubmitAssignment())
 
@@ -162,6 +180,11 @@ Public Class ClassDetailsViewModel
                                                   Function(parameter) _quizQuestions.Count < 20)
         SubmitQuizCommand = New RelayCommand(Sub(parameter) SubmitQuiz(TryCast(parameter, QuizCard)),
                                              Function(parameter) TypeOf parameter Is QuizCard)
+        ArchiveQuizCommand = New RelayCommand(Sub(parameter) ArchiveQuiz(TryCast(parameter, QuizCard)),
+                                              Function(parameter) _canManageCourse AndAlso TypeOf parameter Is QuizCard)
+        ShowQuizScoresCommand = New RelayCommand(Sub(parameter) LoadQuizScores(TryCast(parameter, QuizCard)),
+                                                 Function(parameter) _canManageCourse AndAlso TypeOf parameter Is QuizCard)
+        CloseQuizScoresCommand = New RelayCommand(Sub(parameter) CloseQuizScores())
 
         CloseCreateQuizPopupCommand = New RelayCommand(
             Sub(parameter) CloseCreateQuizPopup())
@@ -375,6 +398,9 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property CreateQuizCommand As RelayCommand
     Public ReadOnly Property AddQuizQuestionCommand As RelayCommand
     Public ReadOnly Property SubmitQuizCommand As RelayCommand
+    Public ReadOnly Property ArchiveQuizCommand As RelayCommand
+    Public ReadOnly Property ShowQuizScoresCommand As RelayCommand
+    Public ReadOnly Property CloseQuizScoresCommand As RelayCommand
     Public ReadOnly Property QuizQuestions As ObservableCollection(Of QuizQuestionDraft)
         Get
             Return _quizQuestions
@@ -502,6 +528,43 @@ Public Class ClassDetailsViewModel
             If SetProperty(_showArchivedRecords, value) AndAlso _canManageCourse Then LoadClass()
         End Set
     End Property
+
+    Public Property ShowArchivedQuizzes As Boolean
+        Get
+            Return _showArchivedQuizzes
+        End Get
+        Set(value As Boolean)
+            If SetProperty(_showArchivedQuizzes, value) AndAlso _canManageCourse Then LoadClass()
+        End Set
+    End Property
+
+    Public Property SelectedQuizScores As DataTable
+        Get
+            Return _selectedQuizScores
+        End Get
+        Private Set(value As DataTable)
+            SetProperty(_selectedQuizScores, value)
+        End Set
+    End Property
+
+    Public Property QuizScoresVisibility As Visibility
+        Get
+            Return _quizScoresVisibility
+        End Get
+        Private Set(value As Visibility)
+            If SetProperty(_quizScoresVisibility, value) Then OnPropertyChanged(NameOf(AnyPopupVisibility))
+        End Set
+    End Property
+
+    Public Property QuizScoresTitle As String
+        Get
+            Return _quizScoresTitle
+        End Get
+        Private Set(value As String)
+            SetProperty(_quizScoresTitle, value)
+        End Set
+    End Property
+
     Public ReadOnly Property Quizzes As IEnumerable
         Get
             Return _quizzes
@@ -530,6 +593,8 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property OpenAssignmentPopupCommand As RelayCommand
     Public ReadOnly Property OpenSubmitPopupCommand As RelayCommand
     Public ReadOnly Property OpenGradePopupCommand As RelayCommand
+    Public ReadOnly Property OpenActivitySubmissionsCommand As RelayCommand
+    Public ReadOnly Property ClearActivitySubmissionFilterCommand As RelayCommand
     Public ReadOnly Property ClosePopupCommand As RelayCommand
 
     Public Event CopyInviteCodeRequested As EventHandler
@@ -628,9 +693,27 @@ Public Class ClassDetailsViewModel
         End Set
     End Property
 
-    Public ReadOnly Property SelectedTabIndex As Integer
+    Public Property SelectedTabIndex As Integer
         Get
             Return _selectedTabIndex
+        End Get
+        Private Set(value As Integer)
+            SetProperty(_selectedTabIndex, value)
+        End Set
+    End Property
+
+    Public Property AssignmentSubmissionTitle As String
+        Get
+            Return _assignmentSubmissionTitle
+        End Get
+        Private Set(value As String)
+            If SetProperty(_assignmentSubmissionTitle, value) Then OnPropertyChanged(NameOf(AssignmentSubmissionFilterVisibility))
+        End Set
+    End Property
+
+    Public ReadOnly Property AssignmentSubmissionFilterVisibility As Visibility
+        Get
+            Return If(_selectedSubmissionActivityId.HasValue, Visibility.Visible, Visibility.Collapsed)
         End Get
     End Property
 
@@ -1099,7 +1182,8 @@ Public Class ClassDetailsViewModel
         Get
             Return If(Not String.IsNullOrEmpty(_activePopup) OrElse
                       SubmissionPreviewVisibility = Visibility.Visible OrElse
-                      CourseFilePreviewVisibility = Visibility.Visible,
+                       CourseFilePreviewVisibility = Visibility.Visible OrElse
+                       QuizScoresVisibility = Visibility.Visible,
                       Visibility.Visible,
                       Visibility.Collapsed)
         End Get
@@ -1413,7 +1497,9 @@ Public Class ClassDetailsViewModel
                         "s.submission_id AS RecordId " &
                         "FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id " &
                         "INNER JOIN users u ON u.user_id = s.user_id " &
-                        "WHERE a.course_id = @course_id AND a.is_active = 1 AND s.is_active = " & activeFlag.ToString() & " ORDER BY s.submitted_at DESC")
+                        "WHERE a.course_id = @course_id AND a.is_active = 1 AND s.is_active = " & activeFlag.ToString() & " " &
+                        "AND (s.is_submitted = 1 OR s.submitted_at IS NOT NULL OR LOWER(COALESCE(s.status, '')) IN ('submitted', 'graded', 'late')) " &
+                        "ORDER BY s.submitted_at DESC")
 
                     _students = GetTable(conn,
                         "SELECT CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS Student, cm.joined_at AS 'Joined At', " &
@@ -2113,6 +2199,7 @@ Public Class ClassDetailsViewModel
     Private Sub CloseAllPopups()
         ShowPopup(String.Empty)
         CloseSubmissionPreview()
+        CloseQuizScores()
     End Sub
 
     Private Sub OpenGradePopup(row As DataRowView)
@@ -2146,16 +2233,44 @@ Public Class ClassDetailsViewModel
 
         Dim search = If(SubmissionSearchText, String.Empty).Trim()
         search = search.Replace("'", "''")
+        Dim filters As New List(Of String)()
 
-        If search.Length = 0 Then
-            _submissions.DefaultView.RowFilter = String.Empty
-        ElseIf _canManageCourse Then
-            _submissions.DefaultView.RowFilter =
-                $"Convert([Student], 'System.String') LIKE '%{search}%'"
-        Else
-            _submissions.DefaultView.RowFilter =
-                $"Convert([Assignment], 'System.String') LIKE '%{search}%'"
+        If _canManageCourse AndAlso _selectedSubmissionActivityId.HasValue Then
+            filters.Add("ActivityId = " & _selectedSubmissionActivityId.Value.ToString())
         End If
+
+        If search.Length > 0 Then
+            If _canManageCourse Then
+                filters.Add($"Convert([Student], 'System.String') LIKE '%{search}%'")
+            Else
+                filters.Add($"Convert([Assignment], 'System.String') LIKE '%{search}%'")
+            End If
+        End If
+
+        _submissions.DefaultView.RowFilter = String.Join(" AND ", filters)
+    End Sub
+
+    Private Sub OpenActivitySubmissions(row As DataRowView)
+        Try
+            EnsureInstructorOwnsClass()
+            If row Is Nothing OrElse row.Row.IsNull("ID") Then Throw New ArgumentException("Select an assignment first.")
+
+            _selectedSubmissionActivityId = Convert.ToInt32(row("ID"))
+            AssignmentSubmissionTitle = Convert.ToString(row("Title"))
+            SubmissionSearchText = String.Empty
+            ApplySubmissionFilter()
+            ClearActivitySubmissionFilterCommand.NotifyCanExecuteChanged()
+            SelectedTabIndex = 5
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub ClearActivitySubmissionFilter()
+        _selectedSubmissionActivityId = Nothing
+        AssignmentSubmissionTitle = String.Empty
+        ApplySubmissionFilter()
+        ClearActivitySubmissionFilterCommand.NotifyCanExecuteChanged()
     End Sub
 
     Private Sub ShowPopup(kind As String)
@@ -2275,6 +2390,63 @@ Public Class ClassDetailsViewModel
         If _quizQuestions.Count < 20 Then _quizQuestions.Add(New QuizQuestionDraft())
     End Sub
 
+    Private Sub ArchiveQuiz(quiz As QuizCard)
+        Try
+            EnsureInstructorOwnsClass()
+            If quiz Is Nothing OrElse quiz.QuizId <= 0 Then Throw New ArgumentException("Select a quiz first.")
+
+            Dim newState = If(quiz.IsActive, 0, 1)
+            Using conn = _connectionFactory.CreateConnection()
+                conn.Open()
+                Using cmd As New MySqlCommand(
+                    "UPDATE quizzes SET is_active = @active WHERE quiz_id = @quiz_id AND course_id = @course_id", conn)
+                    cmd.Parameters.AddWithValue("@active", newState)
+                    cmd.Parameters.AddWithValue("@quiz_id", quiz.QuizId)
+                    cmd.Parameters.AddWithValue("@course_id", _courseId)
+                    If cmd.ExecuteNonQuery() = 0 Then Throw New InvalidOperationException("The quiz was not found.")
+                End Using
+            End Using
+
+            ShowToast(If(newState = 1, "Quiz restored.", "Quiz archived."))
+            LoadClass()
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub LoadQuizScores(quiz As QuizCard)
+        Try
+            EnsureInstructorOwnsClass()
+            If quiz Is Nothing OrElse quiz.QuizId <= 0 Then Throw New ArgumentException("Select a quiz first.")
+
+            Using conn = _connectionFactory.CreateConnection()
+                conn.Open()
+                Using cmd As New MySqlCommand(
+                    "SELECT CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS Student, " &
+                    "qr.score AS Score, qr.max_score AS 'Max Score', qr.submitted_at AS 'Submitted At' " &
+                    "FROM quiz_results qr INNER JOIN users u ON u.user_id = qr.user_id " &
+                    "WHERE qr.quiz_id = @quiz_id AND qr.is_active = 1 " &
+                    "ORDER BY u.last_name, u.first_name, u.middle_name", conn)
+                    cmd.Parameters.AddWithValue("@quiz_id", quiz.QuizId)
+                    Using adapter As New MySqlDataAdapter(cmd)
+                        SelectedQuizScores = New DataTable()
+                        adapter.Fill(SelectedQuizScores)
+                    End Using
+                End Using
+            End Using
+
+            QuizScoresTitle = quiz.Title & " — Student Scores"
+            QuizScoresVisibility = Visibility.Visible
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub CloseQuizScores()
+        QuizScoresVisibility = Visibility.Collapsed
+        SelectedQuizScores = Nothing
+    End Sub
+
     Private Sub ArchiveCourseRecord(row As DataRowView)
         Try
             EnsureInstructorOwnsClass()
@@ -2317,19 +2489,20 @@ Public Class ClassDetailsViewModel
 
     Private Sub LoadQuizzes(conn As MySqlConnection, userId As Integer)
         _quizzes.Clear()
-        Dim quizRows As New List(Of Tuple(Of Integer, String))()
+        Dim quizRows As New List(Of Tuple(Of Integer, String, Boolean))()
         Using quizCommand As New MySqlCommand(
-            "SELECT quiz_id, title FROM quizzes WHERE course_id = @course_id AND is_active = 1 ORDER BY created_at DESC", conn)
+            "SELECT quiz_id, title, is_active FROM quizzes WHERE course_id = @course_id AND is_active = " &
+            If(_canManageCourse AndAlso ShowArchivedQuizzes, "0", "1") & " ORDER BY created_at DESC", conn)
             quizCommand.Parameters.AddWithValue("@course_id", _courseId)
             Using reader = quizCommand.ExecuteReader()
                 While reader.Read()
-                    quizRows.Add(Tuple.Create(reader.GetInt32(0), reader.GetString(1)))
+                    quizRows.Add(Tuple.Create(reader.GetInt32(0), reader.GetString(1), Convert.ToBoolean(reader.GetValue(2))))
                 End While
             End Using
         End Using
 
         For Each quizRow In quizRows
-            Dim card As New QuizCard With {.QuizId = quizRow.Item1, .Title = quizRow.Item2}
+            Dim card As New QuizCard With {.QuizId = quizRow.Item1, .Title = quizRow.Item2, .IsActive = quizRow.Item3}
             Dim questionRows As New List(Of Tuple(Of Integer, String))()
             Using questionCommand As New MySqlCommand(
                 "SELECT question_id, question_text FROM quiz_questions WHERE quiz_id = @quiz_id ORDER BY question_order", conn)
@@ -2342,7 +2515,7 @@ Public Class ClassDetailsViewModel
             End Using
 
             card.Details = questionRows.Count.ToString() & " True or False questions"
-            If _isStudent Then
+            If _isStudent AndAlso card.IsActive Then
                 Using resultCommand As New MySqlCommand(
                     "SELECT score, max_score FROM quiz_results WHERE quiz_id = @quiz_id AND user_id = @user_id AND is_active = 1 LIMIT 1", conn)
                     resultCommand.Parameters.AddWithValue("@quiz_id", card.QuizId)
@@ -2642,16 +2815,34 @@ Public Class ClassDetailsViewModel
     End Class
 
     Public Class QuizAnswerItem
+        Inherits ObservableObject
+
+        Private _selectedAnswer As String
+
         Public Property QuestionId As Integer
         Public Property QuestionText As String
+
         Public Property SelectedAnswer As String
+            Get
+                Return _selectedAnswer
+            End Get
+            Set(value As String)
+                SetProperty(_selectedAnswer, value)
+            End Set
+        End Property
     End Class
 
     Public Class QuizCard
+        Inherits ObservableObject
+
+        Private _isExpanded As Boolean
+        Private _canSubmit As Boolean
+
         Public Sub New()
             Questions = New ObservableCollection(Of QuizAnswerItem)()
             ButtonBackground = Brushes.LightBlue
             ButtonForeground = Brushes.DarkBlue
+            AddHandler Questions.CollectionChanged, AddressOf Questions_CollectionChanged
         End Sub
 
         Public Property QuizId As Integer
@@ -2660,9 +2851,62 @@ Public Class ClassDetailsViewModel
         Public Property ActionText As String
         Public Property ResultText As String
         Public Property HasResult As Boolean
+        Public Property IsActive As Boolean
+        Public ReadOnly Property ArchiveAction As String
+            Get
+                Return If(IsActive, "Archive", "Restore")
+            End Get
+        End Property
         Public Property ButtonBackground As Brush
         Public Property ButtonForeground As Brush
         Public Property Questions As ObservableCollection(Of QuizAnswerItem)
+
+        Public Property IsExpanded As Boolean
+            Get
+                Return _isExpanded
+            End Get
+            Set(value As Boolean)
+                SetProperty(_isExpanded, value)
+            End Set
+        End Property
+
+        Public Property CanSubmit As Boolean
+            Get
+                Return _canSubmit
+            End Get
+            Private Set(value As Boolean)
+                If SetProperty(_canSubmit, value) Then OnPropertyChanged(NameOf(SubmitVisibility))
+            End Set
+        End Property
+
+        Public ReadOnly Property SubmitVisibility As Visibility
+            Get
+                Return If(CanSubmit, Visibility.Visible, Visibility.Collapsed)
+            End Get
+        End Property
+
+        Private Sub Questions_CollectionChanged(sender As Object, e As Specialized.NotifyCollectionChangedEventArgs)
+            If e.OldItems IsNot Nothing Then
+                For Each question As QuizAnswerItem In e.OldItems
+                    RemoveHandler question.PropertyChanged, AddressOf Question_PropertyChanged
+                Next
+            End If
+            If e.NewItems IsNot Nothing Then
+                For Each question As QuizAnswerItem In e.NewItems
+                    AddHandler question.PropertyChanged, AddressOf Question_PropertyChanged
+                Next
+            End If
+            RefreshCanSubmit()
+        End Sub
+
+        Private Sub Question_PropertyChanged(sender As Object, e As ComponentModel.PropertyChangedEventArgs)
+            If e.PropertyName = NameOf(QuizAnswerItem.SelectedAnswer) Then RefreshCanSubmit()
+        End Sub
+
+        Private Sub RefreshCanSubmit()
+            CanSubmit = Not HasResult AndAlso Questions.Count > 0 AndAlso
+                        Questions.All(Function(question) Not String.IsNullOrWhiteSpace(question.SelectedAnswer))
+        End Sub
     End Class
 
 End Class

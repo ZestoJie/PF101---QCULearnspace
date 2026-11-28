@@ -8,12 +8,15 @@ Partial Public Class ClassDetailsWindow
 
     Private ReadOnly _viewModel As ClassDetailsViewModel
 
-    Public Sub New(courseId As Integer, Optional selectedActivityId As Integer? = Nothing)
+    Public Sub New(courseId As Integer,
+                   Optional selectedActivityId As Integer? = Nothing,
+                   Optional initialTabIndex As Integer? = Nothing)
         InitializeComponent()
         _viewModel = New ClassDetailsViewModel(courseId,
                                                ApplicationServices.Current.Database,
                                                ApplicationServices.Current.Session,
-                                               selectedActivityId)
+                                               selectedActivityId,
+                                               initialTabIndex)
         DataContext = _viewModel
         AddHandler _viewModel.CopyInviteCodeRequested, Sub(sender, args) Clipboard.SetText(_viewModel.InviteCode)
         AddHandler PreviewKeyDown, AddressOf ClassDetailsWindow_PreviewKeyDown
