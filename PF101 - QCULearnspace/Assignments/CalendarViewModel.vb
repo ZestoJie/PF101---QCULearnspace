@@ -1,5 +1,6 @@
 Imports System.Collections.ObjectModel
 Imports System.Linq
+Imports System.Windows
 Imports MySql.Data.MySqlClient
 
 Public Class CalendarViewModel
@@ -11,6 +12,8 @@ Public Class CalendarViewModel
     Private _currentMonth As DateTime
     Private _monthTitle As String
     Private _selectedActivity As CalendarActivity
+    Private _searchText As String
+    Private _selectedEventFilter As String = "All Events"
 
     Public Sub New(connectionFactory As IDbConnectionFactory,
                    session As SessionService,
@@ -28,9 +31,13 @@ Public Class CalendarViewModel
         NextMonthCommand = New RelayCommand(Sub(parameter) ChangeMonth(1))
         TodayCommand = New RelayCommand(Sub(parameter) ShowCurrentMonth())
         SelectActivityCommand = New RelayCommand(Sub(parameter) SelectActivity(TryCast(parameter, CalendarActivity)))
+        NavigateToActivityCommand = New RelayCommand(Sub(parameter) NavigateToActivity(TryCast(parameter, CalendarActivity)), Function(parameter) TypeOf parameter Is CalendarActivity)
+        OpenActivityClassCommand = New RelayCommand(Sub(parameter) OpenActivityClass(TryCast(parameter, CalendarActivity)), Function(parameter) TypeOf parameter Is CalendarActivity)
+        SearchEventsCommand = New RelayCommand(Sub(parameter) NavigateToFirstSearchResult(), Function(parameter) FilteredActivities IsNot Nothing AndAlso FilteredActivities.Count > 0)
         OpenSelectedActivityCommand = New RelayCommand(Sub(parameter) OpenSelectedActivity(), Function(parameter) SelectedActivity IsNot Nothing)
 
         Activities = New ObservableCollection(Of CalendarActivity)()
+        FilteredActivities = New ObservableCollection(Of CalendarActivity)()
         Days = New ObservableCollection(Of CalendarDay)()
         LoadActivities()
         RefreshCalendar()
@@ -40,9 +47,37 @@ Public Class CalendarViewModel
     Public ReadOnly Property NextMonthCommand As RelayCommand
     Public ReadOnly Property TodayCommand As RelayCommand
     Public ReadOnly Property SelectActivityCommand As RelayCommand
+    Public ReadOnly Property NavigateToActivityCommand As RelayCommand
+    Public ReadOnly Property OpenActivityClassCommand As RelayCommand
+    Public ReadOnly Property SearchEventsCommand As RelayCommand
     Public ReadOnly Property OpenSelectedActivityCommand As RelayCommand
     Public ReadOnly Property Activities As ObservableCollection(Of CalendarActivity)
     Public ReadOnly Property Days As ObservableCollection(Of CalendarDay)
+    Public ReadOnly Property FilteredActivities As ObservableCollection(Of CalendarActivity)
+
+    Public ReadOnly Property EventFilters As String()
+        Get
+            Return {"All Events", "Announcements", "Upcoming", "Late", "Completed"}
+        End Get
+    End Property
+
+    Public Property SearchText As String
+        Get
+            Return _searchText
+        End Get
+        Set(value As String)
+            If SetProperty(_searchText, value) Then RefreshCalendar()
+        End Set
+    End Property
+
+    Public Property SelectedEventFilter As String
+        Get
+            Return _selectedEventFilter
+        End Get
+        Set(value As String)
+            If SetProperty(_selectedEventFilter, value) Then RefreshCalendar()
+        End Set
+    End Property
 
     Public Property MonthTitle As String
         Get
@@ -89,9 +124,11 @@ Public Class CalendarViewModel
         Try
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
-                Const sql As String = "SELECT a.activity_id, a.course_id, a.title, a.description, a.type, a.due_date, c.course_name " &
+                Const sql As String = "SELECT a.activity_id, a.course_id, a.title, a.description, a.type, a.due_date, c.course_name, " &
+                                      "EXISTS(SELECT 1 FROM submissions s WHERE s.activity_id = a.activity_id AND s.user_id = @user_id AND s.is_active = 1 " &
+                                      "AND (s.is_submitted = 1 OR s.submitted_at IS NOT NULL OR LOWER(COALESCE(s.status, '')) IN ('submitted', 'graded', 'late'))) AS IsCompleted " &
                                       "FROM activities a INNER JOIN courses c ON c.course_id = a.course_id " &
-                                      "WHERE a.due_date IS NOT NULL AND ((@is_instructor = 1 AND c.instructor_id = @user_id) OR " &
+                                      "WHERE a.is_active = 1 AND a.due_date IS NOT NULL AND ((@is_instructor = 1 AND (c.instructor_id = @user_id OR EXISTS (SELECT 1 FROM course_members im WHERE im.course_id = c.course_id AND im.user_id = @user_id AND im.role_in_course = 'instructor'))) OR " &
                                       "(@is_instructor = 0 AND EXISTS (SELECT 1 FROM course_members cm WHERE cm.course_id = c.course_id AND cm.user_id = @user_id AND cm.role_in_course = 'student'))) " &
                                       "ORDER BY a.due_date"
                 Using cmd As New MySqlCommand(sql, conn)
@@ -109,7 +146,35 @@ Public Class CalendarViewModel
                                 .DueDate = dueDate,
                                 .DueDateText = dueDate.ToString("dddd, MMMM d, yyyy h:mm tt"),
                                 .TimeText = dueDate.ToString("h:mm tt"),
-                                .CourseName = reader.GetString(6)
+                                .CourseName = reader.GetString(6),
+                                .IsCompleted = Convert.ToBoolean(reader.GetValue(7))
+                            })
+                        End While
+                    End Using
+                End Using
+
+                Const announcementSql As String = "SELECT an.announcement_id, an.course_id, an.title, an.content, an.created_at, c.course_name " &
+                                                  "FROM announcements an INNER JOIN courses c ON c.course_id = an.course_id " &
+                                                  "WHERE an.is_active = 1 AND ((@is_instructor = 1 AND (c.instructor_id = @user_id OR EXISTS (SELECT 1 FROM course_members im WHERE im.course_id = c.course_id AND im.user_id = @user_id AND im.role_in_course = 'instructor'))) OR " &
+                                                  "(@is_instructor = 0 AND EXISTS (SELECT 1 FROM course_members cm WHERE cm.course_id = c.course_id AND cm.user_id = @user_id AND cm.role_in_course = 'student'))) " &
+                                                  "ORDER BY an.created_at DESC"
+                Using cmd As New MySqlCommand(announcementSql, conn)
+                    cmd.Parameters.AddWithValue("@user_id", user.UserId)
+                    cmd.Parameters.AddWithValue("@is_instructor", If(user.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase), 1, 0))
+                    Using reader = cmd.ExecuteReader()
+                        While reader.Read()
+                            Dim createdAt = reader.GetDateTime(4)
+                            Activities.Add(New CalendarActivity With {
+                                .ActivityId = 0,
+                                .CourseId = reader.GetInt32(1),
+                                .Title = reader.GetString(2),
+                                .Description = If(reader.IsDBNull(3), String.Empty, reader.GetString(3)),
+                                .ActivityType = "Announcement",
+                                .DueDate = createdAt,
+                                .DueDateText = createdAt.ToString("dddd, MMMM d, yyyy h:mm tt"),
+                                .TimeText = createdAt.ToString("h:mm tt"),
+                                .CourseName = reader.GetString(5),
+                                .IsAnnouncement = True
                             })
                         End While
                     End Using
@@ -124,6 +189,32 @@ Public Class CalendarViewModel
     Private Sub RefreshCalendar()
         MonthTitle = _currentMonth.ToString("MMMM yyyy")
         Days.Clear()
+        FilteredActivities.Clear()
+
+        Dim search = If(SearchText, String.Empty).Trim()
+        Dim visibleEvents = Activities.Where(Function(item) String.IsNullOrWhiteSpace(search) OrElse
+            If(item.Title, String.Empty).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
+            If(item.Description, String.Empty).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
+            If(item.CourseName, String.Empty).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
+            If(item.ActivityType, String.Empty).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0).ToList()
+        Dim sidebarEvents = visibleEvents.Where(Function(item)
+            Select Case SelectedEventFilter
+                Case "Announcements"
+                    Return item.IsAnnouncement
+                Case "Upcoming"
+                    Return Not item.IsAnnouncement AndAlso Not item.IsCompleted AndAlso item.DueDate >= DateTime.Now
+                Case "Late"
+                    Return Not item.IsAnnouncement AndAlso Not item.IsCompleted AndAlso item.DueDate < DateTime.Now
+                Case "Completed"
+                    Return Not item.IsAnnouncement AndAlso item.IsCompleted
+                Case Else
+                    Return True
+            End Select
+        End Function).OrderBy(Function(eventItem) eventItem.DueDate)
+        For Each item In sidebarEvents
+            FilteredActivities.Add(item)
+        Next
+        SearchEventsCommand.NotifyCanExecuteChanged()
 
         Dim firstDay = _currentMonth.AddDays(-CInt(_currentMonth.DayOfWeek))
         For offset = 0 To 41
@@ -135,7 +226,7 @@ Public Class CalendarViewModel
                 .IsToday = currentDate.Date = DateTime.Today
             }
 
-            For Each activity In Activities.Where(Function(item) item.DueDate.Date = currentDate.Date)
+            For Each activity In visibleEvents.Where(Function(item) item.DueDate.Date = currentDate.Date)
                 day.Events.Add(activity)
             Next
             Days.Add(day)
@@ -145,6 +236,16 @@ Public Class CalendarViewModel
     Private Sub ChangeMonth(monthDelta As Integer)
         _currentMonth = _currentMonth.AddMonths(monthDelta)
         RefreshCalendar()
+    End Sub
+
+    Private Sub OpenActivityClass(activity As CalendarActivity)
+        If activity Is Nothing Then Return
+
+        If activity.IsAnnouncement Then
+            _navigation.Navigate(New ClassDetailsWindow(activity.CourseId, Nothing, 2))
+        Else
+            _navigation.Navigate(New ClassDetailsWindow(activity.CourseId, activity.ActivityId, 3))
+        End If
     End Sub
 
     Private Sub ShowCurrentMonth()
@@ -158,9 +259,26 @@ Public Class CalendarViewModel
         If SelectedActivity IsNot Nothing Then SelectedActivity.IsSelected = True
     End Sub
 
+    Private Sub NavigateToActivity(activity As CalendarActivity)
+        If activity Is Nothing Then Return
+
+        _currentMonth = New DateTime(activity.DueDate.Year, activity.DueDate.Month, 1)
+        SelectActivity(activity)
+        RefreshCalendar()
+    End Sub
+
+    Private Sub NavigateToFirstSearchResult()
+        If FilteredActivities.Count = 0 Then Return
+        NavigateToActivity(FilteredActivities(0))
+    End Sub
+
     Private Sub OpenSelectedActivity()
         If SelectedActivity Is Nothing Then Return
-        _navigation.Navigate(New ClassDetailsWindow(SelectedActivity.CourseId, SelectedActivity.ActivityId))
+        If SelectedActivity.IsAnnouncement Then
+            _navigation.Navigate(New ClassDetailsWindow(SelectedActivity.CourseId))
+        Else
+            _navigation.Navigate(New ClassDetailsWindow(SelectedActivity.CourseId, SelectedActivity.ActivityId))
+        End If
     End Sub
 End Class
 
@@ -178,6 +296,8 @@ Public Class CalendarActivity
     Public Property DueDateText As String
     Public Property TimeText As String
     Public Property CourseName As String
+    Public Property IsAnnouncement As Boolean
+    Public Property IsCompleted As Boolean
 
     Public Property IsSelected As Boolean
         Get

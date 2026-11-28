@@ -126,7 +126,7 @@ Public Class MainViewModel
 
     Private Sub LoadCourses(conn As MySqlConnection)
         Courses.Clear()
-        Const sql As String = "SELECT c.course_id, c.course_code, c.class_code, c.course_name, i.full_name " &
+        Const sql As String = "SELECT c.course_id, c.course_code, c.class_code, c.course_name, CONCAT_WS(' ', i.first_name, NULLIF(i.middle_name, ''), i.last_name) " &
                               "FROM course_members cm INNER JOIN courses c ON c.course_id = cm.course_id " &
                               "INNER JOIN users i ON i.user_id = c.instructor_id WHERE cm.user_id = @user_id ORDER BY c.course_name"
         Using cmd As New MySqlCommand(sql, conn)

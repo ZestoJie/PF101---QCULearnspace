@@ -182,7 +182,7 @@ Public Class FacultyViewModel
                                    "FROM announcements a INNER JOIN courses c ON c.course_id = a.course_id " &
                                    "WHERE c.instructor_id = @user_id AND a.is_active = 1 ORDER BY a.created_at DESC LIMIT 5",
                                    New MySqlParameter("@user_id", user.UserId))
-            _recentSubmissions = Query("SELECT s.submission_id AS ID, u.full_name AS Student, a.title AS Assignment, c.course_code AS Course, " &
+            _recentSubmissions = Query("SELECT s.submission_id AS ID, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS Student, a.title AS Assignment, c.course_code AS Course, " &
                                        "s.submitted_at AS Submitted, s.status AS Status " &
                                        "FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id " &
                                        "INNER JOIN users u ON u.user_id = s.user_id INNER JOIN courses c ON c.course_id = a.course_id " &

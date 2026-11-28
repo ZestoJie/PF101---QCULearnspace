@@ -4,6 +4,8 @@ Imports System.Windows.Controls
 Partial Public Class MainWindow
     Inherits UserControl
 
+    Private _registrationWindow As RegisterWindow
+
     Public Sub New()
         InitializeComponent()
         Dim viewModel As New MainViewModel(ApplicationServices.Current.Database,
@@ -14,8 +16,15 @@ Partial Public Class MainWindow
     End Sub
 
     Private Sub ShowRegistrationDialog(sender As Object, e As EventArgs)
-        Dim registrationWindow As New RegisterWindow()
-        If ApplicationServices.Current.Navigation.ShowDialog(registrationWindow) = True Then
+        If _registrationWindow IsNot Nothing AndAlso _registrationWindow.IsVisible Then
+            _registrationWindow.Activate()
+            Return
+        End If
+
+        _registrationWindow = New RegisterWindow()
+        AddHandler _registrationWindow.Closed, Sub() _registrationWindow = Nothing
+
+        If ApplicationServices.Current.Navigation.ShowDialog(_registrationWindow) = True Then
             MessageBox.Show("Registration successful. You can now sign in.",
                             "Account created",
                             MessageBoxButton.OK,
