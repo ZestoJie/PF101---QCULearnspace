@@ -8,7 +8,7 @@ Public Class AssignmentsViewModel
     Private ReadOnly _connectionFactory As IDbConnectionFactory
     Private ReadOnly _session As SessionService
     Private ReadOnly _navigation As INavigationService
-    Private _selectedCategory As String = "Pending"
+    Private _selectedCategory As String = "Upcoming"
     Private _selectedAssignment As StudentAssignment
     Private ReadOnly _filteredAssignments As ObservableCollection(Of StudentAssignment)
 
@@ -76,8 +76,8 @@ Public Class AssignmentsViewModel
     End Property
 
     Private Sub SelectCategory(category As String)
-        If category = "Pending" OrElse
-           category = "Missed" OrElse
+        If category = "Upcoming" OrElse
+           category = "Past Due" OrElse
            category = "Completed" Then
 
             SelectedCategory = category
@@ -104,13 +104,16 @@ Public Class AssignmentsViewModel
                 Const sql As String =
                     "SELECT a.activity_id, a.course_id, a.title, a.description, " &
                     "a.type, a.due_date, a.max_score, c.course_name, " &
-                    "s.status, s.grade, s.file_path, s.content, s.submitted_at " &
+                    "s.status, s.grade, s.file_path, s.file_name, s.content, s.submitted_at, " &
+                    "s.is_submitted, c.course_code " &
                     "FROM activities a " &
                     "INNER JOIN courses c ON c.course_id = a.course_id " &
                     "INNER JOIN course_members cm ON cm.course_id = c.course_id " &
                     "AND cm.user_id = @user_id AND cm.role_in_course = 'student' " &
                     "LEFT JOIN submissions s ON s.activity_id = a.activity_id " &
                     "AND s.user_id = @user_id " &
+                    "AND s.is_active = 1 " &
+                    "WHERE a.is_active = 1 " &
                     "ORDER BY a.due_date, a.title"
 
                 Using cmd As New MySqlCommand(sql, conn)
@@ -123,13 +126,14 @@ Public Class AssignmentsViewModel
                                 If(reader.IsDBNull(8), String.Empty, reader.GetString(8))
 
                             Dim isSubmitted =
-                                Not reader.IsDBNull(12) OrElse
+                                (Not reader.IsDBNull(14) AndAlso Convert.ToBoolean(reader.GetValue(14))) OrElse
+                                Not reader.IsDBNull(13) OrElse
                                 submissionStatus.Equals("submitted", StringComparison.OrdinalIgnoreCase) OrElse
                                 submissionStatus.Equals("graded", StringComparison.OrdinalIgnoreCase) OrElse
                                 submissionStatus.Equals("late", StringComparison.OrdinalIgnoreCase)
 
                             Dim isGraded =
-                                Not reader.IsDBNull(9) OrElse
+                                (Not reader.IsDBNull(9) AndAlso Not reader.GetValue(9).ToString().Equals("--", StringComparison.Ordinal)) OrElse
                                 submissionStatus.Equals("graded", StringComparison.OrdinalIgnoreCase)
 
                             Dim dueDate As DateTime? =
@@ -140,22 +144,29 @@ Public Class AssignmentsViewModel
                             Dim category =
                                 If(isSubmitted,
                                    "Completed",
-                                   If(dueDate.HasValue AndAlso dueDate.Value < DateTime.Now,
-                                      "Missed",
-                                      "Pending"))
+                                    If(dueDate.HasValue AndAlso dueDate.Value < DateTime.Now,
+                                       "Past Due",
+                                       "Upcoming"))
 
                             Dim status =
                                 If(isGraded,
                                    "Graded",
                                    If(isSubmitted,
                                       "Submitted — awaiting grade",
-                                      If(category = "Missed", "Missed", "Pending")))
+                                       If(category = "Past Due", "Past Due", "Upcoming")))
 
                             Dim submittedAtText As String = String.Empty
 
-                            If Not reader.IsDBNull(12) Then
+                            If Not reader.IsDBNull(13) Then
                                 submittedAtText =
-                                    reader.GetDateTime(12).ToString("MMM d, yyyy h:mm tt")
+                                    reader.GetDateTime(13).ToString("MMM d, yyyy h:mm tt")
+                            End If
+
+                            Dim gradeText As String = String.Empty
+                            If isGraded AndAlso Not reader.IsDBNull(9) Then
+                                Dim score = Convert.ToDecimal(reader.GetValue(9))
+                                Dim maxScore = If(reader.IsDBNull(6), 100D, Convert.ToDecimal(reader.GetValue(6)))
+                                gradeText = If(maxScore > 0D, (score / maxScore * 100D).ToString("0.##") & "%", String.Empty)
                             End If
 
                             Assignments.Add(New StudentAssignment With {
@@ -168,13 +179,14 @@ Public Class AssignmentsViewModel
                                 .DueDateText = If(dueDate.HasValue,
                                                   dueDate.Value.ToString("MMM d, yyyy h:mm tt"),
                                                   "No due date"),
-                                .MaxScore = If(reader.IsDBNull(6), String.Empty, reader.GetValue(6).ToString()),
+                                .MaxScore = If(reader.IsDBNull(6), String.Empty, Convert.ToDecimal(reader.GetValue(6)).ToString("0.##") & "%"),
                                 .AttachmentPath = String.Empty,
-                                .CourseName = reader.GetString(7),
+                                .CourseName = reader.GetString(7) & " (" & If(reader.IsDBNull(15), String.Empty, reader.GetString(15)) & ")",
                                 .Status = status,
-                                .Grade = If(reader.IsDBNull(9), String.Empty, reader.GetValue(9).ToString()),
+                                .Grade = gradeText,
                                 .SubmissionFilePath = If(reader.IsDBNull(10), String.Empty, reader.GetString(10)),
-                                .SubmissionContent = If(reader.IsDBNull(11), String.Empty, reader.GetString(11)),
+                                .SubmissionFileName = If(reader.IsDBNull(11), String.Empty, IO.Path.GetFileName(reader.GetString(11))),
+                                .SubmissionContent = If(reader.IsDBNull(12), String.Empty, reader.GetString(12)),
                                 .SubmittedAt = submittedAtText,
                                 .Category = category
                             })
@@ -227,6 +239,7 @@ Public Class StudentAssignment
     Public Property Status As String
     Public Property Grade As String
     Public Property SubmissionFilePath As String
+    Public Property SubmissionFileName As String
     Public Property SubmissionContent As String
     Public Property SubmittedAt As String
     Public Property Category As String

@@ -199,15 +199,24 @@
 
                                             <Border Width="70"
                                                     Height="70"
-                                                    CornerRadius="12"
+                                                    CornerRadius="35"
                                                     Background="#2F6CB5"
+                                                    ClipToBounds="True"
                                                     VerticalAlignment="Top">
-                                                <TextBlock Text="{Binding IconGlyph}"
-                                                           FontFamily="Segoe MDL2 Assets"
-                                                            FontSize="30"
-                                                           Foreground="White"
-                                                           HorizontalAlignment="Center"
-                                                           VerticalAlignment="Center" />
+                                                <Grid>
+                                                    <TextBlock Text="{Binding IconGlyph}"
+                                                               FontFamily="Segoe MDL2 Assets"
+                                                               FontSize="30"
+                                                               Foreground="White"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center" />
+                                                    <Image Source="{Binding CoursePhoto}"
+                                                           Stretch="UniformToFill">
+                                                        <Image.Clip>
+                                                            <EllipseGeometry Center="35,35" RadiusX="35" RadiusY="35" />
+                                                        </Image.Clip>
+                                                    </Image>
+                                                </Grid>
                                             </Border>
 
                                             <StackPanel Grid.Column="1" Margin="14,0,0,0">

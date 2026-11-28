@@ -29,8 +29,8 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
-                    <Button Content="Pending" Command="{Binding SelectCategoryCommand}" CommandParameter="Pending" Style="{StaticResource GoldButton}" Margin="0,0,8,0" />
-                    <Button Content="Missed" Command="{Binding SelectCategoryCommand}" CommandParameter="Missed" Style="{StaticResource GoldButton}" Margin="0,0,8,0" />
+                    <Button Content="Upcoming" Command="{Binding SelectCategoryCommand}" CommandParameter="Upcoming" Style="{StaticResource GoldButton}" Margin="0,0,8,0" />
+                    <Button Content="Past Due" Command="{Binding SelectCategoryCommand}" CommandParameter="Past Due" Style="{StaticResource GoldButton}" Margin="0,0,8,0" />
                     <Button Content="Completed" Command="{Binding SelectCategoryCommand}" CommandParameter="Completed" Style="{StaticResource GoldButton}" />
                 </StackPanel>
 
@@ -67,9 +67,9 @@
                             <TextBlock Grid.Row="0" Text="Assignment details" FontSize="20" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" Margin="0,0,0,14" />
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                                 <StackPanel>
-                                <TextBlock Text="{Binding SelectedAssignment.Title, TargetNullValue='Select an assignment'}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding SelectedAssignment.CourseName}" Foreground="{StaticResource BrandMutedTextBrush}" Margin="0,4,0,0" />
-                                <TextBlock Text="{Binding SelectedAssignment.Description}" TextWrapping="Wrap" Margin="0,14,0,0" />
+                                <TextBlock Text="{Binding SelectedAssignment.Title, TargetNullValue='Select an assignment'}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding SelectedAssignment.CourseName}" FontSize="15" Foreground="{StaticResource BrandMutedTextBrush}" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding SelectedAssignment.Description}" FontSize="15" TextWrapping="Wrap" Margin="0,14,0,0" />
                                 <TextBlock Text="Due" FontWeight="SemiBold" Margin="0,14,0,0" />
                                 <TextBlock Text="{Binding SelectedAssignment.DueDateText}" />
                                 <TextBlock Text="Status" FontWeight="SemiBold" Margin="0,6,0,0" />
@@ -79,7 +79,7 @@
                                 <TextBlock Text="Score" FontWeight="SemiBold" Margin="0,6,0,0" />
                                 <TextBlock Text="{Binding SelectedAssignment.Grade}" />
                                 <TextBlock Text="Submission file" FontWeight="SemiBold" Margin="0,6,0,0" />
-                                <TextBlock Text="{Binding SelectedAssignment.SubmissionFilePath}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding SelectedAssignment.SubmissionFileName}" TextWrapping="Wrap" />
                                 <TextBlock Text="Submission comment" FontWeight="SemiBold" Margin="0,6,0,0" />
                                 <TextBlock Text="{Binding SelectedAssignment.SubmissionContent}" TextWrapping="Wrap" />
                             </StackPanel>

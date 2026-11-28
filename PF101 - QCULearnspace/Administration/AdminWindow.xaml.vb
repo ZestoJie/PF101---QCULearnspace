@@ -181,7 +181,9 @@ Partial Public Class AdminWindow
         StudentModalTitle.Text = "Add Student"
         ModalStudentSaveBtn.Content = "Add Student"
         ModalStudentIdBox.Clear()
-        ModalStudentNameBox.Clear()
+        ModalStudentFirstNameBox.Clear()
+        ModalStudentMiddleNameBox.Clear()
+        ModalStudentLastNameBox.Clear()
         ModalStudentEmailBox.Clear()
         ModalStudentProgramBox.Clear()
         ModalStudentYearBox.Clear()
@@ -200,7 +202,9 @@ Partial Public Class AdminWindow
         StudentModalTitle.Text = "Edit Student"
         ModalStudentSaveBtn.Content = "Save Changes"
         ModalStudentIdBox.Text = rowView("StudentID").ToString()
-        ModalStudentNameBox.Text = rowView("FullName").ToString()
+        ModalStudentFirstNameBox.Text = rowView("FirstName").ToString()
+        ModalStudentMiddleNameBox.Text = rowView("MiddleName").ToString()
+        ModalStudentLastNameBox.Text = rowView("LastName").ToString()
         ModalStudentEmailBox.Text = rowView("Email").ToString()
         ModalStudentProgramBox.Text = rowView("Program").ToString()
         ModalStudentYearBox.Text = rowView("YearLevel").ToString()
@@ -219,7 +223,11 @@ Partial Public Class AdminWindow
             Dim isActive As Boolean = (ModalStudentStatusCombo.SelectedIndex = 0)
             _viewModel.SaveStudent(editingStudentUserId,
                                    ModalStudentIdBox.Text,
-                                   ModalStudentNameBox.Text,
+                                   New PersonName With {
+                                       .FirstName = ModalStudentFirstNameBox.Text,
+                                       .MiddleName = ModalStudentMiddleNameBox.Text,
+                                       .LastName = ModalStudentLastNameBox.Text
+                                   },
                                    ModalStudentEmailBox.Text,
                                    ModalStudentProgramBox.Text,
                                    ModalStudentYearBox.Text,
@@ -282,7 +290,9 @@ Partial Public Class AdminWindow
         FacultyModalTitle.Text = "Add Faculty"
         ModalFacultySaveBtn.Content = "Add Faculty"
         ModalFacultyIdBox.Clear()
-        ModalFacultyNameBox.Clear()
+        ModalFacultyFirstNameBox.Clear()
+        ModalFacultyMiddleNameBox.Clear()
+        ModalFacultyLastNameBox.Clear()
         ModalFacultyEmailBox.Clear()
         ModalFacultyDeptBox.Clear()
         ModalFacultyPasswordBox.Clear()
@@ -299,7 +309,9 @@ Partial Public Class AdminWindow
         FacultyModalTitle.Text = "Edit Faculty"
         ModalFacultySaveBtn.Content = "Save Changes"
         ModalFacultyIdBox.Text = rowView("FacultyID").ToString()
-        ModalFacultyNameBox.Text = rowView("FullName").ToString()
+        ModalFacultyFirstNameBox.Text = rowView("FirstName").ToString()
+        ModalFacultyMiddleNameBox.Text = rowView("MiddleName").ToString()
+        ModalFacultyLastNameBox.Text = rowView("LastName").ToString()
         ModalFacultyEmailBox.Text = rowView("Email").ToString()
         ModalFacultyDeptBox.Text = rowView("Department").ToString()
         ModalFacultyPasswordBox.Clear()
@@ -316,7 +328,11 @@ Partial Public Class AdminWindow
             Dim isActive As Boolean = (ModalFacultyStatusCombo.SelectedIndex = 0)
             _viewModel.SaveFaculty(editingFacultyUserId,
                                    ModalFacultyIdBox.Text,
-                                   ModalFacultyNameBox.Text,
+                                   New PersonName With {
+                                       .FirstName = ModalFacultyFirstNameBox.Text,
+                                       .MiddleName = ModalFacultyMiddleNameBox.Text,
+                                       .LastName = ModalFacultyLastNameBox.Text
+                                   },
                                    ModalFacultyEmailBox.Text,
                                    ModalFacultyDeptBox.Text,
                                    ModalFacultyPasswordBox.Password,
@@ -450,8 +466,13 @@ Partial Public Class AdminWindow
             ProfileCardNameText.Text = profile.FullName
             ProfileAdminIdText.Text = $"ADMIN ID: {profile.LoginCode}"
 
-            ProfFullNameLabel.Text = profile.FullName.ToUpper()
-            ProfFullNameBox.Text = profile.FullName
+            Dim name = profile.Name
+            ProfFirstNameLabel.Text = name.FirstName.ToUpper()
+            ProfFirstNameBox.Text = name.FirstName
+            ProfMiddleNameLabel.Text = If(String.IsNullOrWhiteSpace(name.MiddleName), "Not set", name.MiddleName.ToUpper())
+            ProfMiddleNameBox.Text = name.MiddleName
+            ProfLastNameLabel.Text = name.LastName.ToUpper()
+            ProfLastNameBox.Text = name.LastName
 
             ProfEmailLabel.Text = If(String.IsNullOrWhiteSpace(profile.Email), "Not set", profile.Email)
             ProfEmailBox.Text = profile.Email
@@ -491,7 +512,11 @@ Partial Public Class AdminWindow
 
     Private Sub SaveProfile_Click(sender As Object, e As RoutedEventArgs)
         Try
-            _viewModel.SaveAdminProfile(ProfFullNameBox.Text,
+            _viewModel.SaveAdminProfile(New PersonName With {
+                                            .FirstName = ProfFirstNameBox.Text,
+                                            .MiddleName = ProfMiddleNameBox.Text,
+                                            .LastName = ProfLastNameBox.Text
+                                        },
                                         ProfEmailBox.Text,
                                         ProfContactBox.Text,
                                         ProfDepartmentBox.Text,
@@ -525,8 +550,12 @@ Partial Public Class AdminWindow
         EditProfileButton.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
         SaveProfileButton.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)
 
-        ProfFullNameLabel.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
-        ProfFullNameBox.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)
+        ProfFirstNameLabel.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
+        ProfFirstNameBox.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)
+        ProfMiddleNameLabel.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
+        ProfMiddleNameBox.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)
+        ProfLastNameLabel.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
+        ProfLastNameBox.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)
 
         ProfEmailLabel.Visibility = If(isEditing, Visibility.Collapsed, Visibility.Visible)
         ProfEmailBox.Visibility = If(isEditing, Visibility.Visible, Visibility.Collapsed)

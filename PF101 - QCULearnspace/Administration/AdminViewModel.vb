@@ -76,7 +76,7 @@ Public Class AdminViewModel
     ' 1. DASHBOARD DATA
     ' =========================================================================
     Public Function GetDashboardData() As AdminDashboardData
-        Dim adminNameObj = QueryScalar("SELECT full_name FROM users WHERE user_id = @uid LIMIT 1", New MySqlParameter("@uid", CurrentUserId))
+        Dim adminNameObj = QueryScalar("SELECT CONCAT_WS(' ', first_name, NULLIF(middle_name, ''), last_name) FROM users WHERE user_id = @uid LIMIT 1", New MySqlParameter("@uid", CurrentUserId))
         Dim adminFullName As String = If(adminNameObj IsNot Nothing AndAlso adminNameObj IsNot DBNull.Value, adminNameObj.ToString(), "Admin")
 
         Return New AdminDashboardData With {
@@ -85,8 +85,8 @@ Public Class AdminViewModel
             .TotalFaculty = Convert.ToInt32(QueryScalar("SELECT COUNT(*) FROM users u INNER JOIN roles r ON r.role_id = u.role_id WHERE r.role_name = 'instructor'")),
             .TotalClasses = Convert.ToInt32(QueryScalar("SELECT COUNT(*) FROM courses")),
             .ActiveClasses = Convert.ToInt32(QueryScalar("SELECT COUNT(*) FROM courses WHERE is_active = 1")),
-            .RecentStudents = QueryTable("SELECT u.full_name AS FullName, DATE_FORMAT(u.created_at, '%b %d, %Y') AS DateLabel FROM users u INNER JOIN roles r ON r.role_id = u.role_id WHERE r.role_name = 'student' ORDER BY u.created_at DESC LIMIT 6").DefaultView,
-            .RecentFaculty = QueryTable("SELECT u.full_name AS FullName, DATE_FORMAT(u.created_at, '%b %d, %Y') AS DateLabel FROM users u INNER JOIN roles r ON r.role_id = u.role_id WHERE r.role_name = 'instructor' ORDER BY u.created_at DESC LIMIT 4").DefaultView,
+            .RecentStudents = QueryTable("SELECT CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS FullName, DATE_FORMAT(u.created_at, '%b %d, %Y') AS DateLabel FROM users u INNER JOIN roles r ON r.role_id = u.role_id WHERE r.role_name = 'student' ORDER BY u.created_at DESC LIMIT 6").DefaultView,
+            .RecentFaculty = QueryTable("SELECT CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS FullName, DATE_FORMAT(u.created_at, '%b %d, %Y') AS DateLabel FROM users u INNER JOIN roles r ON r.role_id = u.role_id WHERE r.role_name = 'instructor' ORDER BY u.created_at DESC LIMIT 4").DefaultView,
             .RecentClasses = QueryTable("SELECT course_name AS CourseName, course_code AS CourseCode FROM courses ORDER BY created_at DESC LIMIT 4").DefaultView
         }
     End Function
@@ -96,26 +96,33 @@ Public Class AdminViewModel
     ' =========================================================================
     Public Function LoadStudents() As DataTable
         Return QueryTable(
-            "SELECT u.user_id AS UserId, u.login_code AS StudentID, u.full_name AS FullName, " &
+            "SELECT u.user_id AS UserId, u.login_code AS StudentID, " &
+            "CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS FullName, " &
+            "u.first_name AS FirstName, u.middle_name AS MiddleName, u.last_name AS LastName, " &
             "COALESCE(u.email, '') AS Email, COALESCE(u.program, '') AS Program, " &
             "COALESCE(u.year_level, '') AS YearLevel, COALESCE(u.section, '') AS Section, " &
             "IF(u.is_active = 1, 'ACTIVE', 'INACTIVE') AS Status " &
             "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
-            "WHERE r.role_name = 'student' ORDER BY u.created_at DESC")
+            "WHERE r.role_name = 'student' ORDER BY u.last_name, u.first_name, u.middle_name")
     End Function
 
-    Public Sub SaveStudent(editingUserId As Integer?, studentIdCode As String, fullName As String, email As String, program As String, yearLevel As String, section As String, rawPassword As String, isActive As Boolean)
+    Public Sub SaveStudent(editingUserId As Integer?, studentIdCode As String, name As PersonName, email As String, program As String, yearLevel As String, section As String, rawPassword As String, isActive As Boolean)
         If String.IsNullOrWhiteSpace(studentIdCode) Then Throw New ArgumentException("Student ID is required.")
-        If String.IsNullOrWhiteSpace(fullName) Then Throw New ArgumentException("Full Name is required.")
+        If name Is Nothing OrElse String.IsNullOrWhiteSpace(name.FirstName) OrElse String.IsNullOrWhiteSpace(name.LastName) Then
+            Throw New ArgumentException("First name and last name are required.")
+        End If
 
         If Not editingUserId.HasValue Then
             Dim effectivePassword As String = If(String.IsNullOrWhiteSpace(rawPassword), studentIdCode.Trim(), rawPassword.Trim())
             Dim hash As String = HashPasswordPBKDF2(effectivePassword)
 
             ExecuteNonQuery(
-                "INSERT INTO users (role_id, full_name, email, program, year_level, section, password_hash, is_active, created_at, updated_at, login_code) " &
-                "VALUES ((SELECT role_id FROM roles WHERE role_name = 'student' LIMIT 1), @full_name, @email, @program, @year_level, @section, @password_hash, @is_active, NOW(), NOW(), @login_code)",
-                New MySqlParameter("@full_name", fullName.Trim()),
+                "INSERT INTO users (role_id, first_name, middle_name, last_name, full_name, email, program, year_level, section, password_hash, is_active, created_at, updated_at, login_code) " &
+                "VALUES ((SELECT role_id FROM roles WHERE role_name = 'student' LIMIT 1), @first_name, @middle_name, @last_name, @full_name, @email, @program, @year_level, @section, @password_hash, @is_active, NOW(), NOW(), @login_code)",
+                New MySqlParameter("@first_name", name.FirstName),
+                New MySqlParameter("@middle_name", DbNullIfEmpty(name.MiddleName)),
+                New MySqlParameter("@last_name", DbNullIfEmpty(name.LastName)),
+                New MySqlParameter("@full_name", name.DisplayName),
                 New MySqlParameter("@email", DbNullIfEmpty(email)),
                 New MySqlParameter("@program", DbNullIfEmpty(program)),
                 New MySqlParameter("@year_level", DbNullIfEmpty(yearLevel)),
@@ -126,11 +133,15 @@ Public Class AdminViewModel
         Else
             If String.IsNullOrWhiteSpace(rawPassword) Then
                 ExecuteNonQueryRequireRow(
-                    "UPDATE users SET login_code = @login_code, full_name = @full_name, email = @email, program = @program, " &
+                    "UPDATE users SET login_code = @login_code, first_name = @first_name, middle_name = @middle_name, last_name = @last_name, " &
+                    "full_name = @full_name, email = @email, program = @program, " &
                     "year_level = @year_level, section = @section, is_active = @is_active, updated_at = NOW() WHERE user_id = @uid",
                     "Student record was not found.",
                     New MySqlParameter("@login_code", studentIdCode.Trim()),
-                    New MySqlParameter("@full_name", fullName.Trim()),
+                    New MySqlParameter("@first_name", name.FirstName),
+                    New MySqlParameter("@middle_name", DbNullIfEmpty(name.MiddleName)),
+                    New MySqlParameter("@last_name", DbNullIfEmpty(name.LastName)),
+                    New MySqlParameter("@full_name", name.DisplayName),
                     New MySqlParameter("@email", DbNullIfEmpty(email)),
                     New MySqlParameter("@program", DbNullIfEmpty(program)),
                     New MySqlParameter("@year_level", DbNullIfEmpty(yearLevel)),
@@ -139,11 +150,15 @@ Public Class AdminViewModel
                     New MySqlParameter("@uid", editingUserId.Value))
             Else
                 ExecuteNonQueryRequireRow(
-                    "UPDATE users SET login_code = @login_code, full_name = @full_name, email = @email, program = @program, " &
+                    "UPDATE users SET login_code = @login_code, first_name = @first_name, middle_name = @middle_name, last_name = @last_name, " &
+                    "full_name = @full_name, email = @email, program = @program, " &
                     "year_level = @year_level, section = @section, password_hash = @password_hash, is_active = @is_active, updated_at = NOW() WHERE user_id = @uid",
                     "Student record was not found.",
                     New MySqlParameter("@login_code", studentIdCode.Trim()),
-                    New MySqlParameter("@full_name", fullName.Trim()),
+                    New MySqlParameter("@first_name", name.FirstName),
+                    New MySqlParameter("@middle_name", DbNullIfEmpty(name.MiddleName)),
+                    New MySqlParameter("@last_name", DbNullIfEmpty(name.LastName)),
+                    New MySqlParameter("@full_name", name.DisplayName),
                     New MySqlParameter("@email", DbNullIfEmpty(email)),
                     New MySqlParameter("@program", DbNullIfEmpty(program)),
                     New MySqlParameter("@year_level", DbNullIfEmpty(yearLevel)),
@@ -160,7 +175,9 @@ Public Class AdminViewModel
     ' =========================================================================
     Public Function LoadFaculty() As DataTable
         Return QueryTable(
-            "SELECT u.user_id AS UserId, u.login_code AS FacultyID, u.full_name AS FullName, " &
+            "SELECT u.user_id AS UserId, u.login_code AS FacultyID, " &
+            "CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS FullName, " &
+            "u.first_name AS FirstName, u.middle_name AS MiddleName, u.last_name AS LastName, " &
             "COALESCE(u.email, '') AS Email, COALESCE(u.department, '') AS Department, " &
             "(SELECT COUNT(*) FROM courses c WHERE c.instructor_id = u.user_id) AS AssignedClasses, " &
             "IF(u.is_active = 1, 'ACTIVE', 'INACTIVE') AS Status " &
@@ -170,23 +187,28 @@ Public Class AdminViewModel
 
     Public Function LoadActiveInstructors() As DataTable
         Return QueryTable(
-            "SELECT u.user_id AS UserId, u.full_name AS FullName " &
+            "SELECT u.user_id AS UserId, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS FullName " &
             "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
-            "WHERE r.role_name = 'instructor' AND u.is_active = 1 ORDER BY u.full_name ASC")
+            "WHERE r.role_name = 'instructor' AND u.is_active = 1 ORDER BY u.last_name, u.first_name, u.middle_name")
     End Function
 
-    Public Sub SaveFaculty(editingUserId As Integer?, facultyIdCode As String, fullName As String, email As String, department As String, rawPassword As String, isActive As Boolean)
+    Public Sub SaveFaculty(editingUserId As Integer?, facultyIdCode As String, name As PersonName, email As String, department As String, rawPassword As String, isActive As Boolean)
         If String.IsNullOrWhiteSpace(facultyIdCode) Then Throw New ArgumentException("Faculty ID is required.")
-        If String.IsNullOrWhiteSpace(fullName) Then Throw New ArgumentException("Full Name is required.")
+        If name Is Nothing OrElse String.IsNullOrWhiteSpace(name.FirstName) OrElse String.IsNullOrWhiteSpace(name.LastName) Then
+            Throw New ArgumentException("First name and last name are required.")
+        End If
 
         If Not editingUserId.HasValue Then
             Dim effectivePassword As String = If(String.IsNullOrWhiteSpace(rawPassword), facultyIdCode.Trim(), rawPassword.Trim())
             Dim hash As String = HashPasswordPBKDF2(effectivePassword)
 
             ExecuteNonQuery(
-                "INSERT INTO users (role_id, full_name, email, department, password_hash, is_active, created_at, updated_at, login_code) " &
-                "VALUES ((SELECT role_id FROM roles WHERE role_name = 'instructor' LIMIT 1), @full_name, @email, @department, @password_hash, @is_active, NOW(), NOW(), @login_code)",
-                New MySqlParameter("@full_name", fullName.Trim()),
+                "INSERT INTO users (role_id, first_name, middle_name, last_name, full_name, email, department, password_hash, is_active, created_at, updated_at, login_code) " &
+                "VALUES ((SELECT role_id FROM roles WHERE role_name = 'instructor' LIMIT 1), @first_name, @middle_name, @last_name, @full_name, @email, @department, @password_hash, @is_active, NOW(), NOW(), @login_code)",
+                New MySqlParameter("@first_name", name.FirstName),
+                New MySqlParameter("@middle_name", DbNullIfEmpty(name.MiddleName)),
+                New MySqlParameter("@last_name", DbNullIfEmpty(name.LastName)),
+                New MySqlParameter("@full_name", name.DisplayName),
                 New MySqlParameter("@email", DbNullIfEmpty(email)),
                 New MySqlParameter("@department", DbNullIfEmpty(department)),
                 New MySqlParameter("@password_hash", hash),
@@ -195,22 +217,30 @@ Public Class AdminViewModel
         Else
             If String.IsNullOrWhiteSpace(rawPassword) Then
                 ExecuteNonQueryRequireRow(
-                    "UPDATE users SET login_code = @login_code, full_name = @full_name, email = @email, department = @department, " &
+                    "UPDATE users SET login_code = @login_code, first_name = @first_name, middle_name = @middle_name, last_name = @last_name, " &
+                    "full_name = @full_name, email = @email, department = @department, " &
                     "is_active = @is_active, updated_at = NOW() WHERE user_id = @uid",
                     "Faculty record was not found.",
                     New MySqlParameter("@login_code", facultyIdCode.Trim()),
-                    New MySqlParameter("@full_name", fullName.Trim()),
+                    New MySqlParameter("@first_name", name.FirstName),
+                    New MySqlParameter("@middle_name", DbNullIfEmpty(name.MiddleName)),
+                    New MySqlParameter("@last_name", DbNullIfEmpty(name.LastName)),
+                    New MySqlParameter("@full_name", name.DisplayName),
                     New MySqlParameter("@email", DbNullIfEmpty(email)),
                     New MySqlParameter("@department", DbNullIfEmpty(department)),
                     New MySqlParameter("@is_active", If(isActive, 1, 0)),
                     New MySqlParameter("@uid", editingUserId.Value))
             Else
                 ExecuteNonQueryRequireRow(
-                    "UPDATE users SET login_code = @login_code, full_name = @full_name, email = @email, department = @department, " &
+                    "UPDATE users SET login_code = @login_code, first_name = @first_name, middle_name = @middle_name, last_name = @last_name, " &
+                    "full_name = @full_name, email = @email, department = @department, " &
                     "password_hash = @password_hash, is_active = @is_active, updated_at = NOW() WHERE user_id = @uid",
                     "Faculty record was not found.",
                     New MySqlParameter("@login_code", facultyIdCode.Trim()),
-                    New MySqlParameter("@full_name", fullName.Trim()),
+                    New MySqlParameter("@first_name", name.FirstName),
+                    New MySqlParameter("@middle_name", DbNullIfEmpty(name.MiddleName)),
+                    New MySqlParameter("@last_name", DbNullIfEmpty(name.LastName)),
+                    New MySqlParameter("@full_name", name.DisplayName),
                     New MySqlParameter("@email", DbNullIfEmpty(email)),
                     New MySqlParameter("@department", DbNullIfEmpty(department)),
                     New MySqlParameter("@password_hash", HashPasswordPBKDF2(rawPassword.Trim())),
@@ -227,7 +257,7 @@ Public Class AdminViewModel
         Return QueryTable(
             "SELECT c.course_id AS CourseId, c.course_name AS ClassName, c.course_code AS CourseCode, " &
             "c.class_code AS ClassCode, COALESCE(c.description, '') AS Description, " &
-            "c.instructor_id AS InstructorId, u.full_name AS Instructor, " &
+            "c.instructor_id AS InstructorId, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS Instructor, " &
             "(SELECT COUNT(*) FROM course_members cm WHERE cm.course_id = c.course_id AND cm.role_in_course = 'student') AS Students, " &
             "IF(c.is_active = 1, 'ACTIVE', 'INACTIVE') AS Status " &
             "FROM courses c INNER JOIN users u ON u.user_id = c.instructor_id " &
@@ -298,7 +328,8 @@ Public Class AdminViewModel
     ' =========================================================================
     Public Function GetAdminProfile() As AdminProfileData
         Dim dt = QueryTable(
-            "SELECT login_code, full_name, COALESCE(email, '') AS email, COALESCE(contact_number, '') AS contact_number, " &
+            "SELECT login_code, first_name, middle_name, last_name, " &
+            "COALESCE(email, '') AS email, COALESCE(contact_number, '') AS contact_number, " &
             "COALESCE(department, 'Administrative Office') AS department, COALESCE(position_title, 'Administrator') AS position_title, " &
             "COALESCE(campus, 'SAN BARTOLOME') AS campus, COALESCE(profile_photo_path, '') AS profile_photo_path " &
             "FROM users WHERE user_id = @uid LIMIT 1",
@@ -307,7 +338,7 @@ Public Class AdminViewModel
         If dt.Rows.Count = 0 Then
             Return New AdminProfileData With {
                 .LoginCode = "001QCU#Learnspace",
-                .FullName = "Admin",
+                .Name = PersonName.FromDisplayName("Admin"),
                 .Department = "Administrative Office",
                 .PositionTitle = "Administrator",
                 .Campus = "SAN BARTOLOME"
@@ -317,7 +348,11 @@ Public Class AdminViewModel
         Dim r = dt.Rows(0)
         Return New AdminProfileData With {
             .LoginCode = r("login_code").ToString(),
-            .FullName = r("full_name").ToString(),
+            .Name = New PersonName With {
+                .FirstName = If(IsDBNull(r("first_name")), String.Empty, r("first_name").ToString()),
+                .MiddleName = If(IsDBNull(r("middle_name")), String.Empty, r("middle_name").ToString()),
+                .LastName = If(IsDBNull(r("last_name")), String.Empty, r("last_name").ToString())
+            },
             .Email = r("email").ToString(),
             .ContactNumber = r("contact_number").ToString(),
             .Department = r("department").ToString(),
@@ -327,14 +362,20 @@ Public Class AdminViewModel
         }
     End Function
 
-    Public Sub SaveAdminProfile(fullName As String, email As String, contactNumber As String, department As String, positionTitle As String, campus As String)
-        If String.IsNullOrWhiteSpace(fullName) Then Throw New ArgumentException("Full Name is required.")
+    Public Sub SaveAdminProfile(name As PersonName, email As String, contactNumber As String, department As String, positionTitle As String, campus As String)
+        If name Is Nothing OrElse String.IsNullOrWhiteSpace(name.FirstName) OrElse String.IsNullOrWhiteSpace(name.LastName) Then
+            Throw New ArgumentException("First name and last name are required.")
+        End If
 
         ExecuteNonQueryRequireRow(
-            "UPDATE users SET full_name = @full_name, email = @email, contact_number = @contact, " &
+            "UPDATE users SET first_name = @first_name, middle_name = @middle_name, last_name = @last_name, " &
+            "full_name = @full_name, email = @email, contact_number = @contact, " &
             "department = @department, position_title = @position, campus = @campus, updated_at = NOW() WHERE user_id = @uid",
             "Administrator profile record was not found.",
-            New MySqlParameter("@full_name", fullName.Trim()),
+            New MySqlParameter("@first_name", name.FirstName),
+            New MySqlParameter("@middle_name", DbNullIfEmpty(name.MiddleName)),
+            New MySqlParameter("@last_name", DbNullIfEmpty(name.LastName)),
+            New MySqlParameter("@full_name", name.DisplayName),
             New MySqlParameter("@email", DbNullIfEmpty(email)),
             New MySqlParameter("@contact", DbNullIfEmpty(contactNumber)),
             New MySqlParameter("@department", DbNullIfEmpty(department)),
@@ -377,10 +418,8 @@ Public Class AdminViewModel
             rng.GetBytes(salt)
         End Using
 
-        Using pbkdf2 As New Rfc2898DeriveBytes(password, salt, iterations, HashAlgorithmName.SHA256)
-            Dim hash As Byte() = pbkdf2.GetBytes(32)
-            Return $"PBKDF2${iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}"
-        End Using
+        Dim hash As Byte() = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, 32)
+        Return $"PBKDF2${iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}"
     End Function
 
     Private Shared Function DbNullIfEmpty(value As String) As Object
@@ -445,7 +484,12 @@ End Class
 
 Public Class AdminProfileData
     Public Property LoginCode As String
-    Public Property FullName As String
+    Public Property Name As PersonName
+    Public ReadOnly Property FullName As String
+        Get
+            Return If(Name Is Nothing, String.Empty, Name.DisplayName)
+        End Get
+    End Property
     Public Property Email As String
     Public Property ContactNumber As String
     Public Property Department As String

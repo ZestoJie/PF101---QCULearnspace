@@ -1,5 +1,7 @@
 Imports System.Data
 Imports System.Windows
+Imports System.Windows.Media
+Imports System.Windows.Media.Imaging
 Imports MySql.Data.MySqlClient
 
 Public Class CoursesViewModel
@@ -139,16 +141,16 @@ Public Class CoursesViewModel
                 conn.Open()
                 Dim sql As String
                 If IsTeacher Then
-                    sql = "SELECT c.course_id AS CourseId, c.course_code AS CourseCode, c.course_name AS CourseName, c.class_code AS ClassCode, " &
-                          "'Not specified' AS Schedule, i.full_name AS InstructorName, '' AS Progress, " &
+                    sql = "SELECT c.course_id AS CourseId, c.course_code AS CourseCode, c.course_name AS CourseName, c.class_code AS ClassCode, c.course_image AS CourseImage, " &
+                          "'Not specified' AS Schedule, CONCAT_WS(' ', i.first_name, NULLIF(i.middle_name, ''), i.last_name) AS InstructorName, '' AS Progress, " &
                           "(SELECT COUNT(*) FROM course_members students WHERE students.course_id = c.course_id AND students.role_in_course = 'student') AS StudentCount " &
                           "FROM courses c INNER JOIN users i ON i.user_id = c.instructor_id " &
                           "WHERE c.instructor_id = @user_id OR EXISTS (SELECT 1 FROM course_members instructors " &
                           "WHERE instructors.course_id = c.course_id AND instructors.user_id = @user_id AND instructors.role_in_course = 'instructor') " &
                           "ORDER BY c.course_name"
                 Else
-                    sql = "SELECT c.course_id AS CourseId, c.course_code AS CourseCode, c.course_name AS CourseName, c.class_code AS ClassCode, " &
-                          "'Not specified' AS Schedule, i.full_name AS InstructorName, " &
+                    sql = "SELECT c.course_id AS CourseId, c.course_code AS CourseCode, c.course_name AS CourseName, c.class_code AS ClassCode, c.course_image AS CourseImage, " &
+                          "'Not specified' AS Schedule, CONCAT_WS(' ', i.first_name, NULLIF(i.middle_name, ''), i.last_name) AS InstructorName, " &
                           "CONCAT(COALESCE(ROUND(100 * (SELECT COUNT(*) FROM submissions s INNER JOIN activities sa ON sa.activity_id = s.activity_id WHERE sa.course_id = c.course_id AND s.user_id = @user_id) / NULLIF((SELECT COUNT(*) FROM activities aa WHERE aa.course_id = c.course_id), 0), 0), 0), '%') AS Progress, " &
                           "(SELECT COUNT(*) FROM course_members students WHERE students.course_id = c.course_id AND students.role_in_course = 'student') AS StudentCount " &
                           "FROM course_members cm INNER JOIN courses c ON c.course_id = cm.course_id INNER JOIN users i ON i.user_id = c.instructor_id " &
@@ -176,6 +178,7 @@ Public Class CoursesViewModel
     Private Sub DecorateCourses()
         If _courses Is Nothing Then Return
         If Not _courses.Columns.Contains("IconGlyph") Then _courses.Columns.Add("IconGlyph", GetType(String))
+        If Not _courses.Columns.Contains("CoursePhoto") Then _courses.Columns.Add("CoursePhoto", GetType(ImageSource))
         If Not _courses.Columns.Contains("MetaLine") Then _courses.Columns.Add("MetaLine", GetType(String))
         If Not _courses.Columns.Contains("DetailLine") Then _courses.Columns.Add("DetailLine", GetType(String))
 
@@ -183,12 +186,31 @@ Public Class CoursesViewModel
             Dim courseId = 0
             Integer.TryParse(row("CourseId").ToString(), courseId)
             row("IconGlyph") = ClassIcons(Math.Abs(courseId) Mod ClassIcons.Length)
+            row("CoursePhoto") = If(row.IsNull("CourseImage"), Nothing, LoadImageFromBytes(DirectCast(row("CourseImage"), Byte())))
             row("MetaLine") = row("ClassCode").ToString() & "  ·  " & row("InstructorName").ToString()
             Dim students = row("StudentCount").ToString() & " students"
             Dim progress = row("Progress").ToString()
             row("DetailLine") = If(String.IsNullOrWhiteSpace(progress), students, students & "   |   " & progress & " complete")
         Next
     End Sub
+
+    Private Shared Function LoadImageFromBytes(imageBytes As Byte()) As ImageSource
+        If imageBytes Is Nothing OrElse imageBytes.Length = 0 Then Return Nothing
+
+        Try
+            Using stream As New IO.MemoryStream(imageBytes)
+                Dim image As New BitmapImage()
+                image.BeginInit()
+                image.CacheOption = BitmapCacheOption.OnLoad
+                image.StreamSource = stream
+                image.EndInit()
+                image.Freeze()
+                Return image
+            End Using
+        Catch
+            Return Nothing
+        End Try
+    End Function
 
     Private Sub ApplyFilter()
         If _courses Is Nothing Then Return

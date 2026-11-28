@@ -19,7 +19,8 @@ Public Class AuthenticationService
         Try
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
-                Const sql As String = "SELECT u.user_id, u.full_name, u.login_code, u.password_hash, r.role_name " &
+                Const sql As String = "SELECT u.user_id, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name), " &
+                                      "u.login_code, u.password_hash, r.role_name, u.first_name, u.middle_name, u.last_name " &
                                       "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
                                       "WHERE u.login_code = @login_code AND u.is_active = 1 LIMIT 1"
                 Using cmd As New MySqlCommand(sql, conn)
@@ -31,6 +32,11 @@ Public Class AuthenticationService
                         Dim user As New Session.UserInfo With {
                             .UserId = rdr.GetInt32(0),
                             .FullName = rdr.GetString(1),
+                            .Name = New PersonName With {
+                                .FirstName = If(rdr.IsDBNull(5), String.Empty, rdr.GetString(5)),
+                                .MiddleName = If(rdr.IsDBNull(6), String.Empty, rdr.GetString(6)),
+                                .LastName = If(rdr.IsDBNull(7), String.Empty, rdr.GetString(7))
+                            },
                             .LoginCode = rdr.GetString(2),
                             .Role = rdr.GetString(4)
                         }
@@ -45,10 +51,17 @@ Public Class AuthenticationService
         End Try
     End Function
 
-    Public Function CreateUser(fullName As String, studentId As String, password As String, ByRef message As String) As Boolean Implements IAuthenticationService.CreateUser
+    Public Function CreateUser(name As PersonName, studentId As String, password As String, ByRef message As String) As Boolean Implements IAuthenticationService.CreateUser
         message = String.Empty
-        If String.IsNullOrWhiteSpace(fullName) OrElse String.IsNullOrWhiteSpace(studentId) OrElse String.IsNullOrEmpty(password) Then
-            message = "Full name, Student ID, and password are required."
+        If name Is Nothing OrElse String.IsNullOrWhiteSpace(name.FirstName) OrElse
+           String.IsNullOrWhiteSpace(name.LastName) OrElse String.IsNullOrWhiteSpace(studentId) OrElse
+           String.IsNullOrEmpty(password) Then
+            message = "First name, last name, Student ID, and password are required."
+            Return False
+        End If
+        If name.FirstName.Trim().Length > 100 OrElse name.LastName.Trim().Length > 100 OrElse
+           If(name.MiddleName, String.Empty).Trim().Length > 100 Then
+            message = "Each name field must be 100 characters or fewer."
             Return False
         End If
 
@@ -70,11 +83,14 @@ Public Class AuthenticationService
                 End If
 
                 Dim hash = HashPassword(password)
-                Const sql As String = "INSERT INTO users (role_id, full_name, login_code, password_hash, is_active, created_at, updated_at) " &
-                                      "VALUES (@role_id, @full_name, @login_code, @password_hash, 1, NOW(), NOW())"
+                Const sql As String = "INSERT INTO users (role_id, first_name, middle_name, last_name, full_name, login_code, password_hash, is_active, created_at, updated_at) " &
+                                      "VALUES (@role_id, @first_name, @middle_name, @last_name, @full_name, @login_code, @password_hash, 1, NOW(), NOW())"
                 Using ins As New MySqlCommand(sql, conn)
                     ins.Parameters.AddWithValue("@role_id", roleId)
-                    ins.Parameters.AddWithValue("@full_name", fullName.Trim())
+                    ins.Parameters.AddWithValue("@first_name", name.FirstName.Trim())
+                    ins.Parameters.AddWithValue("@middle_name", If(String.IsNullOrWhiteSpace(name.MiddleName), CType(DBNull.Value, Object), name.MiddleName.Trim()))
+                    ins.Parameters.AddWithValue("@last_name", name.LastName.Trim())
+                    ins.Parameters.AddWithValue("@full_name", name.DisplayName)
                     ins.Parameters.AddWithValue("@login_code", studentId.Trim())
                     ins.Parameters.AddWithValue("@password_hash", hash)
                     ins.ExecuteNonQuery()

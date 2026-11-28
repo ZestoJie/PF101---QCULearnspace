@@ -2,24 +2,28 @@ Public Class RegisterViewModel
     Inherits ViewModelBase
 
     Private ReadOnly _authentication As IAuthenticationService
-    Private _fullName As String
+    Private ReadOnly _name As PersonName
     Private _studentId As String
     Private _password As String
     Private _confirmPassword As String
 
     Public Sub New(authentication As IAuthenticationService)
         _authentication = authentication
+        _name = New PersonName()
         RegisterCommand = New RelayCommand(Sub(parameter) Register())
         CancelCommand = New RelayCommand(Sub(parameter) Close(False))
     End Sub
 
-    Public Property FullName As String
+    Public ReadOnly Property Name As PersonName
         Get
-            Return _fullName
+            Return _name
         End Get
-        Set(value As String)
-            SetProperty(_fullName, value)
-        End Set
+    End Property
+
+    Public ReadOnly Property FullName As String
+        Get
+            Return _name.DisplayName
+        End Get
     End Property
 
     Public Property StudentId As String
@@ -59,8 +63,9 @@ Public Class RegisterViewModel
     Private Sub Register()
         ErrorMessage = String.Empty
 
-        If String.IsNullOrWhiteSpace(FullName) OrElse String.IsNullOrWhiteSpace(StudentId) OrElse String.IsNullOrEmpty(Password) Then
-            ErrorMessage = "Full name, Student ID, and password are required."
+        If String.IsNullOrWhiteSpace(Name.FirstName) OrElse String.IsNullOrWhiteSpace(Name.LastName) OrElse
+           String.IsNullOrWhiteSpace(StudentId) OrElse String.IsNullOrEmpty(Password) Then
+            ErrorMessage = "First name, last name, Student ID, and password are required."
             Return
         End If
 
@@ -70,7 +75,7 @@ Public Class RegisterViewModel
         End If
 
         Dim message As String = String.Empty
-        If _authentication.CreateUser(FullName, StudentId, Password, message) Then
+        If _authentication.CreateUser(Name, StudentId, Password, message) Then
             RegisteredStudentId = StudentId.Trim()
             Close(True)
         Else

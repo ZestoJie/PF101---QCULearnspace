@@ -13,7 +13,7 @@ Public Class ProfileViewModel
     Private ReadOnly _session As SessionService
     Private ReadOnly _navigation As INavigationService
 
-    Private _fullName As String
+    Private ReadOnly _name As New PersonName()
     Private _loginCode As String
     Private _role As String
     Private _currentPassword As String
@@ -35,6 +35,12 @@ Public Class ProfileViewModel
         _authentication = authentication
         _session = session
         _navigation = navigation
+        AddHandler Name.PropertyChanged, Sub(sender, args)
+                                             If args.PropertyName = NameOf(PersonName.DisplayName) Then
+                                                 OnPropertyChanged(NameOf(FullName))
+                                                 OnPropertyChanged(NameOf(ProfileName))
+                                             End If
+                                         End Sub
 
         SaveProfileCommand = New RelayCommand(Sub(parameter) SaveProfile())
         ChangePasswordCommand = New RelayCommand(Sub(parameter) ChangePassword())
@@ -54,15 +60,16 @@ Public Class ProfileViewModel
     Public ReadOnly Property UploadPhotoCommand As RelayCommand
     Public ReadOnly Property LogoutCommand As RelayCommand
 
-    Public Property FullName As String
+    Public ReadOnly Property Name As PersonName
         Get
-            Return _fullName
+            Return _name
         End Get
-        Set(value As String)
-            If SetProperty(_fullName, value) Then
-                OnPropertyChanged(NameOf(ProfileName))
-            End If
-        End Set
+    End Property
+
+    Public ReadOnly Property FullName As String
+        Get
+            Return Name.DisplayName
+        End Get
     End Property
 
     Public Property LoginCode As String
@@ -148,7 +155,7 @@ Public Class ProfileViewModel
                 conn.Open()
 
                 Const sql As String =
-                    "SELECT u.login_code, u.full_name, r.role_name " &
+                    "SELECT u.login_code, u.first_name, u.middle_name, u.last_name, r.role_name " &
                     "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
                     "WHERE u.user_id = @user_id AND u.is_active = 1 LIMIT 1"
 
@@ -162,13 +169,20 @@ Public Class ProfileViewModel
                         End If
 
                         LoginCode = reader.GetString(0)
-                        FullName = reader.GetString(1)
-                        Role = reader.GetString(2)
+                        Name.FirstName = If(reader.IsDBNull(1), String.Empty, reader.GetString(1))
+                        Name.MiddleName = If(reader.IsDBNull(2), String.Empty, reader.GetString(2))
+                        Name.LastName = If(reader.IsDBNull(3), String.Empty, reader.GetString(3))
+                        Role = reader.GetString(4)
                     End Using
                 End Using
             End Using
 
-            user.FullName = FullName
+            user.Name = New PersonName With {
+                .FirstName = Name.FirstName,
+                .MiddleName = Name.MiddleName,
+                .LastName = Name.LastName
+            }
+            user.FullName = user.Name.DisplayName
             user.LoginCode = LoginCode
         Catch ex As Exception
             StatusMessage = "Unable to load profile: " & ex.Message
@@ -176,8 +190,8 @@ Public Class ProfileViewModel
     End Sub
 
     Private Sub SaveProfile()
-        If String.IsNullOrWhiteSpace(FullName) Then
-            StatusMessage = "Please enter your full name."
+        If String.IsNullOrWhiteSpace(Name.FirstName) OrElse String.IsNullOrWhiteSpace(Name.LastName) Then
+            StatusMessage = "Please enter your first and last name."
             Return
         End If
 
@@ -193,11 +207,15 @@ Public Class ProfileViewModel
                 conn.Open()
 
                 Const sql As String =
-                    "UPDATE users SET full_name = @full_name, updated_at = NOW() " &
+                    "UPDATE users SET first_name = @first_name, middle_name = @middle_name, last_name = @last_name, " &
+                    "full_name = @full_name, updated_at = NOW() " &
                     "WHERE user_id = @user_id AND is_active = 1"
 
                 Using cmd As New MySqlCommand(sql, conn)
-                    cmd.Parameters.AddWithValue("@full_name", FullName.Trim())
+                    cmd.Parameters.AddWithValue("@first_name", Name.FirstName.Trim())
+                    cmd.Parameters.AddWithValue("@middle_name", If(String.IsNullOrWhiteSpace(Name.MiddleName), CType(DBNull.Value, Object), Name.MiddleName.Trim()))
+                    cmd.Parameters.AddWithValue("@last_name", Name.LastName.Trim())
+                    cmd.Parameters.AddWithValue("@full_name", Name.DisplayName)
                     cmd.Parameters.AddWithValue("@user_id", user.UserId)
                     cmd.ExecuteNonQuery()
                 End Using
@@ -215,8 +233,12 @@ Public Class ProfileViewModel
                 End Using
             End Using
 
-            FullName = FullName.Trim()
-            user.FullName = FullName
+            user.Name = New PersonName With {
+                .FirstName = Name.FirstName.Trim(),
+                .MiddleName = If(Name.MiddleName, String.Empty).Trim(),
+                .LastName = Name.LastName.Trim()
+            }
+            user.FullName = user.Name.DisplayName
             StatusMessage = "Profile updated successfully."
         Catch ex As Exception
             StatusMessage = "Unable to update profile: " & ex.Message

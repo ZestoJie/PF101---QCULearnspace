@@ -1,4 +1,5 @@
 Imports System.Collections
+Imports System.Collections.ObjectModel
 Imports System.IO
 Imports System.Linq
 Imports System.Windows.Media
@@ -7,6 +8,7 @@ Imports Microsoft.Win32
 Imports System.Data
 Imports System.Diagnostics
 Imports System.Windows
+Imports System.Windows.Threading
 Imports MySql.Data.MySqlClient
 
 Public Class ClassDetailsViewModel
@@ -32,10 +34,14 @@ Public Class ClassDetailsViewModel
     Private _quizTitle As String
     Private _quizClass As String
     Private _quizFilePath As String
+    Private ReadOnly _quizQuestions As ObservableCollection(Of QuizQuestionDraft)
+    Private ReadOnly _quizzes As ObservableCollection(Of QuizCard)
     Private _submissionTitle As String
     Private _submissionClass As String
     Private _submissionFilePath As String
     Private _students As DataTable
+    Private _instructors As DataTable
+    Private _selectedInstructorId As Integer?
     Private _canManageCourse As Boolean
     Private _isStudent As Boolean
     Private _materialTitle As String
@@ -47,14 +53,18 @@ Public Class ClassDetailsViewModel
     Private _activityDescription As String
     Private _activityType As String
     Private _activityDueDate As String
+    Private _activitySelectedDate As DateTime? = DateTime.Today
+    Private _activityDueTime As String = "11:59 PM"
     Private _activityMaxScore As String
     Private _activityAttachmentPath As String
     Private _selectedActivityId As Integer?
     Private _submissionContent As String
     Private _gradeScore As String
-    Private _statusMessage As String
+    Private _submissionRemarks As String
     Private _activePopup As String
     Private _studentSearchText As String
+    Private _studentSortField As String = "Last Name"
+    Private _showArchivedRecords As Boolean
     Private _gradeActivityId As Integer
     Private _gradeUserId As Integer
     Private _gradeSubmissionId As Integer
@@ -70,6 +80,19 @@ Public Class ClassDetailsViewModel
     Private _submissionPreviewText As String
     Private _submissionPreviewMessage As String
     Private _previewSubmissionId As Integer
+    Private _materialSearchText As String
+    Private _activitySearchText As String
+    Private _courseFilePreviewVisibility As Visibility = Visibility.Collapsed
+    Private _courseFilePreviewFileName As String
+    Private _courseFilePreviewImage As ImageSource
+    Private _courseFilePreviewText As String
+    Private _courseFilePreviewMessage As String
+    Private _courseFilePreviewPath As String
+    Private ReadOnly _toastTimer As New DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(50)}
+    Private _toastElapsed As TimeSpan
+    Private _toastMessage As String
+    Private _toastVisibility As Visibility = Visibility.Collapsed
+    Private _toastOpacity As Double
 
     Public Sub New(courseId As Integer,
                    connectionFactory As IDbConnectionFactory,
@@ -84,6 +107,8 @@ Public Class ClassDetailsViewModel
         _connectionFactory = connectionFactory
         _session = session
         _selectedActivityId = selectedActivityId
+        _quizQuestions = New ObservableCollection(Of QuizQuestionDraft)()
+        _quizzes = New ObservableCollection(Of QuizCard)()
 
         ' Tab order:
         ' 0 Overview
@@ -93,6 +118,7 @@ Public Class ClassDetailsViewModel
         ' 4 Quizzes
         ' 5 Submissions
         _selectedTabIndex = If(selectedActivityId.HasValue, 3, 0)
+        AddHandler _toastTimer.Tick, Sub(sender, args) AdvanceToast()
 
         CopyInviteCodeCommand = New RelayCommand(
             Sub(parameter) CopyInviteCode(),
@@ -113,6 +139,9 @@ Public Class ClassDetailsViewModel
         UploadMaterialCommand = New RelayCommand(
             Sub(parameter) UploadMaterial(),
             Function(parameter) _canManageCourse)
+        ArchiveCourseRecordCommand = New RelayCommand(
+            Sub(parameter) ArchiveCourseRecord(TryCast(parameter, DataRowView)),
+            Function(parameter) _canManageCourse AndAlso TypeOf parameter Is DataRowView)
 
         PostAnnouncementCommand = New RelayCommand(
             Sub(parameter) PostAnnouncement(),
@@ -123,18 +152,22 @@ Public Class ClassDetailsViewModel
             Function(parameter) _canManageCourse)
 
         SubmitAssignmentCommand = New RelayCommand(
-            Sub(parameter) SubmitAssignment(),
-            Function(parameter) _isStudent AndAlso SelectedActivityId.HasValue)
+            Sub(parameter) SubmitAssignment())
 
         CreateQuizCommand = New RelayCommand(
             Sub(parameter) CreateQuiz(),
             Function(parameter) _canManageCourse)
 
+        AddQuizQuestionCommand = New RelayCommand(Sub(parameter) AddQuizQuestion(),
+                                                  Function(parameter) _quizQuestions.Count < 20)
+        SubmitQuizCommand = New RelayCommand(Sub(parameter) SubmitQuiz(TryCast(parameter, QuizCard)),
+                                             Function(parameter) TypeOf parameter Is QuizCard)
+
         CloseCreateQuizPopupCommand = New RelayCommand(
             Sub(parameter) CloseCreateQuizPopup())
 
         OpenCreateQuizPopupCommand = New RelayCommand(
-            Sub(parameter) ShowPopup("quiz"),
+            Sub(parameter) OpenCreateQuizPopup(),
             Function(parameter) _canManageCourse)
 
         GradeSubmissionCommand = New RelayCommand(
@@ -143,6 +176,17 @@ Public Class ClassDetailsViewModel
 
         OpenActivityAttachmentCommand = New RelayCommand(
             Sub(parameter) OpenActivityAttachment(TryCast(parameter, String)))
+        PreviewCourseFileCommand = New RelayCommand(
+            Sub(parameter) PreviewCourseFile(TryCast(parameter, DataRowView)),
+            Function(parameter) TypeOf parameter Is DataRowView)
+        DownloadCourseFileCommand = New RelayCommand(
+            Sub(parameter) DownloadCourseFile(TryCast(parameter, DataRowView)),
+            Function(parameter) TypeOf parameter Is DataRowView)
+        CloseCourseFilePreviewCommand = New RelayCommand(
+            Sub(parameter) CloseCourseFilePreview())
+        DownloadCoursePreviewFileCommand = New RelayCommand(
+            Sub(parameter) DownloadCoursePreviewFile(),
+            Function(parameter) Not String.IsNullOrWhiteSpace(_courseFilePreviewPath) AndAlso IO.File.Exists(_courseFilePreviewPath))
 
         OpenSubmissionFileCommand = New RelayCommand(
             Sub(parameter) OpenSubmissionFile(TryCast(parameter, DataRowView)),
@@ -193,7 +237,7 @@ Public Class ClassDetailsViewModel
 
         OpenSubmitPopupCommand = New RelayCommand(
             Sub(parameter) ShowPopup("submit"),
-            Function(parameter) _isStudent AndAlso SelectedActivityId.HasValue)
+            Function(parameter) _isStudent AndAlso selectedActivityId.HasValue)
 
         OpenGradePopupCommand = New RelayCommand(
             Sub(parameter) OpenGradePopup(TryCast(parameter, DataRowView)),
@@ -204,14 +248,123 @@ Public Class ClassDetailsViewModel
 
         LoadClass()
 
-        If _isStudent AndAlso SelectedActivityId.HasValue Then
+        If _isStudent AndAlso selectedActivityId.HasValue Then
             ShowPopup("submit")
         End If
+    End Sub
+
+    Private Sub PreviewCourseFile(row As DataRowView)
+        Try
+            If row Is Nothing Then Throw New ArgumentException("Select a file to preview.")
+            Dim recordType = Convert.ToString(row("RecordType"))
+            Dim pathColumn = If(recordType = "material", "FilePath", "AttachmentPath")
+            Dim path = If(row.Row.IsNull(pathColumn), String.Empty, Convert.ToString(row(pathColumn)))
+            If String.IsNullOrWhiteSpace(path) Then Throw New InvalidOperationException("No file is attached to this record.")
+
+            _courseFilePreviewPath = path
+            CourseFilePreviewFileName = IO.Path.GetFileName(path)
+            CourseFilePreviewImage = Nothing
+            CourseFilePreviewText = String.Empty
+            CourseFilePreviewMessage = String.Empty
+
+            If Not IO.File.Exists(path) Then Throw New IO.FileNotFoundException("The file could not be found on this device.", path)
+            Dim extension = IO.Path.GetExtension(path).ToLowerInvariant()
+            If {".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff"}.Contains(extension) Then
+                CourseFilePreviewImage = LoadImageFromBytes(IO.File.ReadAllBytes(path))
+                If CourseFilePreviewImage Is Nothing Then CourseFilePreviewMessage = "This image could not be previewed. Download it to open it."
+            ElseIf {".txt", ".csv", ".json", ".xml", ".md", ".sql", ".cs", ".vb", ".xaml", ".py", ".js", ".html", ".htm", ".css", ".log", ".yml", ".yaml"}.Contains(extension) Then
+                Dim fileInfo As New FileInfo(path)
+                If fileInfo.Length > 2 * 1024 * 1024 Then
+                    CourseFilePreviewMessage = "This file is too large to preview. Download it to open it."
+                Else
+                    CourseFilePreviewText = IO.File.ReadAllText(path)
+                End If
+            Else
+                CourseFilePreviewMessage = "Preview is not available for this file type. Download it to open it."
+            End If
+
+            CourseFilePreviewVisibility = Visibility.Visible
+            OnPropertyChanged(NameOf(AnyPopupVisibility))
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub DownloadCourseFile(row As DataRowView)
+        Try
+            If row Is Nothing Then Throw New ArgumentException("Select a file to download.")
+            Dim recordType = Convert.ToString(row("RecordType"))
+            Dim pathColumn = If(recordType = "material", "FilePath", "AttachmentPath")
+            Dim path = If(row.Row.IsNull(pathColumn), String.Empty, Convert.ToString(row(pathColumn)))
+            If String.IsNullOrWhiteSpace(path) OrElse Not IO.File.Exists(path) Then
+                Throw New FileNotFoundException("The file could not be found on this device.", path)
+            End If
+
+            Dim dialog As New SaveFileDialog With {
+                .Title = "Download class file",
+                .FileName = IO.Path.GetFileName(path),
+                .Filter = "All files (*.*)|*.*",
+                .AddExtension = True
+            }
+            If dialog.ShowDialog() = True Then
+                IO.File.Copy(path, dialog.FileName, True)
+                ShowToast("File downloaded successfully.")
+            End If
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub CloseCourseFilePreview()
+        CourseFilePreviewVisibility = Visibility.Collapsed
+        CourseFilePreviewImage = Nothing
+        CourseFilePreviewText = String.Empty
+        CourseFilePreviewMessage = String.Empty
+        _courseFilePreviewPath = String.Empty
+        OnPropertyChanged(NameOf(AnyPopupVisibility))
+    End Sub
+
+    Private Sub DownloadCoursePreviewFile()
+        Try
+            If String.IsNullOrWhiteSpace(_courseFilePreviewPath) OrElse Not IO.File.Exists(_courseFilePreviewPath) Then
+                Throw New FileNotFoundException("The file could not be found on this device.", _courseFilePreviewPath)
+            End If
+
+            Dim dialog As New SaveFileDialog With {
+                .Title = "Download class file",
+                .FileName = IO.Path.GetFileName(_courseFilePreviewPath),
+                .Filter = "All files (*.*)|*.*",
+                .AddExtension = True
+            }
+            If dialog.ShowDialog() = True Then
+                IO.File.Copy(_courseFilePreviewPath, dialog.FileName, True)
+                ShowToast("File downloaded successfully.")
+            End If
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub ApplyMaterialFilter()
+        If _materials Is Nothing Then Return
+        Dim search = If(MaterialSearchText, String.Empty).Trim().Replace("'", "''")
+        _materials.DefaultView.RowFilter = If(search.Length = 0,
+            String.Empty,
+            $"Convert([Title], 'System.String') LIKE '%{search}%' OR Convert([Description], 'System.String') LIKE '%{search}%' OR Convert([FileName], 'System.String') LIKE '%{search}%' OR Convert([Uploaded By], 'System.String') LIKE '%{search}%'")
+    End Sub
+
+    Private Sub ApplyActivityFilter()
+        If _activities Is Nothing Then Return
+        Dim search = If(ActivitySearchText, String.Empty).Trim().Replace("'", "''")
+        _activities.DefaultView.RowFilter = If(search.Length = 0,
+            String.Empty,
+            $"Convert([Title], 'System.String') LIKE '%{search}%' OR Convert([Description], 'System.String') LIKE '%{search}%' OR Convert([Type], 'System.String') LIKE '%{search}%' OR Convert([FileName], 'System.String') LIKE '%{search}%'")
     End Sub
 
     Public ReadOnly Property CopyInviteCodeCommand As RelayCommand
     Public ReadOnly Property ChangeCourseIconCommand As RelayCommand
     Public ReadOnly Property UploadMaterialCommand As RelayCommand
+    Public ReadOnly Property ArchiveCourseRecordCommand As RelayCommand
     Public ReadOnly Property PostAnnouncementCommand As RelayCommand
     Public ReadOnly Property CreateActivityCommand As RelayCommand
     Public ReadOnly Property SubmitAssignmentCommand As RelayCommand
@@ -220,12 +373,149 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property OpenCreateQuizPopupCommand As RelayCommand
     Public ReadOnly Property CloseCreateQuizPopupCommand As RelayCommand
     Public ReadOnly Property CreateQuizCommand As RelayCommand
+    Public ReadOnly Property AddQuizQuestionCommand As RelayCommand
+    Public ReadOnly Property SubmitQuizCommand As RelayCommand
+    Public ReadOnly Property QuizQuestions As ObservableCollection(Of QuizQuestionDraft)
+        Get
+            Return _quizQuestions
+        End Get
+    End Property
+
+    Public Property CourseFilePreviewVisibility As Visibility
+        Get
+            Return _courseFilePreviewVisibility
+        End Get
+        Private Set(value As Visibility)
+            SetProperty(_courseFilePreviewVisibility, value)
+        End Set
+    End Property
+
+    Public Property CourseFilePreviewFileName As String
+        Get
+            Return _courseFilePreviewFileName
+        End Get
+        Private Set(value As String)
+            SetProperty(_courseFilePreviewFileName, value)
+        End Set
+    End Property
+
+    Public Property CourseFilePreviewImage As ImageSource
+        Get
+            Return _courseFilePreviewImage
+        End Get
+        Private Set(value As ImageSource)
+            If SetProperty(_courseFilePreviewImage, value) Then OnPropertyChanged(NameOf(CourseFilePreviewImageVisibility))
+        End Set
+    End Property
+
+    Public Property CourseFilePreviewText As String
+        Get
+            Return _courseFilePreviewText
+        End Get
+        Private Set(value As String)
+            If SetProperty(_courseFilePreviewText, value) Then OnPropertyChanged(NameOf(CourseFilePreviewTextVisibility))
+        End Set
+    End Property
+
+    Public Property CourseFilePreviewMessage As String
+        Get
+            Return _courseFilePreviewMessage
+        End Get
+        Private Set(value As String)
+            If SetProperty(_courseFilePreviewMessage, value) Then OnPropertyChanged(NameOf(CourseFilePreviewMessageVisibility))
+        End Set
+    End Property
+
+    Public ReadOnly Property CourseFilePreviewImageVisibility As Visibility
+        Get
+            Return If(CourseFilePreviewImage Is Nothing, Visibility.Collapsed, Visibility.Visible)
+        End Get
+    End Property
+
+    Public ReadOnly Property CourseFilePreviewTextVisibility As Visibility
+        Get
+            Return If(String.IsNullOrEmpty(CourseFilePreviewText), Visibility.Collapsed, Visibility.Visible)
+        End Get
+    End Property
+
+    Public ReadOnly Property CourseFilePreviewMessageVisibility As Visibility
+        Get
+            Return If(String.IsNullOrWhiteSpace(CourseFilePreviewMessage), Visibility.Collapsed, Visibility.Visible)
+        End Get
+    End Property
+
+    Public Property ToastMessage As String
+        Get
+            Return _toastMessage
+        End Get
+        Private Set(value As String)
+            SetProperty(_toastMessage, value)
+        End Set
+    End Property
+
+    Private Sub ShowToast(message As String)
+        _toastTimer.Stop()
+        ToastMessage = message
+        ToastOpacity = 1
+        ToastVisibility = Visibility.Visible
+        _toastElapsed = TimeSpan.Zero
+        StatusMessage = String.Empty
+        _toastTimer.Start()
+    End Sub
+
+    Private Sub AdvanceToast()
+        _toastElapsed += _toastTimer.Interval
+        If _toastElapsed.TotalSeconds <= 4 Then Return
+
+        ToastOpacity = Math.Max(0, 1 - (_toastElapsed.TotalSeconds - 4))
+        If _toastElapsed.TotalSeconds >= 5 Then
+            _toastTimer.Stop()
+            ToastVisibility = Visibility.Collapsed
+            ToastMessage = String.Empty
+            ToastOpacity = 0
+        End If
+    End Sub
+
+    Public Property ToastVisibility As Visibility
+        Get
+            Return _toastVisibility
+        End Get
+        Private Set(value As Visibility)
+            SetProperty(_toastVisibility, value)
+        End Set
+    End Property
+
+    Public Property ToastOpacity As Double
+        Get
+            Return _toastOpacity
+        End Get
+        Private Set(value As Double)
+            SetProperty(_toastOpacity, value)
+        End Set
+    End Property
+
+    Public Property ShowArchivedRecords As Boolean
+        Get
+            Return _showArchivedRecords
+        End Get
+        Set(value As Boolean)
+            If SetProperty(_showArchivedRecords, value) AndAlso _canManageCourse Then LoadClass()
+        End Set
+    End Property
     Public ReadOnly Property Quizzes As IEnumerable
+        Get
+            Return _quizzes
+        End Get
+    End Property
 
     Public ReadOnly Property OpenCreateSubmissionPopupCommand As RelayCommand
     Public ReadOnly Property CreateSubmissionCommand As RelayCommand
     Public ReadOnly Property GradeSubmissionCommand As RelayCommand
     Public ReadOnly Property OpenActivityAttachmentCommand As RelayCommand
+    Public ReadOnly Property PreviewCourseFileCommand As RelayCommand
+    Public ReadOnly Property DownloadCourseFileCommand As RelayCommand
+    Public ReadOnly Property DownloadCoursePreviewFileCommand As RelayCommand
+    Public ReadOnly Property CloseCourseFilePreviewCommand As RelayCommand
     Public ReadOnly Property OpenSubmissionFileCommand As RelayCommand
     Public ReadOnly Property PreviewSubmissionFileCommand As RelayCommand
     Public ReadOnly Property DownloadSubmissionFileCommand As RelayCommand
@@ -250,6 +540,73 @@ Public Class ClassDetailsViewModel
         End Get
         Private Set(value As String)
             SetProperty(_courseTitle, value)
+        End Set
+    End Property
+
+    Public ReadOnly Property SelectedActivitySubmissionRemarks As String
+        Get
+            Dim submission = SelectedStudentSubmissionRow()
+            If submission Is Nothing OrElse Not submission.Table.Columns.Contains("Remarks") OrElse submission.IsNull("Remarks") Then
+                Return String.Empty
+            End If
+            Return Convert.ToString(submission("Remarks"))
+        End Get
+    End Property
+
+    Public ReadOnly Property InstructorChoices As DataView
+        Get
+            Return If(_instructors Is Nothing, Nothing, _instructors.DefaultView)
+        End Get
+    End Property
+
+    Public Property SelectedInstructorId As Integer?
+        Get
+            Return _selectedInstructorId
+        End Get
+        Set(value As Integer?)
+            SetProperty(_selectedInstructorId, value)
+        End Set
+    End Property
+
+    Public Property SubmissionRemarks As String
+        Get
+            Return _submissionRemarks
+        End Get
+        Set(value As String)
+            SetProperty(_submissionRemarks, value)
+        End Set
+    End Property
+
+    Public Property ActivitySelectedDate As DateTime?
+        Get
+            Return _activitySelectedDate
+        End Get
+        Set(value As DateTime?)
+            SetProperty(_activitySelectedDate, value)
+        End Set
+    End Property
+
+    Public Property ActivityDueTime As String
+        Get
+            Return _activityDueTime
+        End Get
+        Set(value As String)
+            SetProperty(_activityDueTime, value)
+        End Set
+    End Property
+
+    Public ReadOnly Property EarliestActivityDate As DateTime
+        Get
+            Return DateTime.Today
+        End Get
+    End Property
+
+    Public Property StudentSortField As String
+        Get
+            Return _studentSortField
+        End Get
+        Set(value As String)
+            If SetProperty(_studentSortField, value) Then ApplyStudentSort()
         End Set
     End Property
 
@@ -329,6 +686,24 @@ Public Class ClassDetailsViewModel
         Get
             Return If(_activities Is Nothing, Nothing, _activities.DefaultView)
         End Get
+    End Property
+
+    Public Property MaterialSearchText As String
+        Get
+            Return _materialSearchText
+        End Get
+        Set(value As String)
+            If SetProperty(_materialSearchText, value) Then ApplyMaterialFilter()
+        End Set
+    End Property
+
+    Public Property ActivitySearchText As String
+        Get
+            Return _activitySearchText
+        End Get
+        Set(value As String)
+            If SetProperty(_activitySearchText, value) Then ApplyActivityFilter()
+        End Set
     End Property
 
     Public ReadOnly Property Submissions As DataView
@@ -464,8 +839,14 @@ Public Class ClassDetailsViewModel
             Return _materialPath
         End Get
         Set(value As String)
-            SetProperty(_materialPath, value)
+            If SetProperty(_materialPath, value) Then OnPropertyChanged(NameOf(MaterialFileName))
         End Set
+    End Property
+
+    Public ReadOnly Property MaterialFileName As String
+        Get
+            Return If(String.IsNullOrWhiteSpace(MaterialPath), String.Empty, IO.Path.GetFileName(MaterialPath))
+        End Get
     End Property
 
     Public Property AnnouncementTitle As String
@@ -717,7 +1098,8 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property AnyPopupVisibility As Visibility
         Get
             Return If(Not String.IsNullOrEmpty(_activePopup) OrElse
-                      SubmissionPreviewVisibility = Visibility.Visible,
+                      SubmissionPreviewVisibility = Visibility.Visible OrElse
+                      CourseFilePreviewVisibility = Visibility.Visible,
                       Visibility.Visible,
                       Visibility.Collapsed)
         End Get
@@ -915,15 +1297,6 @@ Public Class ClassDetailsViewModel
         End Set
     End Property
 
-    Public Property StatusMessage As String
-        Get
-            Return _statusMessage
-        End Get
-        Set(value As String)
-            SetProperty(_statusMessage, value)
-        End Set
-    End Property
-
     Private Sub LoadClass()
         Try
             Dim user = _session.CurrentUser
@@ -941,13 +1314,14 @@ Public Class ClassDetailsViewModel
 
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
+                Dim activeFlag = If(ShowArchivedRecords, 0, 1)
 
                 Dim instructorId As Integer
                 Dim courseImageBytes As Byte() = Nothing
 
                 Using cmd As New MySqlCommand(
                     "SELECT c.course_id, c.course_code, c.course_name, c.class_code, " &
-                    "c.description, u.full_name, c.instructor_id, c.course_image " &
+                    "c.description, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name), c.instructor_id, c.course_image " &
                     "FROM courses c INNER JOIN users u ON u.user_id = c.instructor_id " &
                     "WHERE c.course_id = @course_id " &
                     "AND ((@is_instructor = 1 AND (c.instructor_id = @user_id OR EXISTS (" &
@@ -984,49 +1358,84 @@ Public Class ClassDetailsViewModel
 
                 _canManageCourse = isInstructor
 
+                Using instructorCommand As New MySqlCommand(
+                    "SELECT u.user_id AS UserId, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS FullName " &
+                    "FROM users u INNER JOIN roles r ON r.role_id = u.role_id " &
+                    "WHERE r.role_name = 'instructor' AND u.is_active = 1 ORDER BY u.last_name, u.first_name, u.middle_name", conn)
+                    Using adapter As New MySqlDataAdapter(instructorCommand)
+                        _instructors = New DataTable()
+                        adapter.Fill(_instructors)
+                    End Using
+                End Using
+                SelectedInstructorId = instructorId
+
                 _materials = GetTable(conn,
-                    "SELECT lm.title AS Title, lm.description AS Description, lm.file_type AS Type, " &
-                    "lm.uploaded_at AS Date, lm.file_path AS FilePath, u.full_name AS 'Uploaded By' " &
+                    "SELECT lm.material_id AS RecordId, 'material' AS RecordType, lm.is_active AS IsActive, " &
+                    "IF(lm.is_active = 1, 'Archive', 'Restore') AS ArchiveAction, " &
+                    "lm.title AS Title, lm.description AS Description, lm.file_type AS Type, " &
+                    "lm.uploaded_at AS Date, lm.file_path AS FilePath, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS 'Uploaded By' " &
                     "FROM learning_materials lm INNER JOIN users u ON u.user_id = lm.uploaded_by " &
-                    "WHERE lm.course_id = @course_id ORDER BY lm.uploaded_at DESC")
+                    "WHERE lm.course_id = @course_id AND lm.is_active = " & activeFlag.ToString() & " ORDER BY lm.uploaded_at DESC")
+
+                If Not _materials.Columns.Contains("FileName") Then _materials.Columns.Add("FileName", GetType(String))
+                For Each materialRow As DataRow In _materials.Rows
+                    materialRow("FileName") = IO.Path.GetFileName(Convert.ToString(materialRow("FilePath")))
+                Next
+                ApplyMaterialFilter()
 
                 _announcements = GetTable(conn,
-                    "SELECT a.title AS Title, a.content AS Content, u.full_name AS Author, a.created_at AS Date " &
+                    "SELECT a.title AS Title, a.content AS Content, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS Author, a.created_at AS Date " &
                     "FROM announcements a INNER JOIN users u ON u.user_id = a.posted_by " &
                     "WHERE a.course_id = @course_id AND a.is_active = 1 ORDER BY a.created_at DESC")
 
                 _activities = GetTable(conn,
-                    "SELECT activity_id AS ID, title AS Title, description AS Description, type AS Type, " &
-                    "due_date AS 'Due Date', max_score AS 'Max Score', attachment_path AS AttachmentPath " &
-                    "FROM activities WHERE course_id = @course_id ORDER BY due_date")
+                    "SELECT activity_id AS ID, activity_id AS RecordId, 'activity' AS RecordType, is_active AS IsActive, " &
+                    "IF(is_active = 1, 'Archive', 'Restore') AS ArchiveAction, title AS Title, " &
+                    "description AS Description, type AS Type, due_date AS 'Due Date', " &
+                    "CONCAT(max_score, '%') AS 'Max Score', attachment_path AS AttachmentPath " &
+                    "FROM activities WHERE course_id = @course_id AND is_active = " & activeFlag.ToString() & " ORDER BY due_date")
+
+                If Not _activities.Columns.Contains("FileName") Then _activities.Columns.Add("FileName", GetType(String))
+                For Each activityRow As DataRow In _activities.Rows
+                    activityRow("FileName") = IO.Path.GetFileName(Convert.ToString(activityRow("AttachmentPath")))
+                Next
+                ApplyActivityFilter()
 
                 If _canManageCourse Then
                     _submissions = GetTable(conn,
                         "SELECT s.submission_id AS SubmissionId, s.activity_id AS ActivityId, s.user_id AS UserId, " &
-                        "COALESCE(NULLIF(s.file_name, ''), s.file_path, '') AS FileName, u.full_name AS Student, " &
+                        "COALESCE(NULLIF(s.file_name, ''), s.file_path, '') AS FileName, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS Student, " &
                         "a.title AS Assignment, s.submitted_at AS 'Submitted At', s.status AS Status, " &
-                        "COALESCE(s.grade, '--') AS Grade, s.file_path AS 'File Path', s.content AS Content " &
+                        "CASE WHEN s.grade IS NULL THEN '--' ELSE CONCAT(ROUND(s.grade / NULLIF(a.max_score, 0) * 100, 2), '%') END AS Grade, " &
+                        "s.file_path AS 'File Path', s.content AS Content, " &
+                        "s.remarks AS Remarks, s.is_active AS IsActive, " &
+                        "IF(s.is_active = 1, 'Archive', 'Restore') AS ArchiveAction, 'submission' AS RecordType, " &
+                        "s.submission_id AS RecordId " &
                         "FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id " &
                         "INNER JOIN users u ON u.user_id = s.user_id " &
-                        "WHERE a.course_id = @course_id ORDER BY s.submitted_at DESC")
+                        "WHERE a.course_id = @course_id AND a.is_active = 1 AND s.is_active = " & activeFlag.ToString() & " ORDER BY s.submitted_at DESC")
 
                     _students = GetTable(conn,
-                        "SELECT u.full_name AS Student, cm.joined_at AS 'Joined At', " &
-                        "u.login_code AS 'Student ID' " &
+                        "SELECT CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS Student, cm.joined_at AS 'Joined At', " &
+                        "u.first_name AS FirstName, u.middle_name AS MiddleName, u.last_name AS LastName " &
                         "FROM course_members cm INNER JOIN users u ON u.user_id = cm.user_id " &
                         "WHERE cm.course_id = @course_id AND cm.role_in_course = 'student' " &
-                        "ORDER BY u.full_name")
+                        "ORDER BY u.last_name, u.first_name, u.middle_name")
                 Else
                     _submissions = GetTable(conn,
                         "SELECT s.submission_id AS SubmissionId, s.activity_id AS ActivityId, " &
                         "a.title AS Assignment, COALESCE(NULLIF(s.file_name, ''), s.file_path, '') AS FileName, " &
                         "s.submitted_at AS 'Submitted At', s.status AS Status, " &
-                        "COALESCE(s.grade, '--') AS Grade, s.file_path AS 'File Path', s.content AS Content " &
+                        "CASE WHEN s.grade IS NULL THEN '--' ELSE CONCAT(ROUND(s.grade / NULLIF(a.max_score, 0) * 100, 2), '%') END AS Grade, " &
+                        "s.file_path AS 'File Path', s.content AS Content, " &
+                        "s.remarks AS Remarks " &
                         "FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id " &
-                        "WHERE a.course_id = @course_id AND s.user_id = @user_id " &
+                        "WHERE a.course_id = @course_id AND a.is_active = 1 AND s.user_id = @user_id AND s.is_active = 1 " &
                         "AND (s.submitted_at IS NOT NULL OR LOWER(COALESCE(s.status, '')) IN ('submitted', 'graded', 'late')) " &
                         "ORDER BY s.submitted_at DESC", user.UserId)
                 End If
+
+                LoadQuizzes(conn, user.UserId)
             End Using
 
             OnPropertyChanged(NameOf(Materials))
@@ -1036,6 +1445,7 @@ Public Class ClassDetailsViewModel
             OnPropertyChanged(NameOf(Submissions))
             OnPropertyChanged(NameOf(NoStudentSubmissionsVisibility))
             OnPropertyChanged(NameOf(Students))
+            OnPropertyChanged(NameOf(InstructorChoices))
 
             NotifySelectedActivitySubmissionProperties()
 
@@ -1051,6 +1461,7 @@ Public Class ClassDetailsViewModel
             CopyInviteCodeCommand.NotifyCanExecuteChanged()
 
             ApplySubmissionFilter()
+            ApplyStudentSort()
 
             ErrorMessage = String.Empty
 
@@ -1180,16 +1591,19 @@ Public Class ClassDetailsViewModel
                 Throw New ArgumentException("Enter a title and select a material file.")
             End If
 
+            If Not SelectedInstructorId.HasValue Then Throw New ArgumentException("Select an instructor.")
+            If String.IsNullOrWhiteSpace(MaterialDescription) Then Throw New ArgumentException("Enter a material description.")
+
             Execute(
                 "INSERT INTO learning_materials (course_id, uploaded_by, title, description, file_path, file_type, uploaded_at) " &
                 "VALUES (@course_id, @user_id, @title, @description, @path, @type, NOW())",
-                New MySqlParameter("@user_id", _session.CurrentUser.UserId),
+                New MySqlParameter("@user_id", SelectedInstructorId.Value),
                 New MySqlParameter("@title", MaterialTitle.Trim()),
                 New MySqlParameter("@description", If(MaterialDescription, String.Empty).Trim()),
                 New MySqlParameter("@path", MaterialPath.Trim()),
                 New MySqlParameter("@type", IO.Path.GetExtension(MaterialPath.Trim())))
 
-            StatusMessage = "Learning material added to this class."
+            ShowToast("Learning material added to this class.")
 
             MaterialTitle = String.Empty
             MaterialDescription = String.Empty
@@ -1219,7 +1633,7 @@ Public Class ClassDetailsViewModel
                 New MySqlParameter("@title", AnnouncementTitle.Trim()),
                 New MySqlParameter("@content", AnnouncementContent.Trim()))
 
-            StatusMessage = "Announcement posted to this class."
+            ShowToast("Announcement posted to this class.")
 
             AnnouncementTitle = String.Empty
             AnnouncementContent = String.Empty
@@ -1243,13 +1657,19 @@ Public Class ClassDetailsViewModel
                 Throw New ArgumentException("Enter an assignment title.")
             End If
 
-            If Not DateTime.TryParse(If(ActivityDueDate, String.Empty).Trim(), dueDate) Then
-                Throw New ArgumentException("Enter a valid due date.")
+            Dim dueTime As DateTime
+            If Not ActivitySelectedDate.HasValue OrElse ActivitySelectedDate.Value.Date < DateTime.Today Then
+                Throw New ArgumentException("Choose a due date that is today or later.")
             End If
+            If Not DateTime.TryParse(If(ActivityDueTime, String.Empty).Trim(), dueTime) Then
+                Throw New ArgumentException("Enter a valid due time.")
+            End If
+            dueDate = ActivitySelectedDate.Value.Date.Add(dueTime.TimeOfDay)
 
-            If Not Decimal.TryParse(If(ActivityMaxScore, String.Empty).Trim(), maxScore) OrElse maxScore <= 0 Then
-                Throw New ArgumentException("Maximum score must be a positive number.")
+            If Not Decimal.TryParse(If(ActivityMaxScore, String.Empty).Trim(), maxScore) OrElse maxScore <= 0 OrElse maxScore > 100 Then
+                Throw New ArgumentException("Maximum score must be between 1 and 100 percent.")
             End If
+            If String.IsNullOrWhiteSpace(ActivityDescription) Then Throw New ArgumentException("Enter an assignment description.")
 
             Execute(
                 "INSERT INTO activities (course_id, created_by, title, description, type, due_date, max_score, attachment_path, created_at) " &
@@ -1265,12 +1685,13 @@ Public Class ClassDetailsViewModel
                        CType(DBNull.Value, Object),
                        ActivityAttachmentPath.Trim())))
 
-            StatusMessage = "Assignment added to this class."
+            ShowToast("Assignment added to this class.")
 
             ActivityTitle = String.Empty
             ActivityDescription = String.Empty
-            ActivityDueDate = String.Empty
-            ActivityMaxScore = String.Empty
+            ActivitySelectedDate = DateTime.Today
+            ActivityDueTime = "11:59 PM"
+            ActivityMaxScore = "100"
             ActivityAttachmentPath = String.Empty
 
             LoadClass()
@@ -1415,10 +1836,10 @@ Public Class ClassDetailsViewModel
                 End Using
 
                 Using cmd As New MySqlCommand(
-                    "INSERT INTO submissions (activity_id, user_id, file_path, file_name, file_data, content, submitted_at, status) " &
-                    "VALUES (@activity_id, @user_id, @file_path, @file_name, @file_data, @content, NOW(), 'submitted') " &
+                    "INSERT INTO submissions (activity_id, user_id, file_path, file_name, file_data, content, submitted_at, status, is_submitted, is_active) " &
+                    "VALUES (@activity_id, @user_id, @file_path, @file_name, @file_data, @content, NOW(), 'submitted', 1, 1) " &
                     "ON DUPLICATE KEY UPDATE file_path = @file_path, file_name = @file_name, file_data = @file_data, content = @content, " &
-                    "submitted_at = NOW(), grade = NULL, status = 'submitted'", conn)
+                    "submitted_at = NOW(), grade = NULL, status = 'submitted', is_submitted = 1, is_active = 1, remarks = NULL", conn)
 
                     cmd.Parameters.AddWithValue("@activity_id", SelectedActivityId.Value)
                     cmd.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
@@ -1431,7 +1852,7 @@ Public Class ClassDetailsViewModel
                 End Using
             End Using
 
-            StatusMessage = "Assignment submitted successfully."
+            ShowToast("Assignment submitted successfully.")
 
             SubmissionFilePath = String.Empty
             SubmissionContent = String.Empty
@@ -1621,7 +2042,7 @@ Public Class ClassDetailsViewModel
 
             If dialog.ShowDialog() = True Then
                 IO.File.WriteAllBytes(dialog.FileName, submissionFile.Data)
-                StatusMessage = "Submission downloaded successfully."
+            ShowToast("Submission downloaded successfully.")
             End If
         Catch ex As Exception
             StatusMessage = ex.Message
@@ -1777,14 +2198,14 @@ Public Class ClassDetailsViewModel
                   Visibility.Collapsed)
     End Function
 
-    Private Sub ShowCreateQuizPopup()
+    Private Sub OpenCreateQuizPopup()
         If Not _canManageCourse Then Return
 
         QuizTitle = String.Empty
         QuizClass = CourseTitle
         QuizFilePath = String.Empty
-
-        _createQuizPopupVisibility = Visibility.Visible
+        _quizQuestions.Clear()
+        _quizQuestions.Add(New QuizQuestionDraft())
         ShowPopup("quiz")
     End Sub
 
@@ -1802,17 +2223,212 @@ Public Class ClassDetailsViewModel
                 Throw New ArgumentException("Enter a quiz title.")
             End If
 
-            If String.IsNullOrWhiteSpace(QuizClass) Then
-                Throw New ArgumentException("Enter the class.")
+            If _quizQuestions.Count = 0 OrElse _quizQuestions.Count > 20 Then
+                Throw New ArgumentException("A quiz must contain between 1 and 20 questions.")
             End If
 
-            If String.IsNullOrWhiteSpace(QuizFilePath) Then
-                Throw New ArgumentException("Insert a quiz file.")
+            If _quizQuestions.Any(Function(question) String.IsNullOrWhiteSpace(question.QuestionText) OrElse
+                                                 (question.CorrectAnswer <> "True" AndAlso question.CorrectAnswer <> "False")) Then
+                Throw New ArgumentException("Enter every question and select its correct True/False answer.")
             End If
 
-            StatusMessage = "Quiz created successfully."
+            Using conn = _connectionFactory.CreateConnection()
+                conn.Open()
+                Using tx = conn.BeginTransaction()
+                    Dim quizId As Long
+                    Using quizCommand As New MySqlCommand(
+                        "INSERT INTO quizzes (course_id, created_by, title, is_active, created_at) " &
+                        "VALUES (@course_id, @created_by, @title, 1, NOW())", conn, tx)
+                        quizCommand.Parameters.AddWithValue("@course_id", _courseId)
+                        quizCommand.Parameters.AddWithValue("@created_by", _session.CurrentUser.UserId)
+                        quizCommand.Parameters.AddWithValue("@title", QuizTitle.Trim())
+                        quizCommand.ExecuteNonQuery()
+                        quizId = quizCommand.LastInsertedId
+                    End Using
+
+                    For index = 0 To _quizQuestions.Count - 1
+                        Using questionCommand As New MySqlCommand(
+                            "INSERT INTO quiz_questions (quiz_id, question_text, correct_answer, question_order) " &
+                            "VALUES (@quiz_id, @question_text, @correct_answer, @question_order)", conn, tx)
+                            questionCommand.Parameters.AddWithValue("@quiz_id", quizId)
+                            questionCommand.Parameters.AddWithValue("@question_text", _quizQuestions(index).QuestionText.Trim())
+                            questionCommand.Parameters.AddWithValue("@correct_answer", If(_quizQuestions(index).CorrectAnswer = "True", 1, 0))
+                            questionCommand.Parameters.AddWithValue("@question_order", index + 1)
+                            questionCommand.ExecuteNonQuery()
+                        End Using
+                    Next
+
+                    tx.Commit()
+                End Using
+            End Using
+
+            ShowToast("Quiz created successfully.")
             ShowPopup(String.Empty)
+            LoadClass()
 
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub AddQuizQuestion()
+        If _quizQuestions.Count < 20 Then _quizQuestions.Add(New QuizQuestionDraft())
+    End Sub
+
+    Private Sub ArchiveCourseRecord(row As DataRowView)
+        Try
+            EnsureInstructorOwnsClass()
+            If row Is Nothing OrElse row.Row.IsNull("RecordId") Then Throw New ArgumentException("Select a record first.")
+
+            Dim recordId = Convert.ToInt32(row("RecordId"))
+            Dim recordType = Convert.ToString(row("RecordType"))
+            Dim currentState = Convert.ToInt32(row("IsActive"))
+            Dim newState = If(currentState = 1, 0, 1)
+            Dim sql As String
+
+            Select Case recordType
+                Case "material"
+                    sql = "UPDATE learning_materials SET is_active = @active WHERE material_id = @id AND course_id = @course_id"
+                Case "activity"
+                    sql = "UPDATE activities SET is_active = @active WHERE activity_id = @id AND course_id = @course_id"
+                Case "submission"
+                    sql = "UPDATE submissions s INNER JOIN activities a ON a.activity_id = s.activity_id " &
+                          "SET s.is_active = @active WHERE s.submission_id = @id AND a.course_id = @course_id"
+                Case Else
+                    Throw New ArgumentException("This record cannot be archived.")
+            End Select
+
+            Using conn = _connectionFactory.CreateConnection()
+                conn.Open()
+                Using cmd As New MySqlCommand(sql, conn)
+                    cmd.Parameters.AddWithValue("@active", newState)
+                    cmd.Parameters.AddWithValue("@id", recordId)
+                    cmd.Parameters.AddWithValue("@course_id", _courseId)
+                    If cmd.ExecuteNonQuery() = 0 Then Throw New InvalidOperationException("The record was not found.")
+                End Using
+            End Using
+
+            ShowToast(If(newState = 1, "Record restored.", "Record archived."))
+            LoadClass()
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub LoadQuizzes(conn As MySqlConnection, userId As Integer)
+        _quizzes.Clear()
+        Dim quizRows As New List(Of Tuple(Of Integer, String))()
+        Using quizCommand As New MySqlCommand(
+            "SELECT quiz_id, title FROM quizzes WHERE course_id = @course_id AND is_active = 1 ORDER BY created_at DESC", conn)
+            quizCommand.Parameters.AddWithValue("@course_id", _courseId)
+            Using reader = quizCommand.ExecuteReader()
+                While reader.Read()
+                    quizRows.Add(Tuple.Create(reader.GetInt32(0), reader.GetString(1)))
+                End While
+            End Using
+        End Using
+
+        For Each quizRow In quizRows
+            Dim card As New QuizCard With {.QuizId = quizRow.Item1, .Title = quizRow.Item2}
+            Dim questionRows As New List(Of Tuple(Of Integer, String))()
+            Using questionCommand As New MySqlCommand(
+                "SELECT question_id, question_text FROM quiz_questions WHERE quiz_id = @quiz_id ORDER BY question_order", conn)
+                questionCommand.Parameters.AddWithValue("@quiz_id", card.QuizId)
+                Using reader = questionCommand.ExecuteReader()
+                    While reader.Read()
+                        questionRows.Add(Tuple.Create(reader.GetInt32(0), reader.GetString(1)))
+                    End While
+                End Using
+            End Using
+
+            card.Details = questionRows.Count.ToString() & " True or False questions"
+            If _isStudent Then
+                Using resultCommand As New MySqlCommand(
+                    "SELECT score, max_score FROM quiz_results WHERE quiz_id = @quiz_id AND user_id = @user_id AND is_active = 1 LIMIT 1", conn)
+                    resultCommand.Parameters.AddWithValue("@quiz_id", card.QuizId)
+                    resultCommand.Parameters.AddWithValue("@user_id", userId)
+                    Using reader = resultCommand.ExecuteReader()
+                        If reader.Read() Then
+                            card.HasResult = True
+                            card.ResultText = "Score: " & reader.GetInt32(0).ToString() & " / " & reader.GetInt32(1).ToString()
+                        End If
+                    End Using
+                End Using
+
+                If Not card.HasResult Then
+                    For Each questionRow In questionRows
+                        card.Questions.Add(New QuizAnswerItem With {
+                            .QuestionId = questionRow.Item1,
+                            .QuestionText = questionRow.Item2
+                        })
+                    Next
+                    card.ActionText = "Take quiz"
+                Else
+                    card.ActionText = "Completed"
+                End If
+            End If
+
+            _quizzes.Add(card)
+        Next
+        OnPropertyChanged(NameOf(Quizzes))
+    End Sub
+
+    Private Sub SubmitQuiz(quiz As QuizCard)
+        Try
+            If Not _isStudent Then Throw New UnauthorizedAccessException("Only students can submit quizzes.")
+            If quiz Is Nothing OrElse quiz.QuizId <= 0 Then Throw New ArgumentException("Select a quiz first.")
+            If quiz.HasResult Then Throw New InvalidOperationException("This quiz has already been submitted.")
+            If quiz.Questions.Count = 0 OrElse quiz.Questions.Any(Function(question) String.IsNullOrWhiteSpace(question.SelectedAnswer)) Then
+                Throw New ArgumentException("Answer every question before submitting.")
+            End If
+
+            Dim finalScore As Integer
+            Using conn = _connectionFactory.CreateConnection()
+                conn.Open()
+                Using tx = conn.BeginTransaction()
+                    Dim correctAnswers As New Dictionary(Of Integer, Boolean)()
+                    Using answerKeyCommand As New MySqlCommand(
+                        "SELECT question_id, correct_answer FROM quiz_questions WHERE quiz_id = @quiz_id ORDER BY question_order", conn, tx)
+                        answerKeyCommand.Parameters.AddWithValue("@quiz_id", quiz.QuizId)
+                        Using reader = answerKeyCommand.ExecuteReader()
+                            While reader.Read()
+                                correctAnswers(reader.GetInt32(0)) = Convert.ToBoolean(reader.GetValue(1))
+                            End While
+                        End Using
+                    End Using
+
+                    If correctAnswers.Count <> quiz.Questions.Count Then Throw New InvalidOperationException("The quiz questions changed. Reload the class and try again.")
+                    finalScore = quiz.Questions.Where(Function(question) correctAnswers(question.QuestionId) = (question.SelectedAnswer = "True")).Count()
+                    Dim resultId As Long
+                    Using resultCommand As New MySqlCommand(
+                        "INSERT INTO quiz_results (quiz_id, user_id, score, max_score, submitted_at, is_active) " &
+                        "VALUES (@quiz_id, @user_id, @score, @max_score, NOW(), 1)", conn, tx)
+                        resultCommand.Parameters.AddWithValue("@quiz_id", quiz.QuizId)
+                        resultCommand.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
+                        resultCommand.Parameters.AddWithValue("@score", finalScore)
+                        resultCommand.Parameters.AddWithValue("@max_score", quiz.Questions.Count)
+                        resultCommand.ExecuteNonQuery()
+                        resultId = resultCommand.LastInsertedId
+                    End Using
+
+                    For Each answer In quiz.Questions
+                        Dim selectedAnswer = answer.SelectedAnswer = "True"
+                        Using saveAnswerCommand As New MySqlCommand(
+                            "INSERT INTO quiz_answers (result_id, question_id, selected_answer, is_correct) " &
+                            "VALUES (@result_id, @question_id, @selected_answer, @is_correct)", conn, tx)
+                            saveAnswerCommand.Parameters.AddWithValue("@result_id", resultId)
+                            saveAnswerCommand.Parameters.AddWithValue("@question_id", answer.QuestionId)
+                            saveAnswerCommand.Parameters.AddWithValue("@selected_answer", If(selectedAnswer, 1, 0))
+                            saveAnswerCommand.Parameters.AddWithValue("@is_correct", If(correctAnswers(answer.QuestionId) = selectedAnswer, 1, 0))
+                            saveAnswerCommand.ExecuteNonQuery()
+                        End Using
+                    Next
+                    tx.Commit()
+                End Using
+            End Using
+
+            ShowToast("Quiz submitted. Score: " & finalScore.ToString() & " / " & quiz.Questions.Count.ToString())
+            LoadClass()
         Catch ex As Exception
             StatusMessage = ex.Message
         End Try
@@ -1834,7 +2450,7 @@ Public Class ClassDetailsViewModel
                 Throw New ArgumentException("Insert a submission.")
             End If
 
-            StatusMessage = "Submission created successfully."
+            ShowToast("Submission created successfully.")
 
             SubmissionTitle = String.Empty
             SubmissionClass = String.Empty
@@ -1858,6 +2474,15 @@ Public Class ClassDetailsViewModel
             _students.DefaultView.RowFilter =
                 $"Convert([Student], 'System.String') LIKE '%{search}%'"
         End If
+        ApplyStudentSort()
+    End Sub
+
+    Private Sub ApplyStudentSort()
+        If _students Is Nothing Then Return
+
+        Dim sortColumn = If(StudentSortField = "First Name", "FirstName",
+                            If(StudentSortField = "Middle Name", "MiddleName", "LastName"))
+        _students.DefaultView.Sort = sortColumn & " ASC, FirstName ASC, MiddleName ASC, LastName ASC"
     End Sub
 
     Private Sub GradeSubmission(row As DataRowView)
@@ -1881,6 +2506,9 @@ Public Class ClassDetailsViewModel
             If Not Decimal.TryParse(If(GradeScore, String.Empty).Trim(), score) Then
                 Throw New ArgumentException("Enter a valid grade.")
             End If
+            If score < 0D OrElse score > 100D Then
+                Throw New ArgumentException("Grade must be between 0 and 100 percent.")
+            End If
 
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
@@ -1888,11 +2516,12 @@ Public Class ClassDetailsViewModel
                 Using cmd As New MySqlCommand(
                     "UPDATE submissions s " &
                     "INNER JOIN activities a ON a.activity_id = s.activity_id " &
-                    "SET s.grade = @grade, s.status = 'graded' " &
+                    "SET s.grade = @grade, s.status = 'graded', s.is_submitted = 1, s.remarks = @remarks " &
                     "WHERE s.activity_id = @activity_id AND s.user_id = @user_id " &
                     "AND a.course_id = @course_id", conn)
 
                     cmd.Parameters.AddWithValue("@grade", score)
+                    cmd.Parameters.AddWithValue("@remarks", If(String.IsNullOrWhiteSpace(SubmissionRemarks), CType(DBNull.Value, Object), SubmissionRemarks.Trim()))
                     cmd.Parameters.AddWithValue("@activity_id", activityId)
                     cmd.Parameters.AddWithValue("@user_id", userId)
                     cmd.Parameters.AddWithValue("@course_id", _courseId)
@@ -1903,8 +2532,9 @@ Public Class ClassDetailsViewModel
                 End Using
             End Using
 
-            StatusMessage = "Submission graded."
+            ShowToast("Submission graded.")
             GradeScore = String.Empty
+            SubmissionRemarks = String.Empty
 
             LoadClass()
             ShowPopup(String.Empty)
@@ -1954,7 +2584,7 @@ Public Class ClassDetailsViewModel
             End If
 
             Clipboard.SetText(InviteCode)
-            StatusMessage = "Invite code copied."
+            ShowToast("Invite code copied.")
 
         Catch ex As Exception
             StatusMessage = "Unable to copy the invite code: " & ex.Message
@@ -1994,7 +2624,7 @@ Public Class ClassDetailsViewModel
             End Using
 
             CourseIcon = LoadImageFromBytes(imageBytes)
-            StatusMessage = "Course photo saved successfully."
+            ShowToast("Course photo saved successfully.")
 
         Catch ex As Exception
             StatusMessage = "Unable to change the course photo: " & ex.Message
@@ -2004,6 +2634,35 @@ Public Class ClassDetailsViewModel
     Private NotInheritable Class SubmissionFileData
         Public Property FileName As String
         Public Property Data As Byte()
+    End Class
+
+    Public Class QuizQuestionDraft
+        Public Property QuestionText As String
+        Public Property CorrectAnswer As String = "True"
+    End Class
+
+    Public Class QuizAnswerItem
+        Public Property QuestionId As Integer
+        Public Property QuestionText As String
+        Public Property SelectedAnswer As String
+    End Class
+
+    Public Class QuizCard
+        Public Sub New()
+            Questions = New ObservableCollection(Of QuizAnswerItem)()
+            ButtonBackground = Brushes.LightBlue
+            ButtonForeground = Brushes.DarkBlue
+        End Sub
+
+        Public Property QuizId As Integer
+        Public Property Title As String
+        Public Property Details As String
+        Public Property ActionText As String
+        Public Property ResultText As String
+        Public Property HasResult As Boolean
+        Public Property ButtonBackground As Brush
+        Public Property ButtonForeground As Brush
+        Public Property Questions As ObservableCollection(Of QuizAnswerItem)
     End Class
 
 End Class
