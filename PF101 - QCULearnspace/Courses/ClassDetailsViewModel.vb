@@ -58,7 +58,9 @@ Public Class ClassDetailsViewModel
     Private _activityType As String
     Private _activityDueDate As String
     Private _activitySelectedDate As DateTime? = DateTime.Today
-    Private _activityDueTime As String = "11:59 PM"
+    Private _activityDueHour As String = "11"
+    Private _activityDueMinute As String = "59"
+    Private _activityDuePeriod As String = "PM"
     Private _activityMaxScore As String
     Private _activityAttachmentPath As String
     Private _selectedActivityId As Integer?
@@ -76,6 +78,8 @@ Public Class ClassDetailsViewModel
     Private _gradeSearchText As String
     Private _selectedSubmissionActivityId As Integer?
     Private _assignmentSubmissionTitle As String
+    Private _assignmentSubmissions As DataView
+    Private _assignmentSubmissionsVisibility As Visibility = Visibility.Collapsed
     Private _grades As DataTable
     Private _submissionPreviewVisibility As Visibility = Visibility.Collapsed
     Private _submissionPreviewFileName As String
@@ -165,9 +169,8 @@ Public Class ClassDetailsViewModel
             Sub(parameter) OpenActivitySubmissions(TryCast(parameter, DataRowView)),
             Function(parameter) _canManageCourse AndAlso TypeOf parameter Is DataRowView)
 
-        ClearActivitySubmissionFilterCommand = New RelayCommand(
-            Sub(parameter) ClearActivitySubmissionFilter(),
-            Function(parameter) _selectedSubmissionActivityId.HasValue)
+        CloseActivitySubmissionsCommand = New RelayCommand(
+            Sub(parameter) CloseActivitySubmissions())
 
         SubmitAssignmentCommand = New RelayCommand(
             Sub(parameter) SubmitAssignment())
@@ -594,7 +597,7 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property OpenSubmitPopupCommand As RelayCommand
     Public ReadOnly Property OpenGradePopupCommand As RelayCommand
     Public ReadOnly Property OpenActivitySubmissionsCommand As RelayCommand
-    Public ReadOnly Property ClearActivitySubmissionFilterCommand As RelayCommand
+    Public ReadOnly Property CloseActivitySubmissionsCommand As RelayCommand
     Public ReadOnly Property ClosePopupCommand As RelayCommand
 
     Public Event CopyInviteCodeRequested As EventHandler
@@ -651,12 +654,48 @@ Public Class ClassDetailsViewModel
         End Set
     End Property
 
-    Public Property ActivityDueTime As String
+    Public ReadOnly Property ActivityDueHours As IEnumerable(Of String)
         Get
-            Return _activityDueTime
+            Return Enumerable.Range(1, 12).Select(Function(hour) hour.ToString("00"))
+        End Get
+    End Property
+
+    Public ReadOnly Property ActivityDueMinutes As IEnumerable(Of String)
+        Get
+            Return Enumerable.Range(0, 60).Select(Function(minute) minute.ToString("00"))
+        End Get
+    End Property
+
+    Public ReadOnly Property ActivityDuePeriods As IEnumerable(Of String)
+        Get
+            Return {"AM", "PM"}
+        End Get
+    End Property
+
+    Public Property ActivityDueHour As String
+        Get
+            Return _activityDueHour
         End Get
         Set(value As String)
-            SetProperty(_activityDueTime, value)
+            SetProperty(_activityDueHour, value)
+        End Set
+    End Property
+
+    Public Property ActivityDueMinute As String
+        Get
+            Return _activityDueMinute
+        End Get
+        Set(value As String)
+            SetProperty(_activityDueMinute, value)
+        End Set
+    End Property
+
+    Public Property ActivityDuePeriod As String
+        Get
+            Return _activityDuePeriod
+        End Get
+        Set(value As String)
+            SetProperty(_activityDuePeriod, value)
         End Set
     End Property
 
@@ -707,14 +746,17 @@ Public Class ClassDetailsViewModel
             Return _assignmentSubmissionTitle
         End Get
         Private Set(value As String)
-            If SetProperty(_assignmentSubmissionTitle, value) Then OnPropertyChanged(NameOf(AssignmentSubmissionFilterVisibility))
+            SetProperty(_assignmentSubmissionTitle, value)
         End Set
     End Property
 
-    Public ReadOnly Property AssignmentSubmissionFilterVisibility As Visibility
+    Public Property AssignmentSubmissionsVisibility As Visibility
         Get
-            Return If(_selectedSubmissionActivityId.HasValue, Visibility.Visible, Visibility.Collapsed)
+            Return _assignmentSubmissionsVisibility
         End Get
+        Private Set(value As Visibility)
+            If SetProperty(_assignmentSubmissionsVisibility, value) Then OnPropertyChanged(NameOf(AnyPopupVisibility))
+        End Set
     End Property
 
     Public Property CourseMeta As String
@@ -793,6 +835,15 @@ Public Class ClassDetailsViewModel
         Get
             Return If(_submissions Is Nothing, Nothing, _submissions.DefaultView)
         End Get
+    End Property
+
+    Public Property AssignmentSubmissions As DataView
+        Get
+            Return _assignmentSubmissions
+        End Get
+        Private Set(value As DataView)
+            SetProperty(_assignmentSubmissions, value)
+        End Set
     End Property
 
     Public ReadOnly Property NoStudentSubmissionsVisibility As Visibility
@@ -1183,7 +1234,8 @@ Public Class ClassDetailsViewModel
             Return If(Not String.IsNullOrEmpty(_activePopup) OrElse
                       SubmissionPreviewVisibility = Visibility.Visible OrElse
                        CourseFilePreviewVisibility = Visibility.Visible OrElse
-                       QuizScoresVisibility = Visibility.Visible,
+                       QuizScoresVisibility = Visibility.Visible OrElse
+                       AssignmentSubmissionsVisibility = Visibility.Visible,
                       Visibility.Visible,
                       Visibility.Collapsed)
         End Get
@@ -1743,14 +1795,22 @@ Public Class ClassDetailsViewModel
                 Throw New ArgumentException("Enter an assignment title.")
             End If
 
-            Dim dueTime As DateTime
             If Not ActivitySelectedDate.HasValue OrElse ActivitySelectedDate.Value.Date < DateTime.Today Then
                 Throw New ArgumentException("Choose a due date that is today or later.")
             End If
-            If Not DateTime.TryParse(If(ActivityDueTime, String.Empty).Trim(), dueTime) Then
+            Dim hour As Integer
+            Dim minute As Integer
+            If Not Integer.TryParse(ActivityDueHour, hour) OrElse hour < 1 OrElse hour > 12 OrElse
+               Not Integer.TryParse(ActivityDueMinute, minute) OrElse minute < 0 OrElse minute > 59 OrElse
+               (ActivityDuePeriod <> "AM" AndAlso ActivityDuePeriod <> "PM") Then
                 Throw New ArgumentException("Enter a valid due time.")
             End If
-            dueDate = ActivitySelectedDate.Value.Date.Add(dueTime.TimeOfDay)
+            If ActivityDuePeriod = "AM" Then
+                If hour = 12 Then hour = 0
+            ElseIf hour < 12 Then
+                hour += 12
+            End If
+            dueDate = ActivitySelectedDate.Value.Date.AddHours(hour).AddMinutes(minute)
 
             If Not Decimal.TryParse(If(ActivityMaxScore, String.Empty).Trim(), maxScore) OrElse maxScore <= 0 OrElse maxScore > 100 Then
                 Throw New ArgumentException("Maximum score must be between 1 and 100 percent.")
@@ -1776,7 +1836,9 @@ Public Class ClassDetailsViewModel
             ActivityTitle = String.Empty
             ActivityDescription = String.Empty
             ActivitySelectedDate = DateTime.Today
-            ActivityDueTime = "11:59 PM"
+            ActivityDueHour = "11"
+            ActivityDueMinute = "59"
+            ActivityDuePeriod = "PM"
             ActivityMaxScore = "100"
             ActivityAttachmentPath = String.Empty
 
@@ -2128,7 +2190,7 @@ Public Class ClassDetailsViewModel
 
             If dialog.ShowDialog() = True Then
                 IO.File.WriteAllBytes(dialog.FileName, submissionFile.Data)
-            ShowToast("Submission downloaded successfully.")
+                ShowToast("Submission downloaded successfully.")
             End If
         Catch ex As Exception
             StatusMessage = ex.Message
@@ -2235,10 +2297,6 @@ Public Class ClassDetailsViewModel
         search = search.Replace("'", "''")
         Dim filters As New List(Of String)()
 
-        If _canManageCourse AndAlso _selectedSubmissionActivityId.HasValue Then
-            filters.Add("ActivityId = " & _selectedSubmissionActivityId.Value.ToString())
-        End If
-
         If search.Length > 0 Then
             If _canManageCourse Then
                 filters.Add($"Convert([Student], 'System.String') LIKE '%{search}%'")
@@ -2254,23 +2312,25 @@ Public Class ClassDetailsViewModel
         Try
             EnsureInstructorOwnsClass()
             If row Is Nothing OrElse row.Row.IsNull("ID") Then Throw New ArgumentException("Select an assignment first.")
+            If _submissions Is Nothing Then Throw New InvalidOperationException("Submissions could not be loaded.")
 
             _selectedSubmissionActivityId = Convert.ToInt32(row("ID"))
             AssignmentSubmissionTitle = Convert.ToString(row("Title"))
-            SubmissionSearchText = String.Empty
-            ApplySubmissionFilter()
-            ClearActivitySubmissionFilterCommand.NotifyCanExecuteChanged()
-            SelectedTabIndex = 5
+            Dim assignmentView As New DataView(_submissions)
+            assignmentView.RowFilter = "ActivityId = " & _selectedSubmissionActivityId.Value.ToString()
+            AssignmentSubmissions = assignmentView
+            AssignmentSubmissionsVisibility = Visibility.Visible
+            OnPropertyChanged(NameOf(AssignmentSubmissions))
         Catch ex As Exception
             StatusMessage = ex.Message
         End Try
     End Sub
 
-    Private Sub ClearActivitySubmissionFilter()
+    Private Sub CloseActivitySubmissions()
+        AssignmentSubmissionsVisibility = Visibility.Collapsed
         _selectedSubmissionActivityId = Nothing
         AssignmentSubmissionTitle = String.Empty
-        ApplySubmissionFilter()
-        ClearActivitySubmissionFilterCommand.NotifyCanExecuteChanged()
+        AssignmentSubmissions = Nothing
     End Sub
 
     Private Sub ShowPopup(kind As String)

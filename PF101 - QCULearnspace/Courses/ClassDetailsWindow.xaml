@@ -1565,7 +1565,7 @@
                                     Background="#E4E7F0"
                                     Margin="0,14,0,18" />
 
-                            <TextBlock Text="Title"
+                            <TextBlock Text="Title *"
                                        FontWeight="SemiBold"
                                        Margin="0,0,0,8" />
                             <TextBox Style="{StaticResource PopupField}"
@@ -1635,16 +1635,16 @@
                             <TextBox Style="{StaticResource PopupField}"
                                      Text="{Binding MaterialTitle, UpdateSourceTrigger=PropertyChanged}" />
 
-                            <TextBlock Text="Description"
+                            <TextBlock Text="Description *"
                                        FontWeight="SemiBold"
                                        Margin="0,14,0,8" />
                             <TextBox Style="{StaticResource PopupField}"
                                      Text="{Binding MaterialDescription, UpdateSourceTrigger=PropertyChanged}" />
 
-                            <TextBlock Text="File"
+                            <TextBlock Text="File *"
                                        FontWeight="SemiBold"
                                        Margin="0,14,0,8" />
-                            <TextBlock Text="Instructor"
+                            <TextBlock Text="Instructor *"
                                        FontWeight="SemiBold"
                                        Margin="0,14,0,8" />
                             <ComboBox ItemsSource="{Binding InstructorChoices}"
@@ -1716,7 +1716,7 @@
                                     Background="#E4E7F0"
                                     Margin="0,14,0,18" />
 
-                            <TextBlock Text="Title"
+                            <TextBlock Text="Title *"
                                        FontWeight="SemiBold"
                                        Margin="0,0,0,8" />
                             <TextBox Style="{StaticResource PopupField}"
@@ -1730,20 +1730,46 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel>
-                                    <TextBlock Text="Due date"
+                                    <TextBlock Text="Due date *"
                                                FontWeight="SemiBold"
                                                Margin="0,0,0,8" />
                                     <DatePicker SelectedDate="{Binding ActivitySelectedDate, Mode=TwoWay}"
                                                 DisplayDateStart="{Binding EarliestActivityDate, Mode=OneWay}"
                                                 Height="40" />
-                                    <TextBox Style="{StaticResource PopupField}"
-                                             Text="{Binding ActivityDueTime, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="Due time, for example 11:59 PM"
-                                             Margin="0,6,0,0" />
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Grid.Column="0"
+                                                  Height="40"
+                                                  ItemsSource="{Binding ActivityDueHours}"
+                                                  SelectedItem="{Binding ActivityDueHour, Mode=TwoWay}"
+                                                  IsSynchronizedWithCurrentItem="False"
+                                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                  ToolTip="Hour (1–12)" />
+                                        <ComboBox Grid.Column="2"
+                                                  Height="40"
+                                                  ItemsSource="{Binding ActivityDueMinutes}"
+                                                  SelectedItem="{Binding ActivityDueMinute, Mode=TwoWay}"
+                                                  IsSynchronizedWithCurrentItem="False"
+                                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                  ToolTip="Minute (00–59)" />
+                                        <ComboBox Grid.Column="4"
+                                                  Height="40"
+                                                  MinWidth="76"
+                                                  ItemsSource="{Binding ActivityDuePeriods}"
+                                                  SelectedItem="{Binding ActivityDuePeriod, Mode=TwoWay}"
+                                                  IsSynchronizedWithCurrentItem="False"
+                                                  ToolTip="AM or PM" />
+                                    </Grid>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Maximum score (%)"
+                                        <TextBlock Text="Maximum score (%) *"
                                                FontWeight="SemiBold"
                                                Margin="0,0,0,8" />
                                     <TextBox Style="{StaticResource PopupField}"
@@ -1752,7 +1778,7 @@
                                 </StackPanel>
                             </Grid>
 
-                            <TextBlock Text="Instructions (required)"
+                            <TextBlock Text="Instructions *"
                                        FontWeight="SemiBold"
                                        Margin="0,14,0,8" />
                             <TextBox Style="{StaticResource PopupField}"
@@ -1896,7 +1922,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Text="Attach Your File"
+                            <TextBlock Text="Attach Your File (optional if you add a comment)"
                                        FontWeight="SemiBold"
                                        Margin="0,14,0,8" />
 
@@ -1922,7 +1948,7 @@
                                 </Border>
                             </DockPanel>
 
-                            <TextBlock Text="Comment"
+                            <TextBlock Text="Comment (optional if you attach a file)"
                                        FontWeight="SemiBold"
                                        Margin="0,14,0,8" />
 
@@ -1962,6 +1988,11 @@
                                     </Style>
                                 </TextBox.Resources>
                             </TextBox>
+
+                            <TextBlock Text="* Attach a file or enter a comment to submit."
+                                       Foreground="#C0392B"
+                                       FontSize="12"
+                                       Margin="0,6,0,0" />
 
                             <TextBlock Text="{Binding StatusMessage}"
                                        Foreground="#B45309"
@@ -2213,7 +2244,7 @@
                     </StackPanel>
                 </Border>
 
-                <Grid Panel.ZIndex="50"
+                <Grid Panel.ZIndex="200"
                       Background="#99000000"
                       Visibility="{Binding SubmissionPreviewVisibility}">
                     <Border Width="850"
@@ -2403,6 +2434,127 @@
                                 <Button Content="Close"
                                         Style="{StaticResource PopupCancelButton}"
                                         Command="{Binding CloseQuizScoresCommand}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <Grid Panel.ZIndex="80"
+                      Background="#99000000"
+                      Visibility="{Binding AssignmentSubmissionsVisibility}">
+                    <Border Width="1100"
+                            MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}"
+                            MaxHeight="680"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Background="White"
+                            CornerRadius="16"
+                            Padding="24">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0"
+                                       Text="{Binding AssignmentSubmissionTitle, StringFormat='Submissions — {0}'}"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Foreground="#1E246B"
+                                       Margin="0,0,0,16" />
+
+                            <DataGrid Grid.Row="1"
+                                      ItemsSource="{Binding AssignmentSubmissions}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      CanUserResizeRows="False"
+                                      HeadersVisibility="Column"
+                                      GridLinesVisibility="None"
+                                      RowHeaderWidth="0"
+                                      Background="White"
+                                      BorderThickness="0"
+                                      RowHeight="48"
+                                      AlternationCount="2">
+                                <DataGrid.Resources>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="Background" Value="#1E246B" />
+                                        <Setter Property="Foreground" Value="White" />
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                        <Setter Property="Padding" Value="12,10" />
+                                        <Setter Property="BorderBrush" Value="#D5DEEC" />
+                                        <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                    </Style>
+                                    <Style x:Key="AssignmentSubmissionCell" TargetType="DataGridCell">
+                                        <Setter Property="Padding" Value="12,6" />
+                                        <Setter Property="Foreground" Value="#1E246B" />
+                                        <Setter Property="BorderBrush" Value="#D5DEEC" />
+                                        <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                    </Style>
+                                    <Style TargetType="DataGridRow">
+                                        <Setter Property="Background" Value="#F8FAFD" />
+                                        <Setter Property="Foreground" Value="#1E246B" />
+                                        <Style.Triggers>
+                                            <Trigger Property="AlternationIndex" Value="1">
+                                                <Setter Property="Background" Value="#EEF3FA" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGrid.Resources>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Student" Binding="{Binding Student}" Width="1.3*" CellStyle="{StaticResource AssignmentSubmissionCell}" />
+                                    <DataGridTextColumn Header="Activity" Binding="{Binding Assignment}" Width="1.2*" CellStyle="{StaticResource AssignmentSubmissionCell}" />
+                                    <DataGridTextColumn Header="Submitted Date" Binding="{Binding [Submitted At], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}" Width="1.2*" CellStyle="{StaticResource AssignmentSubmissionCell}" />
+                                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="0.8*" CellStyle="{StaticResource AssignmentSubmissionCell}" />
+                                    <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.1*" CellStyle="{StaticResource AssignmentSubmissionCell}" />
+                                    <DataGridTemplateColumn Header="Actions" Width="2.3*">
+                                        <DataGridTemplateColumn.CellStyle>
+                                            <Style TargetType="DataGridCell" BasedOn="{StaticResource AssignmentSubmissionCell}" />
+                                        </DataGridTemplateColumn.CellStyle>
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                    <Button Content="Preview" Command="{Binding DataContext.PreviewSubmissionFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Background="Transparent" Foreground="#1E246B" BorderThickness="0" FontWeight="Bold" Cursor="Hand" Padding="4,0" />
+                                                    <Button Content="{Binding ArchiveAction}" Command="{Binding DataContext.ArchiveCourseRecordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Background="Transparent" Foreground="#1E246B" BorderThickness="0" FontWeight="Bold" Cursor="Hand" Padding="4,0" />
+                                                    <Button Content="Download" Command="{Binding DataContext.DownloadSubmissionFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Background="Transparent" Foreground="#1E246B" BorderThickness="0" FontWeight="Bold" Cursor="Hand" Padding="4,0" />
+                                                    <Button Content="Grade" Command="{Binding DataContext.OpenGradePopupCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Background="Transparent" Foreground="#C38300" BorderThickness="0" FontWeight="Bold" Cursor="Hand" Padding="4,0" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <TextBlock Grid.Row="1"
+                                       Text="No submissions have been received for this assignment yet."
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Foreground="#58627A"
+                                       FontSize="15"
+                                       IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AssignmentSubmissions.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <StackPanel Grid.Row="2"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,18,0,0">
+                                <Button Content="Close"
+                                        Style="{StaticResource PopupCancelButton}"
+                                        Command="{Binding CloseActivitySubmissionsCommand}" />
                             </StackPanel>
                         </Grid>
                     </Border>

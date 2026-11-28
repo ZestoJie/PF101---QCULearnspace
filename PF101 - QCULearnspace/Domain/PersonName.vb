@@ -12,7 +12,7 @@ Public Class PersonName
             Return _firstName
         End Get
         Set(value As String)
-            If SetProperty(_firstName, If(value, String.Empty).Trim()) Then OnPropertyChanged(NameOf(DisplayName))
+            If SetProperty(_firstName, If(value, String.Empty)) Then OnPropertyChanged(NameOf(DisplayName))
         End Set
     End Property
 

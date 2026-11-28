@@ -21,12 +21,12 @@
             <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="Register" FontSize="27" FontWeight="Bold" Foreground="{StaticResource BrandTextBrush}" />
                 <TextBlock Text="Create an account" Foreground="{StaticResource BrandMutedTextBrush}" Margin="0,3,0,15" />
-                <TextBlock Text="First name" FontWeight="SemiBold" /><TextBox x:Name="FirstNameTextBox" Style="{StaticResource FieldBox}" Height="32" Text="{Binding Name.FirstName, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Text="First name *" FontWeight="SemiBold" /><TextBox x:Name="FirstNameTextBox" Style="{StaticResource FieldBox}" Height="32" Text="{Binding Name.FirstName, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Text="Middle name (optional)" FontWeight="SemiBold" Margin="0,6,0,0" /><TextBox x:Name="MiddleNameTextBox" Style="{StaticResource FieldBox}" Height="32" Text="{Binding Name.MiddleName, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Text="Last name" FontWeight="SemiBold" Margin="0,6,0,0" /><TextBox x:Name="LastNameTextBox" Style="{StaticResource FieldBox}" Height="32" Text="{Binding Name.LastName, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Text="Account ID" FontWeight="SemiBold" Margin="0,6,0,0" /><TextBox x:Name="StudentIdTextBox" Style="{StaticResource FieldBox}" Height="32" Text="{Binding StudentId, UpdateSourceTrigger=PropertyChanged}" ToolTip="Enter your assigned ID or access code" />
-                <TextBlock Text="Password" FontWeight="SemiBold" Margin="0,6,0,0" /><PasswordBox x:Name="PasswordBox" Style="{StaticResource FieldBox}" Height="32" local:PasswordBoxBinding.BoundPassword="{Binding Password, Mode=TwoWay}" />
-                <TextBlock Text="Confirm password" FontWeight="SemiBold" Margin="0,6,0,0" /><PasswordBox x:Name="ConfirmBox" Style="{StaticResource FieldBox}" Height="32" local:PasswordBoxBinding.BoundPassword="{Binding ConfirmPassword, Mode=TwoWay}" />
+                <TextBlock Text="Last name *" FontWeight="SemiBold" Margin="0,6,0,0" /><TextBox x:Name="LastNameTextBox" Style="{StaticResource FieldBox}" Height="32" Text="{Binding Name.LastName, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Text="Account ID *" FontWeight="SemiBold" Margin="0,6,0,0" /><TextBox x:Name="StudentIdTextBox" Style="{StaticResource FieldBox}" Height="32" Text="{Binding StudentId, UpdateSourceTrigger=PropertyChanged}" ToolTip="Enter your assigned ID or access code" />
+                <TextBlock Text="Password *" FontWeight="SemiBold" Margin="0,6,0,0" /><PasswordBox x:Name="PasswordBox" Style="{StaticResource FieldBox}" Height="32" local:PasswordBoxBinding.BoundPassword="{Binding Password, Mode=TwoWay}" />
+                <TextBlock Text="Confirm password *" FontWeight="SemiBold" Margin="0,6,0,0" /><PasswordBox x:Name="ConfirmBox" Style="{StaticResource FieldBox}" Height="32" local:PasswordBoxBinding.BoundPassword="{Binding ConfirmPassword, Mode=TwoWay}" />
                 <TextBlock Text="{Binding ErrorMessage}" Foreground="#C0392B" TextWrapping="Wrap" Margin="0,8,0,0" />
                 <Button x:Name="RegisterButton" Content="Register" Style="{StaticResource GoldButton}" Command="{Binding RegisterCommand}" Margin="0,20,0,8" />
                 <Button x:Name="CancelButton" Content="Back to Login" Style="{StaticResource BrandButton}" Command="{Binding CancelCommand}" />

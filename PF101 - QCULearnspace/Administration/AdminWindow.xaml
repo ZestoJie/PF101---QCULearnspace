@@ -658,11 +658,11 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,14">
-                                <TextBlock Text="Student ID" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
+                                <TextBlock Text="Student ID *" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
                                 <TextBox x:Name="ModalStudentIdBox" Style="{StaticResource ModalInputBox}" />
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,14">
-                                <TextBlock Text="First Name" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
+                                <TextBlock Text="First Name *" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
                                 <TextBox x:Name="ModalStudentFirstNameBox" Style="{StaticResource ModalInputBox}" />
                             </StackPanel>
 
@@ -671,7 +671,7 @@
                                 <TextBox x:Name="ModalStudentMiddleNameBox" Style="{StaticResource ModalInputBox}" />
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,14">
-                                <TextBlock Text="Last Name" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
+                                <TextBlock Text="Last Name *" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
                                 <TextBox x:Name="ModalStudentLastNameBox" Style="{StaticResource ModalInputBox}" />
                             </StackPanel>
 
@@ -735,11 +735,11 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,14">
-                                <TextBlock Text="Faculty ID" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
+                                <TextBlock Text="Faculty ID *" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
                                 <TextBox x:Name="ModalFacultyIdBox" Style="{StaticResource ModalInputBox}" />
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,14">
-                                <TextBlock Text="First Name" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
+                                <TextBlock Text="First Name *" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
                                 <TextBox x:Name="ModalFacultyFirstNameBox" Style="{StaticResource ModalInputBox}" />
                             </StackPanel>
 
@@ -748,7 +748,7 @@
                                 <TextBox x:Name="ModalFacultyMiddleNameBox" Style="{StaticResource ModalInputBox}" />
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,14">
-                                <TextBlock Text="Last Name" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
+                                <TextBlock Text="Last Name *" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
                                 <TextBox x:Name="ModalFacultyLastNameBox" Style="{StaticResource ModalInputBox}" />
                             </StackPanel>
 
@@ -803,21 +803,21 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,14">
-                                <TextBlock Text="Course Code" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
+                                <TextBlock Text="Course Code *" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
                                 <TextBox x:Name="ModalCourseCodeBox" Style="{StaticResource ModalInputBox}" />
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,14">
-                                <TextBlock Text="Class Code" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
+                                <TextBlock Text="Class Code *" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
                                 <TextBox x:Name="ModalClassCodeBox" Style="{StaticResource ModalInputBox}" />
                             </StackPanel>
 
                             <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,0,0,14">
-                                <TextBlock Text="Class Name" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
+                                <TextBlock Text="Class Name *" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
                                 <TextBox x:Name="ModalClassNameBox" Style="{StaticResource ModalInputBox}" />
                             </StackPanel>
 
                             <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,14">
-                                <TextBlock Text="Faculty / Instructor" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
+                                <TextBlock Text="Faculty / Instructor *" FontWeight="Bold" Foreground="#101B54" Margin="0,0,0,5" />
                                 <ComboBox x:Name="ModalClassInstructorCombo" Height="38" BorderBrush="#101B54" BorderThickness="1.5" VerticalContentAlignment="Center" Padding="10,0" />
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,14">
