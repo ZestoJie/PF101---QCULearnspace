@@ -105,6 +105,10 @@
             <Setter Property="HorizontalContentAlignment" Value="Left" />
         </Style>
 
+        <Style x:Key="StudentTableCenteredHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource StudentTableHeader}">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+
         <Style x:Key="StudentTableCell" TargetType="DataGridCell">
             <Setter Property="Padding" Value="12,8" />
             <Setter Property="Foreground" Value="#1E246B" />
@@ -115,9 +119,12 @@
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         </Style>
 
+        <Style x:Key="StudentTableCenteredCell" TargetType="DataGridCell" BasedOn="{StaticResource StudentTableCell}">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+
         <Style x:Key="StudentTableText" TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
@@ -125,6 +132,7 @@
             <Setter Property="Background" Value="#F8FAFD" />
             <Setter Property="Foreground" Value="#1E246B" />
             <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="MinHeight" Value="54" />
             <Style.Triggers>
                 <Trigger Property="AlternationIndex" Value="1">
                     <Setter Property="Background" Value="#EEF3FA" />
@@ -565,7 +573,6 @@
                                           HeadersVisibility="Column"
                                            GridLinesVisibility="None"
                                            RowHeaderWidth="0"
-                                           RowHeight="54"
                                            AlternationCount="2"
                                            Background="White"
                                            BorderBrush="#DCE8F7"
@@ -575,11 +582,11 @@
                                          <Style TargetType="DataGridRow" BasedOn="{StaticResource StudentTableRow}" />
                                      </DataGrid.Resources>
                                     <DataGrid.Columns>
-                                         <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="1.2*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
-                                         <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="1.7*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
-                                         <DataGridTextColumn Header="Uploaded" Binding="{Binding Date, StringFormat='{}{0:MMM d, yyyy}'}" Width="1.0*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
-                                         <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.4*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
-                                         <DataGridTemplateColumn Header="Actions" Width="2.3*">
+                                          <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="1.3*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                          <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="2.3*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                          <DataGridTextColumn Header="Uploaded" Binding="{Binding Date, StringFormat='{}{0:MMM d, yyyy}'}" Width="1.0*" HeaderStyle="{StaticResource StudentTableCenteredHeader}" CellStyle="{StaticResource StudentTableCenteredCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                          <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.7*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                          <DataGridTemplateColumn Header="Actions" Width="2.1*">
                                              <DataGridTemplateColumn.CellStyle>
                                                  <Style TargetType="DataGridCell" BasedOn="{StaticResource StudentTableCell}">
                                                      <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -588,9 +595,9 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                        <Button Content="Preview" Command="{Binding DataContext.PreviewCourseFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" />
+                                                        <Button Content="Preview" Style="{StaticResource BrandButton}" Command="{Binding DataContext.PreviewCourseFileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" Padding="10,5" Margin="3,2" />
                                                         <Button Content="{Binding ArchiveAction}" Command="{Binding DataContext.ArchiveCourseRecordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
-                                                        <Button Content="Download" Command="{Binding DataContext.DownloadCourseFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" />
+                                                        <Button Content="Download" Style="{StaticResource GoldButton}" Command="{Binding DataContext.DownloadCourseFileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" Padding="10,5" Margin="3,2" />
                                                     </StackPanel>
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
@@ -762,7 +769,6 @@
                                           HeadersVisibility="Column"
                                            GridLinesVisibility="None"
                                            RowHeaderWidth="0"
-                                           RowHeight="54"
                                            AlternationCount="2"
                                            Background="White"
                                           BorderBrush="#DCE8F7"
@@ -774,13 +780,13 @@
                                          <Style TargetType="DataGridRow" BasedOn="{StaticResource StudentTableRow}" />
                                      </DataGrid.Resources>
                                     <DataGrid.Columns>
-                                         <DataGridTextColumn Header="Assignment" Binding="{Binding Title}" Width="1.2*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
-                                         <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="1.5*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
-                                         <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="0.8*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
-                                         <DataGridTextColumn Header="Due Date" Binding="{Binding [Due Date], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}" Width="1.3*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
-                                         <DataGridTextColumn Header="Maximum (%)" Binding="{Binding [Max Score]}" Width="0.9*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
-                                         <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.3*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
-                                         <DataGridTemplateColumn Header="Actions" Width="3.1*">
+                                          <DataGridTextColumn Header="Assignment" Binding="{Binding Title}" Width="1.3*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                          <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="2.3*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                          <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="0.8*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                          <DataGridTextColumn Header="Due Date" Binding="{Binding [Due Date], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}" Width="1.4*" HeaderStyle="{StaticResource StudentTableCenteredHeader}" CellStyle="{StaticResource StudentTableCenteredCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                          <DataGridTextColumn Header="Maximum (%)" Binding="{Binding [Max Score]}" Width="1.2*" HeaderStyle="{StaticResource StudentTableCenteredHeader}" CellStyle="{StaticResource StudentTableCenteredCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                          <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.6*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                          <DataGridTemplateColumn Header="Actions" Width="2.8*">
                                              <DataGridTemplateColumn.CellStyle>
                                                  <Style TargetType="DataGridCell" BasedOn="{StaticResource StudentTableCell}">
                                                      <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -789,9 +795,9 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                        <Button Content="Details" Command="{Binding DataContext.OpenActivityDetailsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" />
+                                                        <Button Content="Details" Style="{StaticResource BrandButton}" Command="{Binding DataContext.OpenActivityDetailsCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" Padding="10,5" Margin="3,2" />
                                                         <Button Content="{Binding ArchiveAction}" Command="{Binding DataContext.ArchiveCourseRecordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
-                                                        <Button Content="Download" Command="{Binding DataContext.DownloadCourseFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" />
+                                                        <Button Content="Download" Style="{StaticResource GoldButton}" Command="{Binding DataContext.DownloadCourseFileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" Padding="10,5" Margin="3,2" />
                                                         <Button Content="Submissions" Command="{Binding DataContext.OpenActivitySubmissionsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                                                     </StackPanel>
                                                 </DataTemplate>
@@ -972,7 +978,15 @@
                                          CornerRadius="14"
                                          Padding="18"
                                          Visibility="{Binding StudentVisibility}">
-                                     <ListView BorderThickness="0" Background="Transparent" ItemsSource="{Binding Quizzes}">
+                                      <ListView BorderThickness="0" Background="Transparent" ItemsSource="{Binding Quizzes}">
+                                          <ListView.ItemContainerStyle>
+                                              <Style TargetType="ListViewItem">
+                                                  <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                  <Setter Property="Padding" Value="0" />
+                                                  <Setter Property="Margin" Value="0,0,0,8" />
+                                                  <Setter Property="BorderThickness" Value="0" />
+                                              </Style>
+                                          </ListView.ItemContainerStyle>
                                          <ListView.ItemTemplate>
                                                <DataTemplate>
                                                <Grid Margin="0,0,0,12">
@@ -1132,7 +1146,6 @@
                                                   HeadersVisibility="Column"
                                                   GridLinesVisibility="None"
                                                   RowHeaderWidth="0"
-                                                   RowHeight="54"
                                                    AlternationCount="2"
                                                   Background="White"
                                                   BorderBrush="#DCE8F7"
@@ -1144,32 +1157,35 @@
                                             <DataGrid.Columns>
                                                 <DataGridTextColumn Header="Assignment"
                                                                     Binding="{Binding Assignment}"
-                                                                     Width="1.5*"
+                                                                      Width="1.8*"
                                                                      CellStyle="{StaticResource StudentTableCell}"
                                                                      ElementStyle="{StaticResource StudentTableText}" />
                                                 <DataGridTextColumn Header="Submitted"
                                                                     Binding="{Binding [Submitted At], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}"
-                                                                     Width="1.3*"
+                                                                      Width="1.5*"
+                                                                     HeaderStyle="{StaticResource StudentTableCenteredHeader}"
+                                                                     CellStyle="{StaticResource StudentTableCenteredCell}"
+                                                                     ElementStyle="{StaticResource StudentTableText}" />
+                                                 <DataGridTextColumn Header="Status"
+                                                                     Binding="{Binding Status}"
+                                                                     Width="1.0*"
+                                                                     HeaderStyle="{StaticResource StudentTableCenteredHeader}"
+                                                                     CellStyle="{StaticResource StudentTableCenteredCell}"
+                                                                     ElementStyle="{StaticResource StudentTableText}" />
+                                                 <DataGridTextColumn Header="Grade"
+                                                                     Binding="{Binding Grade}"
+                                                                     Width="1.0*"
+                                                                     HeaderStyle="{StaticResource StudentTableCenteredHeader}"
+                                                                     CellStyle="{StaticResource StudentTableCenteredCell}"
+                                                                     ElementStyle="{StaticResource StudentTableText}" />
+                                                 <DataGridTextColumn Header="File"
+                                                                     Binding="{Binding FileName}"
+                                                                     Width="2.0*"
                                                                      CellStyle="{StaticResource StudentTableCell}"
                                                                      ElementStyle="{StaticResource StudentTableText}" />
-                                                <DataGridTextColumn Header="Status"
-                                                                    Binding="{Binding Status}"
-                                                                     Width="*"
-                                                                     CellStyle="{StaticResource StudentTableCell}"
-                                                                     ElementStyle="{StaticResource StudentTableText}" />
-                                                <DataGridTextColumn Header="Grade"
-                                                                    Binding="{Binding Grade}"
-                                                                     Width="*"
-                                                                     CellStyle="{StaticResource StudentTableCell}"
-                                                                     ElementStyle="{StaticResource StudentTableText}" />
-                                                <DataGridTextColumn Header="File"
-                                                                    Binding="{Binding FileName}"
-                                                                     Width="1.5*"
-                                                                     CellStyle="{StaticResource StudentTableCell}"
-                                                                     ElementStyle="{StaticResource StudentTableText}" />
-                                                <DataGridTextColumn Header="Comment"
-                                                                    Binding="{Binding Content}"
-                                                                     Width="2*"
+                                                 <DataGridTextColumn Header="Comment"
+                                                                     Binding="{Binding Content}"
+                                                                     Width="2.8*"
                                                                      CellStyle="{StaticResource StudentTableCell}"
                                                                      ElementStyle="{StaticResource StudentTableText}" />
                                             </DataGrid.Columns>

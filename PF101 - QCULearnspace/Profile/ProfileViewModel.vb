@@ -149,6 +149,7 @@ Public Class ProfileViewModel
         End If
 
         LoadProfilePhoto(user.UserId)
+        user.ProfilePhoto = ProfilePhoto
 
         Try
             Using conn = _connectionFactory.CreateConnection()
@@ -339,6 +340,7 @@ Public Class ProfileViewModel
             File.WriteAllBytes(destination, imageBytes)
 
             LoadProfilePhoto(user.UserId)
+            user.ProfilePhoto = ProfilePhoto
             StatusMessage = "Profile photo updated."
         Catch ex As Exception
             StatusMessage = "Unable to update profile photo: " & ex.Message
@@ -346,43 +348,10 @@ Public Class ProfileViewModel
     End Sub
 
     Private Sub LoadProfilePhoto(userId As Integer)
-        Try
-            Dim photoFolder = GetPhotoFolder()
-
-            If Not Directory.Exists(photoFolder) Then
-                ProfilePhoto = Nothing
-                Return
-            End If
-
-            Dim photoPath = Directory.GetFiles(
-                photoFolder,
-                "profile-" & userId.ToString() & ".*").
-                OrderByDescending(Function(path) File.GetLastWriteTimeUtc(path)).
-                FirstOrDefault()
-
-            If String.IsNullOrWhiteSpace(photoPath) Then
-                ProfilePhoto = Nothing
-                Return
-            End If
-
-            Dim bitmap As New BitmapImage()
-            bitmap.BeginInit()
-            bitmap.CacheOption = BitmapCacheOption.OnLoad
-            bitmap.DecodePixelWidth = 400
-            bitmap.UriSource = New Uri(photoPath, UriKind.Absolute)
-            bitmap.EndInit()
-            bitmap.Freeze()
-
-            ProfilePhoto = bitmap
-        Catch
-            ProfilePhoto = Nothing
-        End Try
+        ProfilePhoto = ProfilePhotoStore.Load(userId)
     End Sub
 
     Private Function GetPhotoFolder() As String
-        Return Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "QCULearnSpace",
-            "ProfilePhotos")
+        Return ProfilePhotoStore.GetPhotoFolder()
     End Function
 End Class

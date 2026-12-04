@@ -1,3 +1,5 @@
+Imports System.Windows.Media
+
 Public Module Session
     Public Property CurrentUser As UserInfo
         Get
@@ -9,10 +11,23 @@ Public Module Session
     End Property
 
     Public Class UserInfo
+        Inherits ObservableObject
+
+        Private _profilePhoto As ImageSource
+
         Public Property UserId As Integer
         Public Property FullName As String
         Public Property Name As PersonName
         Public Property LoginCode As String
         Public Property Role As String
+
+        Public Property ProfilePhoto As ImageSource
+            Get
+                Return _profilePhoto
+            End Get
+            Set(value As ImageSource)
+                SetProperty(_profilePhoto, value)
+            End Set
+        End Property
     End Class
 End Module
