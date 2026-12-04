@@ -29,6 +29,7 @@ Public Class ClassDetailsViewModel
     Private _announcements As DataTable
     Private _activities As DataTable
     Private _submissions As DataTable
+    Private _quizzes As DataTable
     Private _submissionSearchText As String
     Private _createQuizPopupVisibility As Visibility = Visibility.Collapsed
     Private _quizTitle As String
@@ -1642,6 +1643,7 @@ Public Class ClassDetailsViewModel
             OnPropertyChanged(NameOf(Materials))
             OnPropertyChanged(NameOf(Announcements))
             OnPropertyChanged(NameOf(Activities))
+            OnPropertyChanged(NameOf(Quizzes))
             OnPropertyChanged(NameOf(SelectedActivityAttachmentPath))
             OnPropertyChanged(NameOf(Submissions))
             OnPropertyChanged(NameOf(NoStudentSubmissionsVisibility))
