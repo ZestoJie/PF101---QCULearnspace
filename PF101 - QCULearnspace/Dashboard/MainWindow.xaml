@@ -170,11 +170,13 @@
                             <Border Grid.Column="1" Style="{StaticResource PanelCard}" Margin="10,0,0,0">
                                 <Grid>
                                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="220"/></Grid.RowDefinitions>
-                                    <Grid Grid.Row="0" Margin="0,0,0,16"><TextBlock Text="Recent Activities" Style="{StaticResource PanelTitle}"/><Button Content="View All  →" Style="{StaticResource ViewAllButton}" HorizontalAlignment="Right"/></Grid>
+                                    <Grid Grid.Row="0" Margin="0,0,0,16"><TextBlock Text="Recent Activities" Style="{StaticResource PanelTitle}"/><Button Content="View All  →" Style="{StaticResource ViewAllButton}" Command="{Binding AssignmentsCommand}" HorizontalAlignment="Right"/></Grid>
                                     <Grid Grid.Row="1">
-                                        <ItemsControl ItemsSource="{Binding Announcements}">
-                                            <ItemsControl.ItemTemplate><DataTemplate><Border Background="#F5F7FC" CornerRadius="9" Padding="11" Margin="0,0,0,8"><StackPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{StaticResource BrandNavyBrush}" TextWrapping="Wrap"/><TextBlock Text="{Binding CourseName}" Style="{StaticResource PanelSubtitle}" Margin="0,4,0,0"/><TextBlock Text="{Binding Summary}" Style="{StaticResource PanelSubtitle}" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                            <ItemsControl ItemsSource="{Binding Announcements}">
+                                                <ItemsControl.ItemTemplate><DataTemplate><Border Background="#F5F7FC" CornerRadius="9" Padding="11" Margin="0,0,0,8"><StackPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{StaticResource BrandNavyBrush}" TextWrapping="Wrap"/><TextBlock Text="{Binding CourseName}" Style="{StaticResource PanelSubtitle}" Margin="0,4,0,0"/><TextBlock Text="{Binding Summary}" Style="{StaticResource PanelSubtitle}" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
                                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding AnnouncementsEmptyVisibility}">
                                             <TextBlock Text="☷" FontSize="28" Foreground="#C7DDFB" HorizontalAlignment="Center"/>
                                             <TextBlock Text="No recent activities yet." Style="{StaticResource PanelTitle}" FontSize="14" HorizontalAlignment="Center" Margin="0,8,0,0"/>

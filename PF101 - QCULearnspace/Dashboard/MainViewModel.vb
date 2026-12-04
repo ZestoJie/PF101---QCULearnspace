@@ -24,6 +24,7 @@ Public Class MainViewModel
         RegisterCommand = New RelayCommand(Sub(parameter) RaiseEvent RegisterRequested(Me, EventArgs.Empty))
         DashboardCommand = New RelayCommand(Sub(parameter) _navigation.NavigateHome())
         CoursesCommand = New RelayCommand(Sub(parameter) NavigateToCourses())
+        AssignmentsCommand = New RelayCommand(Sub(parameter) NavigateToAssignments())
         ProfileCommand = New RelayCommand(Sub(parameter) ShowProfile())
         OpenCourseCommand = New RelayCommand(Sub(parameter) OpenCourse(TryCast(parameter, CourseSummary)), Function(parameter) TypeOf parameter Is CourseSummary)
         OpenActivityCommand = New RelayCommand(Sub(parameter) OpenActivity(TryCast(parameter, CompletedTaskSummary)), Function(parameter) TypeOf parameter Is CompletedTaskSummary)
@@ -42,6 +43,7 @@ Public Class MainViewModel
     Public ReadOnly Property RegisterCommand As RelayCommand
     Public ReadOnly Property DashboardCommand As RelayCommand
     Public ReadOnly Property CoursesCommand As RelayCommand
+    Public ReadOnly Property AssignmentsCommand As RelayCommand
     Public ReadOnly Property ProfileCommand As RelayCommand
     Public ReadOnly Property OpenCourseCommand As RelayCommand
     Public ReadOnly Property OpenActivityCommand As RelayCommand
@@ -231,6 +233,10 @@ Public Class MainViewModel
 
     Private Sub NavigateToCourses()
         If _session.CurrentUser IsNot Nothing Then _navigation.Navigate(New CoursesWindow())
+    End Sub
+
+    Private Sub NavigateToAssignments()
+        If _session.CurrentUser IsNot Nothing Then _navigation.Navigate(New AssignmentsWindow())
     End Sub
 
     Private Sub OpenCourse(course As CourseSummary)

@@ -35,6 +35,7 @@ Public Class CalendarViewModel
         OpenActivityClassCommand = New RelayCommand(Sub(parameter) OpenActivityClass(TryCast(parameter, CalendarActivity)), Function(parameter) TypeOf parameter Is CalendarActivity)
         SearchEventsCommand = New RelayCommand(Sub(parameter) NavigateToFirstSearchResult(), Function(parameter) FilteredActivities IsNot Nothing AndAlso FilteredActivities.Count > 0)
         OpenSelectedActivityCommand = New RelayCommand(Sub(parameter) OpenSelectedActivity(), Function(parameter) SelectedActivity IsNot Nothing)
+        ToggleQuizzesFilterCommand = New RelayCommand(Sub(parameter) ToggleQuizzesFilter())
 
         Activities = New ObservableCollection(Of CalendarActivity)()
         FilteredActivities = New ObservableCollection(Of CalendarActivity)()
@@ -51,13 +52,14 @@ Public Class CalendarViewModel
     Public ReadOnly Property OpenActivityClassCommand As RelayCommand
     Public ReadOnly Property SearchEventsCommand As RelayCommand
     Public ReadOnly Property OpenSelectedActivityCommand As RelayCommand
+    Public ReadOnly Property ToggleQuizzesFilterCommand As RelayCommand
     Public ReadOnly Property Activities As ObservableCollection(Of CalendarActivity)
     Public ReadOnly Property Days As ObservableCollection(Of CalendarDay)
     Public ReadOnly Property FilteredActivities As ObservableCollection(Of CalendarActivity)
 
     Public ReadOnly Property EventFilters As String()
         Get
-            Return {"All Events", "Announcements", "Upcoming", "Late", "Completed"}
+            Return {"All Events", "Announcements", "Upcoming", "Late", "Completed", "Quizzes"}
         End Get
     End Property
 
@@ -69,6 +71,10 @@ Public Class CalendarViewModel
             If SetProperty(_searchText, value) Then RefreshCalendar()
         End Set
     End Property
+
+    Private Sub ToggleQuizzesFilter()
+        SelectedEventFilter = If(SelectedEventFilter = "Quizzes", "All Events", "Quizzes")
+    End Sub
 
     Public Property SelectedEventFilter As String
         Get
@@ -153,6 +159,35 @@ Public Class CalendarViewModel
                     End Using
                 End Using
 
+                Const quizSql As String = "SELECT q.quiz_id, q.course_id, q.title, q.due_at, c.course_name, " &
+                                          "CASE WHEN @is_instructor = 1 THEN 0 ELSE EXISTS(SELECT 1 FROM quiz_results qr " &
+                                          "WHERE qr.quiz_id = q.quiz_id AND qr.user_id = @user_id AND qr.is_active = 1) END AS IsCompleted " &
+                                          "FROM quizzes q INNER JOIN courses c ON c.course_id = q.course_id " &
+                                          "WHERE q.is_active = 1 AND q.due_at IS NOT NULL AND ((@is_instructor = 1 AND (c.instructor_id = @user_id OR EXISTS (SELECT 1 FROM course_members im WHERE im.course_id = c.course_id AND im.user_id = @user_id AND im.role_in_course = 'instructor'))) OR " &
+                                          "(@is_instructor = 0 AND EXISTS (SELECT 1 FROM course_members cm WHERE cm.course_id = c.course_id AND cm.user_id = @user_id AND cm.role_in_course = 'student'))) " &
+                                          "ORDER BY q.due_at"
+                Using cmd As New MySqlCommand(quizSql, conn)
+                    cmd.Parameters.AddWithValue("@user_id", user.UserId)
+                    cmd.Parameters.AddWithValue("@is_instructor", If(user.Role.Equals("instructor", StringComparison.OrdinalIgnoreCase), 1, 0))
+                    Using reader = cmd.ExecuteReader()
+                        While reader.Read()
+                            Dim dueDate = reader.GetDateTime(3)
+                            Activities.Add(New CalendarActivity With {
+                                .ActivityId = reader.GetInt32(0),
+                                .CourseId = reader.GetInt32(1),
+                                .Title = reader.GetString(2),
+                                .ActivityType = "Quiz",
+                                .DueDate = dueDate,
+                                .DueDateText = dueDate.ToString("dddd, MMMM d, yyyy h:mm tt"),
+                                .TimeText = dueDate.ToString("h:mm tt"),
+                                .CourseName = reader.GetString(4),
+                                .IsCompleted = Convert.ToBoolean(reader.GetValue(5)),
+                                .IsQuiz = True
+                            })
+                        End While
+                    End Using
+                End Using
+
                 Const announcementSql As String = "SELECT an.announcement_id, an.course_id, an.title, an.content, an.created_at, c.course_name " &
                                                   "FROM announcements an INNER JOIN courses c ON c.course_id = an.course_id " &
                                                   "WHERE an.is_active = 1 AND ((@is_instructor = 1 AND (c.instructor_id = @user_id OR EXISTS (SELECT 1 FROM course_members im WHERE im.course_id = c.course_id AND im.user_id = @user_id AND im.role_in_course = 'instructor'))) OR " &
@@ -197,10 +232,12 @@ Public Class CalendarViewModel
             If(item.Description, String.Empty).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
             If(item.CourseName, String.Empty).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
             If(item.ActivityType, String.Empty).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0).ToList()
-        Dim sidebarEvents = visibleEvents.Where(Function(item)
+        Dim filteredEvents = visibleEvents.Where(Function(item)
             Select Case SelectedEventFilter
                 Case "Announcements"
                     Return item.IsAnnouncement
+                Case "Quizzes"
+                    Return item.IsQuiz
                 Case "Upcoming"
                     Return Not item.IsAnnouncement AndAlso Not item.IsCompleted AndAlso item.DueDate >= DateTime.Now
                 Case "Late"
@@ -210,8 +247,8 @@ Public Class CalendarViewModel
                 Case Else
                     Return True
             End Select
-        End Function).OrderBy(Function(eventItem) eventItem.DueDate)
-        For Each item In sidebarEvents
+        End Function).ToList()
+        For Each item In filteredEvents.OrderBy(Function(eventItem) eventItem.DueDate)
             FilteredActivities.Add(item)
         Next
         SearchEventsCommand.NotifyCanExecuteChanged()
@@ -226,7 +263,7 @@ Public Class CalendarViewModel
                 .IsToday = currentDate.Date = DateTime.Today
             }
 
-            For Each activity In visibleEvents.Where(Function(item) item.DueDate.Date = currentDate.Date)
+            For Each activity In filteredEvents.Where(Function(item) item.DueDate.Date = currentDate.Date)
                 day.Events.Add(activity)
             Next
             Days.Add(day)
@@ -243,6 +280,8 @@ Public Class CalendarViewModel
 
         If activity.IsAnnouncement Then
             _navigation.Navigate(New ClassDetailsWindow(activity.CourseId, Nothing, 2))
+        ElseIf activity.IsQuiz Then
+            _navigation.Navigate(New ClassDetailsWindow(activity.CourseId, initialTabIndex:=4))
         Else
             _navigation.Navigate(New ClassDetailsWindow(activity.CourseId, activity.ActivityId, 3))
         End If
@@ -276,6 +315,8 @@ Public Class CalendarViewModel
         If SelectedActivity Is Nothing Then Return
         If SelectedActivity.IsAnnouncement Then
             _navigation.Navigate(New ClassDetailsWindow(SelectedActivity.CourseId))
+        ElseIf SelectedActivity.IsQuiz Then
+            _navigation.Navigate(New ClassDetailsWindow(SelectedActivity.CourseId, initialTabIndex:=4))
         Else
             _navigation.Navigate(New ClassDetailsWindow(SelectedActivity.CourseId, SelectedActivity.ActivityId))
         End If
@@ -297,6 +338,7 @@ Public Class CalendarActivity
     Public Property TimeText As String
     Public Property CourseName As String
     Public Property IsAnnouncement As Boolean
+    Public Property IsQuiz As Boolean
     Public Property IsCompleted As Boolean
 
     Public Property IsSelected As Boolean
