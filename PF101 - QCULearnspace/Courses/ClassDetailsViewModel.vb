@@ -92,6 +92,7 @@ Public Class ClassDetailsViewModel
     Private _previewSubmissionId As Integer
     Private _materialSearchText As String
     Private _activitySearchText As String
+    Private _activityStatusFilter As String = String.Empty
     Private _courseFilePreviewVisibility As Visibility = Visibility.Collapsed
     Private _courseFilePreviewFileName As String
     Private _courseFilePreviewImage As ImageSource
@@ -205,6 +206,9 @@ Public Class ClassDetailsViewModel
         PreviewCourseFileCommand = New RelayCommand(
             Sub(parameter) PreviewCourseFile(TryCast(parameter, DataRowView)),
             Function(parameter) TypeOf parameter Is DataRowView)
+        OpenActivityDetailsCommand = New RelayCommand(
+            Sub(parameter) OpenActivityDetails(TryCast(parameter, DataRowView)),
+            Function(parameter) TypeOf parameter Is DataRowView)
         DownloadCourseFileCommand = New RelayCommand(
             Sub(parameter) DownloadCourseFile(TryCast(parameter, DataRowView)),
             Function(parameter) TypeOf parameter Is DataRowView)
@@ -244,6 +248,9 @@ Public Class ClassDetailsViewModel
         OpenSelectedActivityAttachmentCommand = New RelayCommand(
             Sub(parameter) OpenActivityAttachment(SelectedActivityAttachmentPath),
             Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivityAttachmentPath))
+        PreviewSelectedActivityAttachmentCommand = New RelayCommand(
+            Sub(parameter) PreviewCourseFilePath(SelectedActivityAttachmentPath),
+            Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivityAttachmentPath))
 
         OpenSelectedSubmissionFileCommand = New RelayCommand(
             Sub(parameter) OpenSelectedStudentSubmissionFile(),
@@ -260,6 +267,9 @@ Public Class ClassDetailsViewModel
         OpenAssignmentPopupCommand = New RelayCommand(
             Sub(parameter) ShowPopup("assignment"),
             Function(parameter) _canManageCourse)
+
+        SetActivityStatusFilterCommand = New RelayCommand(
+            Sub(parameter) SetActivityStatusFilter(Convert.ToString(parameter)))
 
         OpenSubmitPopupCommand = New RelayCommand(
             Sub(parameter) ShowPopup("submit"),
@@ -285,6 +295,14 @@ Public Class ClassDetailsViewModel
             Dim recordType = Convert.ToString(row("RecordType"))
             Dim pathColumn = If(recordType = "material", "FilePath", "AttachmentPath")
             Dim path = If(row.Row.IsNull(pathColumn), String.Empty, Convert.ToString(row(pathColumn)))
+            PreviewCourseFilePath(path)
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub PreviewCourseFilePath(path As String)
+        Try
             If String.IsNullOrWhiteSpace(path) Then Throw New InvalidOperationException("No file is attached to this record.")
 
             _courseFilePreviewPath = path
@@ -311,6 +329,19 @@ Public Class ClassDetailsViewModel
 
             CourseFilePreviewVisibility = Visibility.Visible
             OnPropertyChanged(NameOf(AnyPopupVisibility))
+        Catch ex As Exception
+            StatusMessage = ex.Message
+        End Try
+    End Sub
+
+    Private Sub OpenActivityDetails(row As DataRowView)
+        Try
+            If row Is Nothing OrElse row.Row.IsNull("ID") Then
+                Throw New ArgumentException("Select an assignment first.")
+            End If
+
+            SelectedActivityId = Convert.ToInt32(row("ID"))
+            ShowPopup("submit")
         Catch ex As Exception
             StatusMessage = ex.Message
         End Try
@@ -382,9 +413,28 @@ Public Class ClassDetailsViewModel
     Private Sub ApplyActivityFilter()
         If _activities Is Nothing Then Return
         Dim search = If(ActivitySearchText, String.Empty).Trim().Replace("'", "''")
-        _activities.DefaultView.RowFilter = If(search.Length = 0,
-            String.Empty,
-            $"Convert([Title], 'System.String') LIKE '%{search}%' OR Convert([Description], 'System.String') LIKE '%{search}%' OR Convert([Type], 'System.String') LIKE '%{search}%' OR Convert([FileName], 'System.String') LIKE '%{search}%'")
+        Dim filters As New List(Of String)()
+
+        If search.Length > 0 Then
+            filters.Add($"(Convert([Title], 'System.String') LIKE '%{search}%' OR Convert([Description], 'System.String') LIKE '%{search}%' OR Convert([Type], 'System.String') LIKE '%{search}%' OR Convert([FileName], 'System.String') LIKE '%{search}%')")
+        End If
+
+        Dim dueDate = DateTime.Now.ToString("MM/dd/yyyy HH:mm:ss", Globalization.CultureInfo.InvariantCulture)
+        Select Case _activityStatusFilter
+            Case "Upcoming"
+                filters.Add($"[Due Date] IS NOT NULL AND [Due Date] >= #{dueDate}# AND [IsCompleted] = false")
+            Case "Past Due"
+                filters.Add($"[Due Date] IS NOT NULL AND [Due Date] < #{dueDate}# AND [IsCompleted] = false")
+            Case "Completed"
+                filters.Add("[IsCompleted] = true")
+        End Select
+
+        _activities.DefaultView.RowFilter = String.Join(" AND ", filters)
+    End Sub
+
+    Private Sub SetActivityStatusFilter(status As String)
+        _activityStatusFilter = If(_activityStatusFilter = status, String.Empty, status)
+        ApplyActivityFilter()
     End Sub
 
     Public ReadOnly Property CopyInviteCodeCommand As RelayCommand
@@ -579,7 +629,9 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property GradeSubmissionCommand As RelayCommand
     Public ReadOnly Property OpenActivityAttachmentCommand As RelayCommand
     Public ReadOnly Property PreviewCourseFileCommand As RelayCommand
+    Public ReadOnly Property OpenActivityDetailsCommand As RelayCommand
     Public ReadOnly Property DownloadCourseFileCommand As RelayCommand
+    Public ReadOnly Property SetActivityStatusFilterCommand As RelayCommand
     Public ReadOnly Property DownloadCoursePreviewFileCommand As RelayCommand
     Public ReadOnly Property CloseCourseFilePreviewCommand As RelayCommand
     Public ReadOnly Property OpenSubmissionFileCommand As RelayCommand
@@ -590,6 +642,7 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property DownloadPreviewSubmissionFileCommand As RelayCommand
     Public ReadOnly Property CloseSubmissionPreviewCommand As RelayCommand
     Public ReadOnly Property OpenSelectedActivityAttachmentCommand As RelayCommand
+    Public ReadOnly Property PreviewSelectedActivityAttachmentCommand As RelayCommand
     Public ReadOnly Property OpenSelectedSubmissionFileCommand As RelayCommand
     Public ReadOnly Property OpenMaterialPopupCommand As RelayCommand
     Public ReadOnly Property OpenAnnouncementPopupCommand As RelayCommand
@@ -1057,6 +1110,7 @@ Public Class ClassDetailsViewModel
                 NotifySelectedActivitySubmissionProperties()
                 RefreshRoleCommands()
                 OpenSelectedActivityAttachmentCommand.NotifyCanExecuteChanged()
+                PreviewSelectedActivityAttachmentCommand.NotifyCanExecuteChanged()
                 OpenSelectedSubmissionFileCommand.NotifyCanExecuteChanged()
 
                 If _isStudent AndAlso SelectedActivityId.HasValue Then
@@ -1262,6 +1316,12 @@ Public Class ClassDetailsViewModel
     Public ReadOnly Property SubmitPopupVisibility As Visibility
         Get
             Return PopupVisibility("submit")
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivityPopupTitle As String
+        Get
+            Return If(_isStudent, "Submit Assignment", "Assignment Details")
         End Get
     End Property
 
@@ -1528,8 +1588,11 @@ Public Class ClassDetailsViewModel
                     "SELECT activity_id AS ID, activity_id AS RecordId, 'activity' AS RecordType, is_active AS IsActive, " &
                     "IF(is_active = 1, 'Archive', 'Restore') AS ArchiveAction, title AS Title, " &
                     "description AS Description, type AS Type, due_date AS 'Due Date', " &
-                    "CONCAT(max_score, '%') AS 'Max Score', attachment_path AS AttachmentPath " &
-                    "FROM activities WHERE course_id = @course_id AND is_active = " & activeFlag.ToString() & " ORDER BY due_date")
+                    "CONCAT(max_score, '%') AS 'Max Score', attachment_path AS AttachmentPath, " &
+                    "EXISTS (SELECT 1 FROM submissions s WHERE s.activity_id = activities.activity_id " &
+                    "AND s.user_id = @user_id AND s.is_active = 1 " &
+                    "AND (s.is_submitted = 1 OR s.submitted_at IS NOT NULL OR LOWER(COALESCE(s.status, '')) IN ('submitted', 'graded', 'late'))) AS IsCompleted " &
+                    "FROM activities WHERE course_id = @course_id AND is_active = " & activeFlag.ToString() & " ORDER BY due_date", user.UserId)
 
                 If Not _activities.Columns.Contains("FileName") Then _activities.Columns.Add("FileName", GetType(String))
                 For Each activityRow As DataRow In _activities.Rows
@@ -2344,8 +2407,8 @@ Public Class ClassDetailsViewModel
                 End If
 
             Case "submit"
-                If Not _isStudent Then
-                    StatusMessage = "Only enrolled students can submit assignments."
+                If Not _isStudent AndAlso Not _canManageCourse Then
+                    StatusMessage = "Only enrolled students and class instructors can view assignment details."
                     Return
                 End If
 

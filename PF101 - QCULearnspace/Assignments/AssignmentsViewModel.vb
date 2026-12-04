@@ -1,5 +1,6 @@
 
 Imports System.Collections.ObjectModel
+Imports System.Windows
 Imports MySql.Data.MySqlClient
 
 Public Class AssignmentsViewModel
@@ -10,6 +11,7 @@ Public Class AssignmentsViewModel
     Private ReadOnly _navigation As INavigationService
     Private _selectedCategory As String = "Upcoming"
     Private _selectedAssignment As StudentAssignment
+    Private _assignmentDetailsVisibility As Visibility = Visibility.Collapsed
     Private ReadOnly _filteredAssignments As ObservableCollection(Of StudentAssignment)
 
     Public Sub New(connectionFactory As IDbConnectionFactory,
@@ -27,6 +29,11 @@ Public Class AssignmentsViewModel
         OpenSelectedAssignmentCommand = New RelayCommand(
             Sub(parameter) OpenSelectedAssignment(),
             Function(parameter) SelectedAssignment IsNot Nothing)
+        OpenAssignmentDetailsCommand = New RelayCommand(
+            Sub(parameter) OpenAssignmentDetails(TryCast(parameter, StudentAssignment)),
+            Function(parameter) TypeOf parameter Is StudentAssignment)
+        CloseAssignmentDetailsCommand = New RelayCommand(
+            Sub(parameter) AssignmentDetailsVisibility = Visibility.Collapsed)
 
         LoadAssignments()
     End Sub
@@ -34,6 +41,17 @@ Public Class AssignmentsViewModel
     Public ReadOnly Property Assignments As ObservableCollection(Of StudentAssignment)
     Public ReadOnly Property SelectCategoryCommand As RelayCommand
     Public ReadOnly Property OpenSelectedAssignmentCommand As RelayCommand
+    Public ReadOnly Property OpenAssignmentDetailsCommand As RelayCommand
+    Public ReadOnly Property CloseAssignmentDetailsCommand As RelayCommand
+
+    Public Property AssignmentDetailsVisibility As Visibility
+        Get
+            Return _assignmentDetailsVisibility
+        End Get
+        Private Set(value As Visibility)
+            SetProperty(_assignmentDetailsVisibility, value)
+        End Set
+    End Property
 
     Public ReadOnly Property FilteredAssignments As ObservableCollection(Of StudentAssignment)
         Get
@@ -80,8 +98,16 @@ Public Class AssignmentsViewModel
            category = "Past Due" OrElse
            category = "Completed" Then
 
+            AssignmentDetailsVisibility = Visibility.Collapsed
             SelectedCategory = category
         End If
+    End Sub
+
+    Private Sub OpenAssignmentDetails(assignment As StudentAssignment)
+        If assignment Is Nothing Then Return
+
+        SelectedAssignment = assignment
+        AssignmentDetailsVisibility = Visibility.Visible
     End Sub
 
     Private Sub LoadAssignments()
