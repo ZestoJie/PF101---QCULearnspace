@@ -3,6 +3,30 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PF101___QCULearnspace"
              Background="{StaticResource BrandBackgroundBrush}">
+    <UserControl.Resources>
+        <Style x:Key="QuizzesDataGrid" TargetType="DataGrid">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="GridLinesVisibility" Value="Horizontal" />
+            <Setter Property="HeadersVisibility" Value="Column" />
+            <Setter Property="RowHeight" Value="52" />
+            <Setter Property="ColumnHeaderHeight" Value="42" />
+            <Setter Property="HorizontalGridLinesBrush" Value="#E7EAF2" />
+            <Setter Property="VerticalGridLinesBrush" Value="Transparent" />
+        </Style>
+        <Style x:Key="QuizzesHeader" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#F4F6FA" />
+            <Setter Property="Foreground" Value="{StaticResource BrandNavyBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style x:Key="QuizzesCell" TargetType="DataGridCell">
+            <Setter Property="Padding" Value="12,7" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="215" />
@@ -21,50 +45,58 @@
                                    PageTitle="Quizzes"
                                    PageSubtitle="Track your quizzes and results" />
 
-            <Grid Grid.Row="1" Margin="26">
+            <Grid Grid.Row="1" Margin="28,24,28,26">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,18">
                     <Button Content="Upcoming"
                             Command="{Binding SelectCategoryCommand}"
                             CommandParameter="Upcoming"
                             Style="{StaticResource GoldButton}"
-                            Margin="0,0,8,0" />
+                             Padding="20,10"
+                             Margin="0,0,10,0" />
                     <Button Content="Past Due"
                             Command="{Binding SelectCategoryCommand}"
                             CommandParameter="Past Due"
                             Style="{StaticResource GoldButton}"
-                            Margin="0,0,8,0" />
+                             Padding="20,10"
+                             Margin="0,0,10,0" />
                     <Button Content="Completed"
                             Command="{Binding SelectCategoryCommand}"
                             CommandParameter="Completed"
-                            Style="{StaticResource GoldButton}" />
+                            Style="{StaticResource GoldButton}"
+                            Padding="20,10" />
                 </StackPanel>
 
-                <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="12">
+                <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="0">
                     <Grid>
                         <DataGrid ItemsSource="{Binding FilteredQuizzes}"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True"
-                                  CanUserAddRows="False">
+                                  CanUserAddRows="False"
+                                  SelectionMode="Single"
+                                  Style="{StaticResource QuizzesDataGrid}"
+                                  ColumnHeaderStyle="{StaticResource QuizzesHeader}"
+                                  CellStyle="{StaticResource QuizzesCell}">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Quiz" Binding="{Binding Title}" Width="*" />
                                 <DataGridTextColumn Header="Class" Binding="{Binding CourseName}" Width="*" />
                                 <DataGridTextColumn Header="Due" Binding="{Binding DueDateText}" Width="160" />
                                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="130" />
                                 <DataGridTextColumn Header="Score" Binding="{Binding Score}" Width="100" />
-                                <DataGridTemplateColumn Header="Actions" Width="140">
+                                <DataGridTemplateColumn Header="Actions" Width="150">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Button Content="Open Quiz"
                                                     Command="{Binding DataContext.OpenQuizCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                     CommandParameter="{Binding}"
-                                                    Style="{StaticResource GoldButton}"
-                                                    Margin="4,2" />
+                                                     Style="{StaticResource GoldButton}"
+                                                     Padding="12,7"
+                                                     Margin="4,3" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>

@@ -27,4 +27,8 @@
     <None Update="Assets\SplashLogo.png" Condition="Exists('Assets\SplashLogo.png')" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="NewFolder\" />
+  </ItemGroup>
+
 </Project>
