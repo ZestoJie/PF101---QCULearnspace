@@ -40,6 +40,28 @@
             <Setter Property="MinWidth" Value="100" />
         </Style>
 
+        <Style x:Key="AssignmentStatusButton" TargetType="Button">
+            <Setter Property="Background" Value="#FFB900" />
+            <Setter Property="Foreground" Value="#080D4B" />
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="Height" Value="47" />
+            <Setter Property="MinWidth" Value="130" />
+            <Setter Property="Padding" Value="18,0" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="PopupField" TargetType="TextBox">
             <Setter Property="Height" Value="40" />
             <Setter Property="Padding" Value="10,6" />
@@ -635,6 +657,7 @@
                             <Grid Margin="10">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
 
@@ -656,7 +679,26 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <DataGrid Grid.Row="1"
+                                <StackPanel Grid.Row="1"
+                                            Orientation="Horizontal"
+                                            Margin="0,0,0,14"
+                                            Visibility="{Binding StudentVisibility}">
+                                    <Button Content="Upcoming"
+                                            Style="{StaticResource AssignmentStatusButton}"
+                                            Command="{Binding SetActivityStatusFilterCommand}"
+                                            CommandParameter="Upcoming" />
+                                    <Button Content="Past Due"
+                                            Style="{StaticResource AssignmentStatusButton}"
+                                            Command="{Binding SetActivityStatusFilterCommand}"
+                                            CommandParameter="Past Due" />
+                                    <Button Content="Completed"
+                                            Style="{StaticResource AssignmentStatusButton}"
+                                            Margin="0"
+                                            Command="{Binding SetActivityStatusFilterCommand}"
+                                            CommandParameter="Completed" />
+                                </StackPanel>
+
+                                <DataGrid Grid.Row="2"
                                           ItemsSource="{Binding Activities}"
                                           AutoGenerateColumns="False"
                                           IsReadOnly="True"
@@ -678,7 +720,7 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                        <Button Content="Preview" Command="{Binding DataContext.PreviewCourseFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" />
+                                                        <Button Content="Details" Command="{Binding DataContext.OpenActivityDetailsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" />
                                                         <Button Content="{Binding ArchiveAction}" Command="{Binding DataContext.ArchiveCourseRecordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                                                         <Button Content="Download" Command="{Binding DataContext.DownloadCourseFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" />
                                                         <Button Content="Submissions" Command="{Binding DataContext.OpenActivitySubmissionsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
@@ -1842,14 +1884,20 @@
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <TextBlock Text="Submit Assignment"
+                            <TextBlock Text="{Binding SelectedActivityPopupTitle}"
                                        FontSize="24"
                                        FontWeight="Bold"
                                        Foreground="#1E246B" />
                             <TextBlock Text="Review the assignment posted by your instructor, then upload your completed work."
                                        Foreground="{StaticResource BrandMutedTextBrush}"
                                        TextWrapping="Wrap"
-                                       Margin="0,6,0,0" />
+                                       Margin="0,6,0,0"
+                                       Visibility="{Binding StudentVisibility}" />
+                            <TextBlock Text="Review the assignment details and instructor-provided file."
+                                       Foreground="{StaticResource BrandMutedTextBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,6,0,0"
+                                       Visibility="{Binding InstructorVisibility}" />
 
                             <Border Height="1"
                                     Background="#E4E7F0"
@@ -1879,10 +1927,15 @@
                                     <TextBlock Text="{Binding SelectedActivityAttachmentName}"
                                                TextWrapping="Wrap"
                                                Margin="0,4,0,8" />
-                                    <Button Content="Open instructor's assignment file"
-                                            Command="{Binding OpenSelectedActivityAttachmentCommand}"
-                                            HorizontalAlignment="Left"
-                                            Style="{StaticResource BrandButton}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Open instructor's assignment file"
+                                                Command="{Binding OpenSelectedActivityAttachmentCommand}"
+                                                Style="{StaticResource BrandButton}"
+                                                Margin="0,0,8,0" />
+                                        <Button Content="Preview"
+                                                Command="{Binding PreviewSelectedActivityAttachmentCommand}"
+                                                Style="{StaticResource BrandButton}" />
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
 
@@ -1924,9 +1977,10 @@
 
                             <TextBlock Text="Attach Your File (optional if you add a comment)"
                                        FontWeight="SemiBold"
-                                       Margin="0,14,0,8" />
+                                       Margin="0,14,0,8"
+                                       Visibility="{Binding StudentVisibility}" />
 
-                            <DockPanel>
+                            <DockPanel Visibility="{Binding StudentVisibility}">
                                 <Button DockPanel.Dock="Right"
                                         Content="Browse"
                                         Click="BrowseSubmission_Click"
@@ -1950,14 +2004,16 @@
 
                             <TextBlock Text="Comment (optional if you attach a file)"
                                        FontWeight="SemiBold"
-                                       Margin="0,14,0,8" />
+                                       Margin="0,14,0,8"
+                                       Visibility="{Binding StudentVisibility}" />
 
                             <TextBox Style="{StaticResource PopupField}"
                                      Height="90"
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      VerticalContentAlignment="Top"
-                                     Text="{Binding SubmissionContent, UpdateSourceTrigger=PropertyChanged}">
+                                     Text="{Binding SubmissionContent, UpdateSourceTrigger=PropertyChanged}"
+                                     Visibility="{Binding StudentVisibility}">
                                 <TextBox.Resources>
                                     <Style TargetType="TextBox">
                                         <Setter Property="Template">
@@ -1992,7 +2048,8 @@
                             <TextBlock Text="* Attach a file or enter a comment to submit."
                                        Foreground="#C0392B"
                                        FontSize="12"
-                                       Margin="0,6,0,0" />
+                                       Margin="0,6,0,0"
+                                       Visibility="{Binding StudentVisibility}" />
 
                             <TextBlock Text="{Binding StatusMessage}"
                                        Foreground="#B45309"
@@ -2005,11 +2062,19 @@
                                 <Button Content="Cancel"
                                         Style="{StaticResource PopupCancelButton}"
                                         Command="{Binding ClosePopupCommand}"
-                                        Margin="0,0,10,0" />
+                                        Margin="0,0,10,0"
+                                        Visibility="{Binding StudentVisibility}" />
+
+                                <Button Content="Close"
+                                        Style="{StaticResource PopupCancelButton}"
+                                        Command="{Binding ClosePopupCommand}"
+                                        Margin="0,0,10,0"
+                                        Visibility="{Binding InstructorVisibility}" />
 
                                 <Button Content="Submit"
                                         Style="{StaticResource PopupPrimaryButton}"
-                                        Command="{Binding SubmitAssignmentCommand}" />
+                                        Command="{Binding SubmitAssignmentCommand}"
+                                        Visibility="{Binding StudentVisibility}" />
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>

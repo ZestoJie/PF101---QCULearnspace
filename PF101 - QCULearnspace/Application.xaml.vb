@@ -1,7 +1,16 @@
 ﻿Partial Public Class App
     Inherits System.Windows.Application
 
+    Private _singleInstanceMutex As Threading.Mutex
+
     Private Async Sub Application_Startup(sender As Object, e As StartupEventArgs)
+        Dim isFirstInstance As Boolean
+        _singleInstanceMutex = New Threading.Mutex(True, "Local\QCULearnspace.SingleInstance", isFirstInstance)
+        If Not isFirstInstance Then
+            Shutdown()
+            Return
+        End If
+
         AddHandler DispatcherUnhandledException, Sub(s, args)
                                                      System.Windows.MessageBox.Show(
                                                          "Unexpected error: " & args.Exception.Message & vbCrLf & vbCrLf &
@@ -28,6 +37,14 @@
         splash.Close()
         shell.IsEnabled = True
         shell.Activate()
+    End Sub
+
+    Protected Overrides Sub OnExit(e As ExitEventArgs)
+        If _singleInstanceMutex IsNot Nothing Then
+            _singleInstanceMutex.Dispose()
+            _singleInstanceMutex = Nothing
+        End If
+        MyBase.OnExit(e)
     End Sub
 
 End Class
