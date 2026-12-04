@@ -2102,9 +2102,17 @@
                         <TextBlock Text="Title *" FontWeight="SemiBold" Margin="0,0,0,6" />
                         <TextBox Style="{StaticResource PopupField}"
                                  Text="{Binding QuizTitle, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="Deadline (optional)" FontWeight="SemiBold" Margin="0,12,0,6" />
+                        <DatePicker SelectedDate="{Binding QuizDueDate, Mode=TwoWay}"
+                                    Height="40"
+                                    ToolTip="The quiz is due at 11:59 PM on the selected date." />
+                        <TextBlock Text="The quiz is due at 11:59 PM on the selected date."
+                                   FontSize="11"
+                                   Foreground="#58627A"
+                                   Margin="0,4,0,0" />
                         <TextBlock Text="Add up to 20 True or False questions. Question text and correct answer are required (*)."
                                    TextWrapping="Wrap" Margin="0,12,0,6" Foreground="#58627A" />
-                        <ScrollViewer MaxHeight="390" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding QuizQuestions}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>

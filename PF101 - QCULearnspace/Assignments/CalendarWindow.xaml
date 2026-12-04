@@ -252,12 +252,6 @@
                                           VerticalContentAlignment="Center" />
                             </Grid>
 
-                            <Button Content="Quizzes Only"
-                                    Command="{Binding ToggleQuizzesFilterCommand}"
-                                    Style="{StaticResource GoldButton}"
-                                    HorizontalAlignment="Left"
-                                    Margin="0,0,0,10" />
-
                             <ScrollViewer MaxHeight="360"
                                           VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled">
