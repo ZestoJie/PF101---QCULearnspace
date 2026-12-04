@@ -193,6 +193,9 @@
                                                                         <DataTrigger Binding="{Binding IsAnnouncement}" Value="True">
                                                                             <Setter Property="Background" Value="#FFF1C2" />
                                                                         </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsQuiz}" Value="True">
+                                                                        <Setter Property="Background" Value="#E9D5FF" />
+                                                                    </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
                                                             </Button.Style>
@@ -249,6 +252,12 @@
                                           VerticalContentAlignment="Center" />
                             </Grid>
 
+                            <Button Content="Quizzes Only"
+                                    Command="{Binding ToggleQuizzesFilterCommand}"
+                                    Style="{StaticResource GoldButton}"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,0,0,10" />
+
                             <ScrollViewer MaxHeight="360"
                                           VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled">
@@ -298,6 +307,9 @@
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding IsAnnouncement}" Value="True">
                                                                     <Setter Property="Background" Value="#FFF1C2" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsQuiz}" Value="True">
+                                                                    <Setter Property="Background" Value="#E9D5FF" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -374,6 +386,11 @@
                             <StackPanel Orientation="Horizontal">
                                 <Ellipse Width="12" Height="12" Fill="#8FB6EF" Margin="0,0,8,0" />
                                 <TextBlock Text="Assignment deadline" Foreground="{StaticResource BrandTextBrush}" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Ellipse Width="12" Height="12" Fill="#E9D5FF" Margin="0,0,8,0" />
+                                <TextBlock Text="Quiz" Foreground="{StaticResource BrandTextBrush}" />
                             </StackPanel>
                         </StackPanel>
                     </Border>

@@ -22,6 +22,7 @@
                 <Button x:Name="ClassesButton" Content="▣   My Classes" Tag="Classes" Style="{StaticResource SidebarButton}" Click="Classes_Click" />
                 <Button x:Name="CalendarButton" Content="▦   Calendar" Tag="Calendar" Style="{StaticResource SidebarButton}" Click="Calendar_Click" />
                 <Button x:Name="AssignmentsButton" Content="✓   Assignments" Tag="Assignments" Style="{StaticResource SidebarButton}" Click="Assignments_Click" Visibility="Collapsed" />
+                <Button x:Name="QuizzesButton" Content="?   Quizzes" Tag="Quizzes" Style="{StaticResource SidebarButton}" Click="Quizzes_Click" Visibility="Collapsed" />
                 <Button x:Name="ProfileButton" Content="●   Profile" Tag="Profile" Style="{StaticResource SidebarButton}" Click="Profile_Click" />
             </StackPanel>
         </DockPanel>
