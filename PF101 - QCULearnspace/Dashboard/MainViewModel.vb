@@ -25,6 +25,7 @@ Public Class MainViewModel
         DashboardCommand = New RelayCommand(Sub(parameter) _navigation.NavigateHome())
         CoursesCommand = New RelayCommand(Sub(parameter) NavigateToCourses())
         AssignmentsCommand = New RelayCommand(Sub(parameter) NavigateToAssignments())
+        CalendarCommand = New RelayCommand(Sub(parameter) _navigation.Navigate(New CalendarWindow()))
         ProfileCommand = New RelayCommand(Sub(parameter) ShowProfile())
         OpenCourseCommand = New RelayCommand(Sub(parameter) OpenCourse(TryCast(parameter, CourseSummary)), Function(parameter) TypeOf parameter Is CourseSummary)
         OpenActivityCommand = New RelayCommand(Sub(parameter) OpenActivity(TryCast(parameter, CompletedTaskSummary)), Function(parameter) TypeOf parameter Is CompletedTaskSummary)
@@ -35,6 +36,7 @@ Public Class MainViewModel
 
         Courses = New ObservableCollection(Of CourseSummary)()
         Announcements = New ObservableCollection(Of AnnouncementSummary)()
+        RecentActivities = New ObservableCollection(Of RecentActivitySummary)()
         CompletedActivities = New ObservableCollection(Of CompletedTaskSummary)()
         RefreshUserState()
     End Sub
@@ -44,6 +46,7 @@ Public Class MainViewModel
     Public ReadOnly Property DashboardCommand As RelayCommand
     Public ReadOnly Property CoursesCommand As RelayCommand
     Public ReadOnly Property AssignmentsCommand As RelayCommand
+    Public ReadOnly Property CalendarCommand As RelayCommand
     Public ReadOnly Property ProfileCommand As RelayCommand
     Public ReadOnly Property OpenCourseCommand As RelayCommand
     Public ReadOnly Property OpenActivityCommand As RelayCommand
@@ -53,6 +56,7 @@ Public Class MainViewModel
 
     Public ReadOnly Property Courses As ObservableCollection(Of CourseSummary)
     Public ReadOnly Property Announcements As ObservableCollection(Of AnnouncementSummary)
+    Public ReadOnly Property RecentActivities As ObservableCollection(Of RecentActivitySummary)
     Public ReadOnly Property CompletedActivities As ObservableCollection(Of CompletedTaskSummary)
 
     Public Property IsSignedIn As Boolean
@@ -89,6 +93,12 @@ Public Class MainViewModel
         End Get
     End Property
 
+    Public ReadOnly Property RecentActivitiesEmptyVisibility As Visibility
+        Get
+            Return If(RecentActivities.Count = 0, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+
     Public ReadOnly Property CompletedActivitiesEmptyVisibility As Visibility
         Get
             Return If(CompletedActivities.Count = 0, Visibility.Visible, Visibility.Collapsed)
@@ -115,6 +125,7 @@ Public Class MainViewModel
                 conn.Open()
                 LoadCourses(conn)
                 LoadAnnouncements(conn)
+                LoadRecentActivities(conn)
                 LoadCompletedActivities(conn)
                 LoadPendingCount(conn)
                 LoadUpcomingCount(conn)
@@ -169,6 +180,47 @@ Public Class MainViewModel
         NotificationCount = Announcements.Count.ToString()
         OnPropertyChanged(NameOf(NotificationCount))
         OnPropertyChanged(NameOf(AnnouncementsEmptyVisibility))
+    End Sub
+
+    Private Sub LoadRecentActivities(conn As MySqlConnection)
+        RecentActivities.Clear()
+        Const sql As String =
+            "SELECT Title, Summary, CourseName, ActivityType, ActivityDate FROM (" &
+            "SELECT an.title AS Title, LEFT(COALESCE(an.content, ''), 160) AS Summary, c.course_name AS CourseName, " &
+            "'Announcement' AS ActivityType, an.created_at AS ActivityDate " &
+            "FROM announcements an INNER JOIN courses c ON c.course_id = an.course_id " &
+            "INNER JOIN course_members cm ON cm.course_id = an.course_id " &
+            "WHERE cm.user_id = @user_id AND an.is_active = 1 " &
+            "UNION ALL " &
+            "SELECT a.title, CONCAT(LEFT(COALESCE(a.description, ''), 120), " &
+            "CASE WHEN a.due_date IS NULL THEN '' ELSE CONCAT(' · Due ', DATE_FORMAT(a.due_date, '%b %e, %Y %h:%i %p')) END), " &
+            "c.course_name, 'Assignment', a.created_at " &
+            "FROM activities a INNER JOIN courses c ON c.course_id = a.course_id " &
+            "INNER JOIN course_members cm ON cm.course_id = a.course_id " &
+            "WHERE cm.user_id = @user_id AND a.is_active = 1 " &
+            "UNION ALL " &
+            "SELECT q.title, CASE WHEN q.due_at IS NULL THEN 'No deadline' " &
+            "ELSE CONCAT('Due ', DATE_FORMAT(q.due_at, '%b %e, %Y %h:%i %p')) END, " &
+            "c.course_name, 'Quiz', q.created_at " &
+            "FROM quizzes q INNER JOIN courses c ON c.course_id = q.course_id " &
+            "INNER JOIN course_members cm ON cm.course_id = q.course_id " &
+            "WHERE cm.user_id = @user_id AND q.is_active = 1" &
+            ") AS RecentItems ORDER BY ActivityDate DESC LIMIT 5"
+        Using cmd As New MySqlCommand(sql, conn)
+            cmd.Parameters.AddWithValue("@user_id", _session.CurrentUser.UserId)
+            Using reader = cmd.ExecuteReader()
+                While reader.Read()
+                    RecentActivities.Add(New RecentActivitySummary With {
+                        .Title = reader.GetString(0),
+                        .Summary = If(reader.IsDBNull(1), String.Empty, reader.GetString(1)),
+                        .CourseName = reader.GetString(2),
+                        .ActivityType = reader.GetString(3),
+                        .ActivityDate = reader.GetDateTime(4).ToString("MMM d, yyyy h:mm tt")
+                    })
+                End While
+            End Using
+        End Using
+        OnPropertyChanged(NameOf(RecentActivitiesEmptyVisibility))
     End Sub
 
     Private Sub LoadCompletedActivities(conn As MySqlConnection)
@@ -266,6 +318,14 @@ Public Class AnnouncementSummary
     Public Property Title As String
     Public Property Summary As String
     Public Property CourseName As String
+End Class
+
+Public Class RecentActivitySummary
+    Public Property Title As String
+    Public Property Summary As String
+    Public Property CourseName As String
+    Public Property ActivityType As String
+    Public Property ActivityDate As String
 End Class
 
 Public Class CompletedTaskSummary
