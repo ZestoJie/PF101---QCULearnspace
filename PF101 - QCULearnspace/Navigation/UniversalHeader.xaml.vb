@@ -49,6 +49,11 @@ Partial Public Class UniversalHeader
 
     Private Sub UniversalHeader_Loaded(sender As Object, e As RoutedEventArgs)
         AddHandler ApplicationServices.Current.Session.PropertyChanged, AddressOf Session_PropertyChanged
+        AddHandler ApplicationServices.Current.Session.ProfilePhotoChanged, AddressOf Session_ProfilePhotoChanged
+        RefreshUserProfile()
+    End Sub
+
+    Private Sub Session_ProfilePhotoChanged(sender As Object, e As EventArgs)
         RefreshUserProfile()
     End Sub
 

@@ -33,6 +33,25 @@ Public NotInheritable Class ProfilePhotoStore
         End Try
     End Function
 
+    Public Shared Function Load(imageBytes As Byte()) As ImageSource
+        If imageBytes Is Nothing OrElse imageBytes.Length = 0 Then Return Nothing
+
+        Try
+            Using imageStream As New MemoryStream(imageBytes)
+                Dim bitmap As New BitmapImage()
+                bitmap.BeginInit()
+                bitmap.CacheOption = BitmapCacheOption.OnLoad
+                bitmap.DecodePixelWidth = 400
+                bitmap.StreamSource = imageStream
+                bitmap.EndInit()
+                bitmap.Freeze()
+                Return bitmap
+            End Using
+        Catch
+            Return Nothing
+        End Try
+    End Function
+
     Public Shared Function GetPhotoFolder() As String
         Return Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

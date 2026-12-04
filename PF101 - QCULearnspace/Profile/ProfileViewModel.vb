@@ -310,16 +310,13 @@ Public Class ProfileViewModel
 
             Dim imageBytes = File.ReadAllBytes(dialog.FileName)
 
-            ' Decode the image before saving it, so invalid image files are rejected.
-            Using imageStream As New MemoryStream(imageBytes)
-                Dim bitmap As New BitmapImage()
-                bitmap.BeginInit()
-                bitmap.CacheOption = BitmapCacheOption.OnLoad
-                bitmap.DecodePixelWidth = 400
-                bitmap.StreamSource = imageStream
-                bitmap.EndInit()
-                bitmap.Freeze()
-            End Using
+            ' Decode once before saving it, so invalid image files are rejected and
+            ' the same fresh image instance can be published to every active view.
+            Dim selectedPhoto = ProfilePhotoStore.Load(imageBytes)
+            If selectedPhoto Is Nothing Then
+                StatusMessage = "Choose a valid image file."
+                Return
+            End If
 
             Dim photoFolder = GetPhotoFolder()
             Directory.CreateDirectory(photoFolder)
@@ -339,8 +336,8 @@ Public Class ProfileViewModel
 
             File.WriteAllBytes(destination, imageBytes)
 
-            LoadProfilePhoto(user.UserId)
-            user.ProfilePhoto = ProfilePhoto
+            ProfilePhoto = selectedPhoto
+            _session.SetProfilePhoto(selectedPhoto)
             StatusMessage = "Profile photo updated."
         Catch ex As Exception
             StatusMessage = "Unable to update profile photo: " & ex.Message
