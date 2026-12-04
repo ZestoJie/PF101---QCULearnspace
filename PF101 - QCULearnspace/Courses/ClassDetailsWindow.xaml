@@ -43,10 +43,10 @@
         <Style x:Key="AssignmentStatusButton" TargetType="Button">
             <Setter Property="Background" Value="#FFB900" />
             <Setter Property="Foreground" Value="#080D4B" />
-            <Setter Property="FontSize" Value="18" />
-            <Setter Property="Height" Value="47" />
-            <Setter Property="MinWidth" Value="130" />
-            <Setter Property="Padding" Value="18,0" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="MinWidth" Value="112" />
+            <Setter Property="Padding" Value="16,0" />
             <Setter Property="Margin" Value="0,0,12,0" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
@@ -93,6 +93,43 @@
             <Setter Property="Foreground" Value="#1E246B" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+
+        <Style x:Key="StudentTableHeader" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#1E246B" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="BorderBrush" Value="#D5DEEC" />
+            <Setter Property="BorderThickness" Value="0,0,1,1" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+
+        <Style x:Key="StudentTableCell" TargetType="DataGridCell">
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Foreground" Value="#1E246B" />
+            <Setter Property="BorderBrush" Value="#D5DEEC" />
+            <Setter Property="BorderThickness" Value="0,0,1,1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        </Style>
+
+        <Style x:Key="StudentTableText" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="StudentTableRow" TargetType="DataGridRow">
+            <Setter Property="Background" Value="#F8FAFD" />
+            <Setter Property="Foreground" Value="#1E246B" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Style.Triggers>
+                <Trigger Property="AlternationIndex" Value="1">
+                    <Setter Property="Background" Value="#EEF3FA" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
@@ -524,17 +561,30 @@
                                           AutoGenerateColumns="False"
                                           IsReadOnly="True"
                                           CanUserAddRows="False"
+                                           CanUserResizeRows="False"
                                           HeadersVisibility="Column"
-                                          GridLinesVisibility="All"
-                                          RowBackground="#F8FAFD"
-                                          AlternatingRowBackground="#EEF3FA"
-                                          BorderBrush="#DCE8F7">
+                                           GridLinesVisibility="None"
+                                           RowHeaderWidth="0"
+                                           RowHeight="54"
+                                           AlternationCount="2"
+                                           Background="White"
+                                           BorderBrush="#DCE8F7"
+                                           BorderThickness="1">
+                                     <DataGrid.Resources>
+                                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource StudentTableHeader}" />
+                                         <Style TargetType="DataGridRow" BasedOn="{StaticResource StudentTableRow}" />
+                                     </DataGrid.Resources>
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="1.1*" />
-                                        <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="1.5*" />
-                                        <DataGridTextColumn Header="Uploaded" Binding="{Binding Date, StringFormat='{}{0:MMM d, yyyy}'}" Width="0.9*" />
-                                        <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.2*" />
-                                        <DataGridTemplateColumn Header="Actions" Width="2.2*">
+                                         <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="1.2*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                         <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="1.7*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                         <DataGridTextColumn Header="Uploaded" Binding="{Binding Date, StringFormat='{}{0:MMM d, yyyy}'}" Width="1.0*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                         <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.4*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                         <DataGridTemplateColumn Header="Actions" Width="2.3*">
+                                             <DataGridTemplateColumn.CellStyle>
+                                                 <Style TargetType="DataGridCell" BasedOn="{StaticResource StudentTableCell}">
+                                                     <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                                 </Style>
+                                             </DataGridTemplateColumn.CellStyle>
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -584,43 +634,48 @@
                                                           ItemsSource="{Binding Announcements}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Expander x:Name="AnnouncementExpander"
-                                                                  Margin="0,0,0,12"
-                                                                  BorderBrush="#DCE8F7"
-                                                                  BorderThickness="0,0,0,1"
-                                                                  Padding="0,0,0,12">
-                                                            <Expander.Header>
-                                                                <Grid MinHeight="58">
-                                                                    <Grid.ColumnDefinitions>
-                                                                        <ColumnDefinition Width="52" />
-                                                                        <ColumnDefinition Width="*" />
-                                                                        <ColumnDefinition Width="Auto" />
-                                                                    </Grid.ColumnDefinitions>
-                                                                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="20" Background="#EAF2FF" VerticalAlignment="Top">
-                                                                        <TextBlock Text="!" FontSize="20" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                                    </Border>
-                                                                    <StackPanel Grid.Column="1" Margin="14,0,18,0" VerticalAlignment="Center">
+                                                         <Grid Margin="0,0,0,12">
+                                                             <Grid.RowDefinitions>
+                                                                 <RowDefinition Height="Auto" />
+                                                                 <RowDefinition Height="Auto" />
+                                                             </Grid.RowDefinitions>
+                                                             <ToggleButton x:Name="AnnouncementToggle"
+                                                                           Grid.Row="0"
+                                                                           Background="Transparent"
+                                                                           BorderThickness="0"
+                                                                           Padding="0,0,0,12"
+                                                                           HorizontalContentAlignment="Stretch">
+                                                                 <Grid MinHeight="58">
+                                                                     <Grid.ColumnDefinitions>
+                                                                         <ColumnDefinition Width="*" />
+                                                                         <ColumnDefinition Width="Auto" />
+                                                                     </Grid.ColumnDefinitions>
+                                                                     <StackPanel Grid.Column="0" Margin="0,0,18,0" VerticalAlignment="Center">
                                                                          <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" TextWrapping="Wrap" />
                                                                          <TextBlock FontSize="12" Foreground="#667085" Margin="0,6,0,0">
-                                                                            <Run Text="{Binding Author}" /><Run Text="  •  " /><Run Text="{Binding Date, StringFormat='{}{0:MMM d, yyyy}'}" />
-                                                                        </TextBlock>
-                                                                    </StackPanel>
-                                                                    <ToggleButton Grid.Column="2"
-                                                                                  Content="Read More"
-                                                                                  IsChecked="{Binding IsExpanded, ElementName=AnnouncementExpander, Mode=TwoWay}"
-                                                                                  Background="#EAF2FF"
-                                                                                  Foreground="{StaticResource BrandNavyBrush}"
-                                                                                  BorderThickness="0"
-                                                                                  Padding="12,7"
-                                                                                   FontSize="13"
-                                                                                  FontWeight="SemiBold"
-                                                                                  VerticalAlignment="Center" />
-                                                                </Grid>
-                                                            </Expander.Header>
-                                                            <Border Background="#F7F9FD" CornerRadius="8" Padding="14" Margin="52,10,0,0">
+                                                                             <Run Text="{Binding Author}" /><Run Text="  •  " /><Run Text="{Binding Date, StringFormat='{}{0:MMM d, yyyy}'}" />
+                                                                         </TextBlock>
+                                                                     </StackPanel>
+                                                                     <Border Grid.Column="1" Background="#EAF2FF" CornerRadius="8" Padding="12,7" VerticalAlignment="Center">
+                                                                         <TextBlock Text="Read More" Foreground="{StaticResource BrandNavyBrush}" FontSize="13" FontWeight="SemiBold" />
+                                                                     </Border>
+                                                                 </Grid>
+                                                             </ToggleButton>
+                                                             <Border Grid.Row="1" Background="#F7F9FD" CornerRadius="8" Padding="14" Margin="0,0,0,12">
+                                                                 <Border.Style>
+                                                                     <Style TargetType="Border">
+                                                                         <Setter Property="Visibility" Value="Collapsed" />
+                                                                         <Style.Triggers>
+                                                                             <DataTrigger Binding="{Binding IsChecked, ElementName=AnnouncementToggle}" Value="True">
+                                                                                 <Setter Property="Visibility" Value="Visible" />
+                                                                             </DataTrigger>
+                                                                         </Style.Triggers>
+                                                                     </Style>
+                                                                 </Border.Style>
                                                                  <TextBlock Text="{Binding Content}" FontSize="14" Foreground="#364152" TextWrapping="Wrap" />
-                                                            </Border>
-                                                        </Expander>
+                                                             </Border>
+                                                             <Border Grid.Row="1" BorderBrush="#DCE8F7" BorderThickness="0,1,0,0" />
+                                                         </Grid>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
@@ -703,20 +758,34 @@
                                           AutoGenerateColumns="False"
                                           IsReadOnly="True"
                                           CanUserAddRows="False"
+                                           CanUserResizeRows="False"
                                           HeadersVisibility="Column"
-                                          GridLinesVisibility="All"
-                                          RowBackground="#F8FAFD"
-                                          AlternatingRowBackground="#EEF3FA"
+                                           GridLinesVisibility="None"
+                                           RowHeaderWidth="0"
+                                           RowHeight="54"
+                                           AlternationCount="2"
+                                           Background="White"
                                           BorderBrush="#DCE8F7"
+                                           BorderThickness="1"
                                           SelectedValuePath="ID"
                                           SelectedValue="{Binding SelectedActivityId, Mode=TwoWay}">
+                                     <DataGrid.Resources>
+                                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource StudentTableHeader}" />
+                                         <Style TargetType="DataGridRow" BasedOn="{StaticResource StudentTableRow}" />
+                                     </DataGrid.Resources>
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Assignment" Binding="{Binding Title}" Width="1.1*" />
-                                        <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="0.7*" />
-                                        <DataGridTextColumn Header="Due Date" Binding="{Binding [Due Date], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}" Width="1.2*" />
-                                        <DataGridTextColumn Header="Maximum (%)" Binding="{Binding [Max Score]}" Width="0.8*" />
-                                        <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.2*" />
-                                        <DataGridTemplateColumn Header="Actions" Width="3.2*">
+                                         <DataGridTextColumn Header="Assignment" Binding="{Binding Title}" Width="1.2*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                         <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="1.5*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                         <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="0.8*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                         <DataGridTextColumn Header="Due Date" Binding="{Binding [Due Date], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}" Width="1.3*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                         <DataGridTextColumn Header="Maximum (%)" Binding="{Binding [Max Score]}" Width="0.9*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                         <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.3*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
+                                         <DataGridTemplateColumn Header="Actions" Width="3.1*">
+                                             <DataGridTemplateColumn.CellStyle>
+                                                 <Style TargetType="DataGridCell" BasedOn="{StaticResource StudentTableCell}">
+                                                     <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                                 </Style>
+                                             </DataGridTemplateColumn.CellStyle>
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -905,39 +974,45 @@
                                          Visibility="{Binding StudentVisibility}">
                                      <ListView BorderThickness="0" Background="Transparent" ItemsSource="{Binding Quizzes}">
                                          <ListView.ItemTemplate>
-                                             <DataTemplate>
-                                              <Expander Margin="0,0,0,12"
-                                                        BorderBrush="#DCE8F7"
-                                                        BorderThickness="0,0,0,1"
-                                                        Padding="0,0,0,12">
-                                                  <Expander.Header>
-                                                      <Grid MinHeight="58">
-                                                          <Grid.ColumnDefinitions>
-                                                              <ColumnDefinition Width="52" />
-                                                              <ColumnDefinition Width="*" />
-                                                              <ColumnDefinition Width="Auto" />
-                                                          </Grid.ColumnDefinitions>
-                                                          <Border Width="40" Height="40" CornerRadius="20" Background="#EAF2FF" VerticalAlignment="Top">
-                                                              <TextBlock Text="?" FontSize="20" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                          </Border>
-                                                          <StackPanel Grid.Column="1" Margin="14,0,18,0" VerticalAlignment="Center">
-                                                              <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" TextWrapping="Wrap" />
-                                                              <TextBlock Text="{Binding Details}" FontSize="12" Foreground="#667085" Margin="0,4,0,0" />
-                                                              <TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" Margin="0,2,0,0" />
-                                                          </StackPanel>
-                                                          <ToggleButton Grid.Column="2"
-                                                                        Content="Take quiz"
-                                                                        IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource AncestorType=Expander}, Mode=TwoWay}"
-                                                                        Background="#EAF2FF"
-                                                                        Foreground="{StaticResource BrandNavyBrush}"
-                                                                        BorderThickness="0"
-                                                                        Padding="12,7"
-                                                                        FontSize="13"
-                                                                        FontWeight="SemiBold"
-                                                                        VerticalAlignment="Center" />
-                                                      </Grid>
-                                                  </Expander.Header>
-                                                  <Border Background="#F7F9FD" CornerRadius="8" Padding="14" Margin="52,10,0,0">
+                                               <DataTemplate>
+                                               <Grid Margin="0,0,0,12">
+                                                   <Grid.RowDefinitions>
+                                                       <RowDefinition Height="Auto" />
+                                                       <RowDefinition Height="Auto" />
+                                                   </Grid.RowDefinitions>
+                                                   <ToggleButton x:Name="QuizToggle"
+                                                                 Grid.Row="0"
+                                                                 IsChecked="{Binding IsExpanded, Mode=TwoWay}"
+                                                                 Background="Transparent"
+                                                                 BorderThickness="0"
+                                                                 Padding="0,0,0,12"
+                                                                 HorizontalContentAlignment="Stretch">
+                                                       <Grid MinHeight="58">
+                                                           <Grid.ColumnDefinitions>
+                                                               <ColumnDefinition Width="*" />
+                                                               <ColumnDefinition Width="Auto" />
+                                                           </Grid.ColumnDefinitions>
+                                                           <StackPanel Grid.Column="0" Margin="0,0,18,0" VerticalAlignment="Center">
+                                                               <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" TextWrapping="Wrap" />
+                                                               <TextBlock Text="{Binding Details}" FontSize="12" Foreground="#667085" Margin="0,4,0,0" />
+                                                               <TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" Margin="0,2,0,0" />
+                                                           </StackPanel>
+                                                           <Border Grid.Column="1" Background="#EAF2FF" CornerRadius="8" Padding="12,7" VerticalAlignment="Center">
+                                                               <TextBlock Text="Take Quiz" Foreground="{StaticResource BrandNavyBrush}" FontSize="13" FontWeight="SemiBold" />
+                                                           </Border>
+                                                       </Grid>
+                                                   </ToggleButton>
+                                                   <Border Grid.Row="1" Background="#F7F9FD" CornerRadius="8" Padding="14" Margin="0,0,0,12">
+                                                       <Border.Style>
+                                                           <Style TargetType="Border">
+                                                               <Setter Property="Visibility" Value="Collapsed" />
+                                                               <Style.Triggers>
+                                                                   <DataTrigger Binding="{Binding IsChecked, ElementName=QuizToggle}" Value="True">
+                                                                       <Setter Property="Visibility" Value="Visible" />
+                                                                   </DataTrigger>
+                                                               </Style.Triggers>
+                                                           </Style>
+                                                       </Border.Style>
                                                       <StackPanel>
                                                           <ItemsControl ItemsSource="{Binding Questions}">
                                                               <ItemsControl.ItemTemplate>
@@ -974,8 +1049,9 @@
                                                                   Margin="0,10,0,0"
                                                                   Style="{StaticResource GoldButton}" />
                                                       </StackPanel>
-                                                  </Border>
-                                              </Expander>
+                                                   </Border>
+                                                   <Border Grid.Row="1" BorderBrush="#DCE8F7" BorderThickness="0,1,0,0" />
+                                               </Grid>
                                              </DataTemplate>
                                          </ListView.ItemTemplate>
                                      </ListView>
@@ -1056,29 +1132,46 @@
                                                   HeadersVisibility="Column"
                                                   GridLinesVisibility="None"
                                                   RowHeaderWidth="0"
-                                                  RowHeight="44"
+                                                   RowHeight="54"
+                                                   AlternationCount="2"
                                                   Background="White"
                                                   BorderBrush="#DCE8F7"
                                                   BorderThickness="1">
+                                             <DataGrid.Resources>
+                                                 <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource StudentTableHeader}" />
+                                                 <Style TargetType="DataGridRow" BasedOn="{StaticResource StudentTableRow}" />
+                                             </DataGrid.Resources>
                                             <DataGrid.Columns>
                                                 <DataGridTextColumn Header="Assignment"
                                                                     Binding="{Binding Assignment}"
-                                                                    Width="1.5*" />
+                                                                     Width="1.5*"
+                                                                     CellStyle="{StaticResource StudentTableCell}"
+                                                                     ElementStyle="{StaticResource StudentTableText}" />
                                                 <DataGridTextColumn Header="Submitted"
                                                                     Binding="{Binding [Submitted At], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}"
-                                                                    Width="1.3*" />
+                                                                     Width="1.3*"
+                                                                     CellStyle="{StaticResource StudentTableCell}"
+                                                                     ElementStyle="{StaticResource StudentTableText}" />
                                                 <DataGridTextColumn Header="Status"
                                                                     Binding="{Binding Status}"
-                                                                    Width="*" />
+                                                                     Width="*"
+                                                                     CellStyle="{StaticResource StudentTableCell}"
+                                                                     ElementStyle="{StaticResource StudentTableText}" />
                                                 <DataGridTextColumn Header="Grade"
                                                                     Binding="{Binding Grade}"
-                                                                    Width="*" />
+                                                                     Width="*"
+                                                                     CellStyle="{StaticResource StudentTableCell}"
+                                                                     ElementStyle="{StaticResource StudentTableText}" />
                                                 <DataGridTextColumn Header="File"
                                                                     Binding="{Binding FileName}"
-                                                                    Width="1.5*" />
+                                                                     Width="1.5*"
+                                                                     CellStyle="{StaticResource StudentTableCell}"
+                                                                     ElementStyle="{StaticResource StudentTableText}" />
                                                 <DataGridTextColumn Header="Comment"
                                                                     Binding="{Binding Content}"
-                                                                    Width="2*" />
+                                                                     Width="2*"
+                                                                     CellStyle="{StaticResource StudentTableCell}"
+                                                                     ElementStyle="{StaticResource StudentTableText}" />
                                             </DataGrid.Columns>
                                         </DataGrid>
 
