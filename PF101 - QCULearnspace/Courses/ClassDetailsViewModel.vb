@@ -32,6 +32,7 @@ Public Class ClassDetailsViewModel
     Private _submissionSearchText As String
     Private _createQuizPopupVisibility As Visibility = Visibility.Collapsed
     Private _quizTitle As String
+    Private _quizDueDate As DateTime?
     Private _quizClass As String
     Private _quizFilePath As String
     Private ReadOnly _quizQuestions As ObservableCollection(Of QuizQuestionDraft)
@@ -466,6 +467,15 @@ Public Class ClassDetailsViewModel
         End Get
         Private Set(value As Visibility)
             SetProperty(_courseFilePreviewVisibility, value)
+        End Set
+    End Property
+
+    Public Property QuizDueDate As DateTime?
+        Get
+            Return _quizDueDate
+        End Get
+        Set(value As DateTime?)
+            SetProperty(_quizDueDate, value)
         End Set
     End Property
 
@@ -1642,6 +1652,7 @@ Public Class ClassDetailsViewModel
             OnPropertyChanged(NameOf(Materials))
             OnPropertyChanged(NameOf(Announcements))
             OnPropertyChanged(NameOf(Activities))
+            OnPropertyChanged(NameOf(Quizzes))
             OnPropertyChanged(NameOf(SelectedActivityAttachmentPath))
             OnPropertyChanged(NameOf(Submissions))
             OnPropertyChanged(NameOf(NoStudentSubmissionsVisibility))
@@ -2440,6 +2451,7 @@ Public Class ClassDetailsViewModel
         If Not _canManageCourse Then Return
 
         QuizTitle = String.Empty
+        QuizDueDate = Nothing
         QuizClass = CourseTitle
         QuizFilePath = String.Empty
         _quizQuestions.Clear()
@@ -2475,11 +2487,13 @@ Public Class ClassDetailsViewModel
                 Using tx = conn.BeginTransaction()
                     Dim quizId As Long
                     Using quizCommand As New MySqlCommand(
-                        "INSERT INTO quizzes (course_id, created_by, title, is_active, created_at) " &
-                        "VALUES (@course_id, @created_by, @title, 1, NOW())", conn, tx)
+                        "INSERT INTO quizzes (course_id, created_by, title, due_at, is_active, created_at) " &
+                        "VALUES (@course_id, @created_by, @title, @due_at, 1, NOW())", conn, tx)
                         quizCommand.Parameters.AddWithValue("@course_id", _courseId)
                         quizCommand.Parameters.AddWithValue("@created_by", _session.CurrentUser.UserId)
                         quizCommand.Parameters.AddWithValue("@title", QuizTitle.Trim())
+                        quizCommand.Parameters.AddWithValue("@due_at", If(QuizDueDate.HasValue,
+                            CType(QuizDueDate.Value.Date.AddDays(1).AddSeconds(-1), Object), DBNull.Value))
                         quizCommand.ExecuteNonQuery()
                         quizId = quizCommand.LastInsertedId
                     End Using
@@ -2612,20 +2626,26 @@ Public Class ClassDetailsViewModel
 
     Private Sub LoadQuizzes(conn As MySqlConnection, userId As Integer)
         _quizzes.Clear()
-        Dim quizRows As New List(Of Tuple(Of Integer, String, Boolean))()
+        Dim quizRows As New List(Of Tuple(Of Integer, String, Boolean, DateTime?))()
         Using quizCommand As New MySqlCommand(
-            "SELECT quiz_id, title, is_active FROM quizzes WHERE course_id = @course_id AND is_active = " &
+            "SELECT quiz_id, title, is_active, due_at FROM quizzes WHERE course_id = @course_id AND is_active = " &
             If(_canManageCourse AndAlso ShowArchivedQuizzes, "0", "1") & " ORDER BY created_at DESC", conn)
             quizCommand.Parameters.AddWithValue("@course_id", _courseId)
             Using reader = quizCommand.ExecuteReader()
                 While reader.Read()
-                    quizRows.Add(Tuple.Create(reader.GetInt32(0), reader.GetString(1), Convert.ToBoolean(reader.GetValue(2))))
+                    Dim dueAt As DateTime? = If(reader.IsDBNull(3), CType(Nothing, DateTime?), reader.GetDateTime(3))
+                    quizRows.Add(Tuple.Create(reader.GetInt32(0), reader.GetString(1), Convert.ToBoolean(reader.GetValue(2)), dueAt))
                 End While
             End Using
         End Using
 
         For Each quizRow In quizRows
-            Dim card As New QuizCard With {.QuizId = quizRow.Item1, .Title = quizRow.Item2, .IsActive = quizRow.Item3}
+            Dim card As New QuizCard With {
+                .QuizId = quizRow.Item1,
+                .Title = quizRow.Item2,
+                .IsActive = quizRow.Item3,
+                .DueAt = quizRow.Item4
+            }
             Dim questionRows As New List(Of Tuple(Of Integer, String))()
             Using questionCommand As New MySqlCommand(
                 "SELECT question_id, question_text FROM quiz_questions WHERE quiz_id = @quiz_id ORDER BY question_order", conn)
@@ -2637,7 +2657,10 @@ Public Class ClassDetailsViewModel
                 End Using
             End Using
 
-            card.Details = questionRows.Count.ToString() & " True or False questions"
+            card.Details = questionRows.Count.ToString() & " True or False questions" &
+                           If(card.DueAt.HasValue,
+                              " · Due " & card.DueAt.Value.ToString("MMM d, yyyy h:mm tt"),
+                              " · No deadline")
             If _isStudent AndAlso card.IsActive Then
                 Using resultCommand As New MySqlCommand(
                     "SELECT score, max_score FROM quiz_results WHERE quiz_id = @quiz_id AND user_id = @user_id AND is_active = 1 LIMIT 1", conn)
@@ -2682,6 +2705,17 @@ Public Class ClassDetailsViewModel
             Using conn = _connectionFactory.CreateConnection()
                 conn.Open()
                 Using tx = conn.BeginTransaction()
+                    Using deadlineCommand As New MySqlCommand(
+                        "SELECT due_at FROM quizzes WHERE quiz_id = @quiz_id AND is_active = 1 FOR UPDATE", conn, tx)
+                        deadlineCommand.Parameters.AddWithValue("@quiz_id", quiz.QuizId)
+                        Using deadlineReader = deadlineCommand.ExecuteReader()
+                            If Not deadlineReader.Read() Then Throw New InvalidOperationException("This quiz is no longer available.")
+                            If Not deadlineReader.IsDBNull(0) AndAlso deadlineReader.GetDateTime(0) <= DateTime.Now Then
+                                Throw New InvalidOperationException("The deadline for this quiz has passed.")
+                            End If
+                        End Using
+                    End Using
+
                     Dim correctAnswers As New Dictionary(Of Integer, Boolean)()
                     Using answerKeyCommand As New MySqlCommand(
                         "SELECT question_id, correct_answer FROM quiz_questions WHERE quiz_id = @quiz_id ORDER BY question_order", conn, tx)
@@ -2971,6 +3005,7 @@ Public Class ClassDetailsViewModel
         Public Property QuizId As Integer
         Public Property Title As String
         Public Property Details As String
+        Public Property DueAt As DateTime?
         Public Property ActionText As String
         Public Property ResultText As String
         Public Property HasResult As Boolean

@@ -58,13 +58,27 @@
                     <Border Width="44"
                             Height="44"
                             CornerRadius="22"
+                            ClipToBounds="True"
                             Background="{StaticResource BrandGoldBrush}">
-                        <TextBlock Text="&#xE77B;"
-                                   FontFamily="Segoe MDL2 Assets"
-                                   FontSize="18"
-                                   Foreground="{StaticResource BrandDarkNavyBrush}"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
+                        <Grid>
+                            <Image x:Name="UserProfileImage"
+                                   Width="44"
+                                   Height="44"
+                                   Stretch="UniformToFill">
+                                <Image.Clip>
+                                    <EllipseGeometry Center="22,22"
+                                                      RadiusX="22"
+                                                      RadiusY="22" />
+                                </Image.Clip>
+                            </Image>
+                            <TextBlock x:Name="UserAvatarIcon"
+                                       Text="&#xE77B;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="18"
+                                       Foreground="{StaticResource BrandDarkNavyBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Grid>
                     </Border>
 
                     <StackPanel Margin="9,0,6,0"

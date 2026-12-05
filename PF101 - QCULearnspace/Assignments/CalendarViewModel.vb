@@ -35,8 +35,6 @@ Public Class CalendarViewModel
         OpenActivityClassCommand = New RelayCommand(Sub(parameter) OpenActivityClass(TryCast(parameter, CalendarActivity)), Function(parameter) TypeOf parameter Is CalendarActivity)
         SearchEventsCommand = New RelayCommand(Sub(parameter) NavigateToFirstSearchResult(), Function(parameter) FilteredActivities IsNot Nothing AndAlso FilteredActivities.Count > 0)
         OpenSelectedActivityCommand = New RelayCommand(Sub(parameter) OpenSelectedActivity(), Function(parameter) SelectedActivity IsNot Nothing)
-        ToggleQuizzesFilterCommand = New RelayCommand(Sub(parameter) ToggleQuizzesFilter())
-
         Activities = New ObservableCollection(Of CalendarActivity)()
         FilteredActivities = New ObservableCollection(Of CalendarActivity)()
         Days = New ObservableCollection(Of CalendarDay)()
@@ -52,7 +50,6 @@ Public Class CalendarViewModel
     Public ReadOnly Property OpenActivityClassCommand As RelayCommand
     Public ReadOnly Property SearchEventsCommand As RelayCommand
     Public ReadOnly Property OpenSelectedActivityCommand As RelayCommand
-    Public ReadOnly Property ToggleQuizzesFilterCommand As RelayCommand
     Public ReadOnly Property Activities As ObservableCollection(Of CalendarActivity)
     Public ReadOnly Property Days As ObservableCollection(Of CalendarDay)
     Public ReadOnly Property FilteredActivities As ObservableCollection(Of CalendarActivity)
@@ -71,10 +68,6 @@ Public Class CalendarViewModel
             If SetProperty(_searchText, value) Then RefreshCalendar()
         End Set
     End Property
-
-    Private Sub ToggleQuizzesFilter()
-        SelectedEventFilter = If(SelectedEventFilter = "Quizzes", "All Events", "Quizzes")
-    End Sub
 
     Public Property SelectedEventFilter As String
         Get
