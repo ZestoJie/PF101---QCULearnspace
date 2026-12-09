@@ -24,6 +24,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="Assetski\QCULS_BG.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Assetski\QcuLS_LOGO.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Update="Assets\SplashLogo.png" Condition="Exists('Assets\SplashLogo.png')" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

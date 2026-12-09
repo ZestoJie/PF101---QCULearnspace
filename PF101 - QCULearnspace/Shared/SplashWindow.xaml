@@ -12,67 +12,96 @@
         AllowsTransparency="True"
         Background="Transparent"
         Opacity="0">
-    <Border CornerRadius="24"
+
+    <Border x:Name="MainBorder"
+            CornerRadius="24"
             BorderBrush="#F5AA00"
             BorderThickness="2"
             Background="#080C4A">
+
         <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="8" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+            <Border CornerRadius="22"
+                    Background="#99080C4A" />
 
-            <Border Grid.Row="0" Background="#F5AA00" CornerRadius="24,24,0,0" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="8" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
 
-            <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
-                <Grid Width="148" Height="148" HorizontalAlignment="Center">
-                    <Border x:Name="LogoFallback"
-                            CornerRadius="74"
-                            Background="White"
-                            BorderBrush="#F5AA00"
-                            BorderThickness="5">
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="QCU"
-                                       Foreground="#1E246B"
-                                       FontSize="35"
-                                       FontWeight="Bold"
-                                       HorizontalAlignment="Center" />
-                            <TextBlock Text="LEARNSPACE"
-                                       Foreground="#1E246B"
-                                       FontSize="9"
-                                       FontWeight="Bold"
-                                       HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </Border>
-                    <Image x:Name="LogoImage"
-                           Width="138"
-                           Height="138"
-                           Stretch="Uniform"
-                           Visibility="Collapsed" />
-                </Grid>
-
-                <TextBlock Text="QCU LearnSpace"
-                           Foreground="White"
-                           FontSize="30"
-                           FontWeight="Bold"
-                           HorizontalAlignment="Center"
-                           Margin="0,26,0,0" />
-                <Border Width="72"
-                        Height="3"
+                <Border Grid.Row="0"
                         Background="#F5AA00"
-                        HorizontalAlignment="Center"
-                        Margin="0,18,0,18" />
-                <TextBlock Text="Connect, Learn, Grow"
-                           Foreground="#F5AA00"
-                           FontSize="20"
-                           FontWeight="SemiBold"
-                           HorizontalAlignment="Center" />
-                <TextBlock Text="Preparing your learning space..."
-                           Foreground="#C8CBE2"
-                           FontSize="12"
-                           HorizontalAlignment="Center"
-                           Margin="0,22,0,0" />
-            </StackPanel>
+                        CornerRadius="24,24,0,0" />
+
+                <StackPanel Grid.Row="1"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+
+                    <Grid Width="148"
+                          Height="148"
+                          HorizontalAlignment="Center">
+
+                        <Border x:Name="LogoFallback"
+                                Width="148"
+                                Height="148"
+                                CornerRadius="74"
+                                Background="White"
+                                BorderBrush="#F5AA00"
+                                BorderThickness="5">
+                            <StackPanel VerticalAlignment="Center"
+                                        HorizontalAlignment="Center">
+                                <TextBlock Text="QCU"
+                                           Foreground="#1E246B"
+                                           FontSize="35"
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center" />
+                                <TextBlock Text="LEARNSPACE"
+                                           Foreground="#1E246B"
+                                           FontSize="9"
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+
+                        <Image x:Name="LogoImage"
+                               Width="138"
+                               Height="138"
+                               Stretch="Uniform"
+                               Visibility="Collapsed">
+                            <Image.Clip>
+                                <EllipseGeometry Center="69,69"
+                                                 RadiusX="69"
+                                                 RadiusY="69" />
+                            </Image.Clip>
+                        </Image>
+                    </Grid>
+
+                    <TextBlock Text="QCU LearnSpace"
+                               Foreground="White"
+                               FontSize="30"
+                               FontWeight="Bold"
+                               HorizontalAlignment="Center"
+                               Margin="0,26,0,0" />
+
+                    <Border Width="72"
+                            Height="3"
+                            Background="#F5AA00"
+                            HorizontalAlignment="Center"
+                            Margin="0,18,0,18" />
+
+                    <TextBlock Text="Connect, Learn, Grow"
+                               Foreground="#F5AA00"
+                               FontSize="20"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+
+                    <TextBlock Text="Preparing your learning space..."
+                               Foreground="#C8CBE2"
+                               FontSize="12"
+                               HorizontalAlignment="Center"
+                               Margin="0,22,0,0" />
+                </StackPanel>
+            </Grid>
         </Grid>
     </Border>
 </Window>
