@@ -6,17 +6,21 @@
              HorizontalAlignment="Stretch"
              VerticalAlignment="Stretch">
 
-    <Border Background="{StaticResource BrandDarkNavyBrush}"
-            BorderThickness="0"
+    <Border BorderThickness="0"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch">
+        <Border.Background>
+            <ImageBrush ImageSource="/Assetski/QCUAcad.jpg" Stretch="UniformToFill" />
+        </Border.Background>
 
-        <Grid Margin="28,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="58" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <Grid>
+            <Border Background="#99080D4B" />
+            <Grid Margin="28,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="58" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
             <Button Click="Menu_Click"
                     Background="Transparent"
@@ -78,7 +82,7 @@
                                        Foreground="{StaticResource BrandDarkNavyBrush}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
-                        </Grid>
+            </Grid>
                     </Border>
 
                     <StackPanel Margin="9,0,6,0"
@@ -99,6 +103,7 @@
                                VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
+            </Grid>
         </Grid>
     </Border>
 </UserControl>
