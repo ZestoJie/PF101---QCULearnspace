@@ -9,4 +9,8 @@ Partial Public Class CalendarWindow
                                             ApplicationServices.Current.Session,
                                             ApplicationServices.Current.Navigation)
     End Sub
+
+    Private Sub ComboBox_SelectionChanged(sender As Object, e As SelectionChangedEventArgs)
+
+    End Sub
 End Class

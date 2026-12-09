@@ -39,6 +39,7 @@ Public Class ClassDetailsViewModel
     Private ReadOnly _quizzes As ObservableCollection(Of QuizCard)
     Private _showArchivedQuizzes As Boolean
     Private _selectedQuizScores As DataTable
+    Private _selectedQuizScoreSort As String = "Last name (A-Z)"
     Private _quizScoresVisibility As Visibility = Visibility.Collapsed
     Private _quizScoresTitle As String
     Private _submissionTitle As String
@@ -467,6 +468,21 @@ Public Class ClassDetailsViewModel
         End Get
         Private Set(value As Visibility)
             SetProperty(_courseFilePreviewVisibility, value)
+        End Set
+    End Property
+
+    Public ReadOnly Property QuizScoreSortOptions As String()
+        Get
+            Return {"Last name (A-Z)", "Highest score"}
+        End Get
+    End Property
+
+    Public Property SelectedQuizScoreSort As String
+        Get
+            Return _selectedQuizScoreSort
+        End Get
+        Set(value As String)
+            If SetProperty(_selectedQuizScoreSort, value) Then ApplyQuizScoreSort()
         End Set
     End Property
 
@@ -2560,6 +2576,7 @@ Public Class ClassDetailsViewModel
                 conn.Open()
                 Using cmd As New MySqlCommand(
                     "SELECT CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS Student, " &
+                    "u.last_name AS 'Last Name', " &
                     "qr.score AS Score, qr.max_score AS 'Max Score', qr.submitted_at AS 'Submitted At' " &
                     "FROM quiz_results qr INNER JOIN users u ON u.user_id = qr.user_id " &
                     "WHERE qr.quiz_id = @quiz_id AND qr.is_active = 1 " &
@@ -2572,11 +2589,22 @@ Public Class ClassDetailsViewModel
                 End Using
             End Using
 
+            ApplyQuizScoreSort()
             QuizScoresTitle = quiz.Title & " — Student Scores"
             QuizScoresVisibility = Visibility.Visible
         Catch ex As Exception
             StatusMessage = ex.Message
         End Try
+    End Sub
+
+    Private Sub ApplyQuizScoreSort()
+        If SelectedQuizScores Is Nothing Then Return
+
+        If String.Equals(SelectedQuizScoreSort, "Highest score", StringComparison.Ordinal) Then
+            SelectedQuizScores.DefaultView.Sort = "[Score] DESC, [Last Name] ASC"
+        Else
+            SelectedQuizScores.DefaultView.Sort = "[Last Name] ASC, [Student] ASC"
+        End If
     End Sub
 
     Private Sub CloseQuizScores()

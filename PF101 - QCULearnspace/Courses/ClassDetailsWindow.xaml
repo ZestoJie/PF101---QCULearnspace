@@ -9,6 +9,37 @@
              Background="{StaticResource BrandBackgroundBrush}">
 
     <UserControl.Resources>
+        <Style x:Key="TableActionButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource BrandNavyBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="TableActionHighlightButton"
+               TargetType="Button"
+               BasedOn="{StaticResource TableActionButton}">
+            <Setter Property="Foreground" Value="#C38300" />
+        </Style>
+
+        <Style x:Key="TableActionGrayButton"
+               TargetType="Button"
+               BasedOn="{StaticResource TableActionButton}">
+            <Setter Property="Foreground" Value="#6B7280" />
+        </Style>
+
+        <Style x:Key="TableActionGoldButton"
+               TargetType="Button"
+               BasedOn="{StaticResource TableActionButton}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#C38300" />
+        </Style>
+
         <Style x:Key="PopupPrimaryButton" TargetType="Button">
             <Setter Property="Background" Value="#F5AA00" />
             <Setter Property="Foreground" Value="#1A1A1A" />
@@ -590,15 +621,16 @@
                                              <DataGridTemplateColumn.CellStyle>
                                                  <Style TargetType="DataGridCell" BasedOn="{StaticResource StudentTableCell}">
                                                      <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                                      <Setter Property="VerticalContentAlignment" Value="Center" />
                                                  </Style>
                                              </DataGridTemplateColumn.CellStyle>
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                        <Button Content="Preview" Style="{StaticResource BrandButton}" Command="{Binding DataContext.PreviewCourseFileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" Padding="10,5" Margin="3,2" />
-                                                        <Button Content="{Binding ArchiveAction}" Command="{Binding DataContext.ArchiveCourseRecordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
-                                                        <Button Content="Download" Style="{StaticResource GoldButton}" Command="{Binding DataContext.DownloadCourseFileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" Padding="10,5" Margin="3,2" />
-                                                    </StackPanel>
+                                                    <UniformGrid Columns="3">
+                                                        <Button Content="Preview" Style="{StaticResource TableActionGoldButton}" Command="{Binding DataContext.PreviewCourseFileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
+                                                        <Button Content="{Binding ArchiveAction}" Style="{StaticResource TableActionButton}" Command="{Binding DataContext.ArchiveCourseRecordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                                                        <Button Content="Download" Style="{StaticResource TableActionGoldButton}" Command="{Binding DataContext.DownloadCourseFileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
+                                                    </UniformGrid>
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
@@ -786,7 +818,7 @@
                                           <DataGridTextColumn Header="Due Date" Binding="{Binding [Due Date], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}" Width="1.4*" HeaderStyle="{StaticResource StudentTableCenteredHeader}" CellStyle="{StaticResource StudentTableCenteredCell}" ElementStyle="{StaticResource StudentTableText}" />
                                           <DataGridTextColumn Header="Maximum (%)" Binding="{Binding [Max Score]}" Width="1.2*" HeaderStyle="{StaticResource StudentTableCenteredHeader}" CellStyle="{StaticResource StudentTableCenteredCell}" ElementStyle="{StaticResource StudentTableText}" />
                                           <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.6*" CellStyle="{StaticResource StudentTableCell}" ElementStyle="{StaticResource StudentTableText}" />
-                                          <DataGridTemplateColumn Header="Actions" Width="2.8*">
+                                           <DataGridTemplateColumn Header="Actions" Width="3.2*">
                                              <DataGridTemplateColumn.CellStyle>
                                                  <Style TargetType="DataGridCell" BasedOn="{StaticResource StudentTableCell}">
                                                      <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -794,12 +826,12 @@
                                              </DataGridTemplateColumn.CellStyle>
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                        <Button Content="Details" Style="{StaticResource BrandButton}" Command="{Binding DataContext.OpenActivityDetailsCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" Padding="10,5" Margin="3,2" />
-                                                        <Button Content="{Binding ArchiveAction}" Command="{Binding DataContext.ArchiveCourseRecordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
-                                                        <Button Content="Download" Style="{StaticResource GoldButton}" Command="{Binding DataContext.DownloadCourseFileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" Padding="10,5" Margin="3,2" />
-                                                        <Button Content="Submissions" Command="{Binding DataContext.OpenActivitySubmissionsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Padding="6,2" Margin="2" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
-                                                    </StackPanel>
+                                                      <UniformGrid Columns="2">
+                                                         <Button Content="Details" Style="{StaticResource TableActionGoldButton}" Command="{Binding DataContext.OpenActivityDetailsCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
+                                                         <Button Content="{Binding ArchiveAction}" Style="{StaticResource TableActionButton}" Command="{Binding DataContext.ArchiveCourseRecordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                                                         <Button Content="Download" Style="{StaticResource TableActionGoldButton}" Command="{Binding DataContext.DownloadCourseFileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
+                                                         <Button Content="Submissions" Style="{StaticResource TableActionButton}" Command="{Binding DataContext.OpenActivitySubmissionsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                                                      </UniformGrid>
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
@@ -898,7 +930,8 @@
                                         <ListView.ItemContainerStyle>
                                             <Style TargetType="ListViewItem">
                                                 <Setter Property="Margin" Value="0,0,0,8" />
-                                                <Setter Property="Padding" Value="10" />
+                                                <Setter Property="Padding" Value="14" />
+                                                <Setter Property="MinHeight" Value="96" />
                                                 <Setter Property="BorderThickness" Value="0" />
                                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                                 <Setter Property="Background" Value="White" />
@@ -920,13 +953,13 @@
                                             <DataTemplate>
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="42" />
+                                                    <ColumnDefinition Width="54" />
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
 
-                                                    <Border Width="34"
-                                                            Height="34"
+                                                    <Border Width="44"
+                                                            Height="44"
                                                             CornerRadius="7"
                                                             Background="#DBEAFE"
                                                             VerticalAlignment="Center">
@@ -941,11 +974,11 @@
                                                                 Margin="8,0"
                                                                 VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Title}"
-                                                                   FontSize="13"
+                                                                   FontSize="15"
                                                                    FontWeight="SemiBold"
                                                                    Foreground="#1E246B" />
                                                         <TextBlock Text="{Binding Details}"
-                                                                   FontSize="11"
+                                                                   FontSize="12"
                                                                    Foreground="#58627A"
                                                                    Margin="0,2,0,0" />
                                                     </StackPanel>
@@ -954,16 +987,17 @@
                                                                 Orientation="Horizontal"
                                                                 VerticalAlignment="Center">
                                                         <Button Content="Scores"
+                                                                Style="{StaticResource TableActionGoldButton}"
                                                                 Command="{Binding DataContext.ShowQuizScoresCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
                                                                 CommandParameter="{Binding}"
-                                                                Padding="8,5"
-                                                                Margin="0,0,6,0" />
+                                                                FontSize="15"
+                                                                Padding="8,4" />
                                                         <Button Content="{Binding ArchiveAction}"
+                                                                Style="{StaticResource TableActionButton}"
                                                                 Command="{Binding DataContext.ArchiveQuizCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
                                                                 CommandParameter="{Binding}"
-                                                                Padding="8,5"
-                                                                Background="#FFF1C2"
-                                                                Foreground="#7A5100" />
+                                                                FontSize="15"
+                                                                Padding="8,4" />
                                                     </StackPanel>
                                                 </Grid>
                                             </DataTemplate>
@@ -1398,44 +1432,28 @@
                                                     </DataGridTemplateColumn.CellStyle>
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
-                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                                <Button Content="Preview"
+                                                            <UniformGrid Columns="4">
+                                                        <Button Content="Preview"
+                                                                        Style="{StaticResource TableActionGrayButton}"
                                                                         Command="{Binding DataContext.PreviewSubmissionFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                                         CommandParameter="{Binding}"
-                                                                        Background="Transparent"
-                                                                        Foreground="#1E246B"
-                                                                        BorderThickness="0"
-                                                                        FontWeight="Bold"
-                                                                        Cursor="Hand"
-                                                                        Padding="4,0" />
+                                                                        />
                                                                 <Button Content="{Binding ArchiveAction}"
+                                                                        Style="{StaticResource TableActionButton}"
                                                                         Command="{Binding DataContext.ArchiveCourseRecordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                                         CommandParameter="{Binding}"
-                                                                        Background="Transparent"
-                                                                        Foreground="#1E246B"
-                                                                        BorderThickness="0"
-                                                                        FontWeight="Bold"
-                                                                        Cursor="Hand"
-                                                                        Padding="4,0" />
+                                                                        />
                                                                 <Button Content="Download"
+                                                                        Style="{StaticResource TableActionButton}"
                                                                         Command="{Binding DataContext.DownloadSubmissionFileCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                                         CommandParameter="{Binding}"
-                                                                        Background="Transparent"
-                                                                        Foreground="#1E246B"
-                                                                        BorderThickness="0"
-                                                                        FontWeight="Bold"
-                                                                        Cursor="Hand"
-                                                                        Padding="4,0" />
+                                                                        />
                                                                 <Button Content="Grade"
+                                                                        Style="{StaticResource TableActionHighlightButton}"
                                                                         Command="{Binding DataContext.OpenGradePopupCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                                         CommandParameter="{Binding}"
-                                                                        Background="Transparent"
-                                                                        Foreground="#C38300"
-                                                                        BorderThickness="0"
-                                                                        FontWeight="Bold"
-                                                                        Cursor="Hand"
-                                                                        Padding="4,0" />
-                                                            </StackPanel>
+                                                                        />
+                                                            </UniformGrid>
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
@@ -2585,12 +2603,24 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Row="0"
-                                       Text="{Binding QuizScoresTitle}"
-                                       FontSize="20"
-                                       FontWeight="Bold"
-                                       Foreground="#1E246B"
-                                       Margin="0,0,0,16" />
+                            <Grid Grid.Row="0" Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding QuizScoresTitle}"
+                                           FontSize="20"
+                                           FontWeight="Bold"
+                                           Foreground="#1E246B"
+                                           VerticalAlignment="Center" />
+                                <ComboBox Grid.Column="1"
+                                          Width="160"
+                                          Height="32"
+                                          Margin="12,0,0,0"
+                                          ItemsSource="{Binding QuizScoreSortOptions}"
+                                          SelectedItem="{Binding SelectedQuizScoreSort, Mode=TwoWay}"
+                                          VerticalContentAlignment="Center" />
+                            </Grid>
 
                             <DataGrid Grid.Row="1"
                                       ItemsSource="{Binding SelectedQuizScores.DefaultView}"
