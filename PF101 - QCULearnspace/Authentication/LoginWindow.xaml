@@ -18,7 +18,8 @@
                 <Border Background="#99080C4A" />
 
                 <StackPanel HorizontalAlignment="Center"
-                            VerticalAlignment="Center">
+                            VerticalAlignment="Center"
+                            Margin="28,24">
 
                     <Border Width="92"
                             Height="92"
@@ -26,7 +27,8 @@
                             Background="White"
                             HorizontalAlignment="Center"
                             Margin="0,0,0,22">
-                        <Grid>
+                        <Grid HorizontalAlignment="Center"
+                              VerticalAlignment="Center">
                             <TextBlock x:Name="LogoFallback"
                                        Text="QCU"
                                        Foreground="{StaticResource BrandNavyBrush}"
@@ -38,7 +40,7 @@
                             <Image x:Name="LoginLogo"
                                    Width="92"
                                    Height="92"
-                                   Stretch="UniformToFill"
+                                    Stretch="Uniform"
                                    Visibility="Collapsed">
                                 <Image.Clip>
                                     <EllipseGeometry Center="46,46"
@@ -49,21 +51,23 @@
                         </Grid>
                     </Border>
 
-                    <TextBlock Text="QCU LEARNSPACE"
+                    <TextBlock Text="QCU LearnSpace"
                                Foreground="{StaticResource BrandGoldBrush}"
-                               FontSize="29"
+                               FontSize="30"
                                FontWeight="Bold"
                                HorizontalAlignment="Center" />
 
-                    <TextBlock Text="Your learning journey starts here"
+                    <TextBlock Text="Your learning journey starts here."
                                Foreground="White"
-                               FontSize="18"
+                               FontSize="17"
                                HorizontalAlignment="Center"
-                               Margin="0,18,0,4" />
+                               TextAlignment="Center"
+                               Margin="0,16,0,6" />
 
                     <TextBlock Text="Connect. Learn. Grow."
                                Foreground="#D9DCEF"
                                FontStyle="Italic"
+                                FontSize="14"
                                HorizontalAlignment="Center" />
                 </StackPanel>
             </Grid>
@@ -71,7 +75,8 @@
 
         <!-- Right panel: login form -->
         <Grid Grid.Column="1"
-              Margin="56,40">
+              Margin="56,40"
+              MaxWidth="380">
             <StackPanel VerticalAlignment="Center">
 
                 <TextBlock Text="Log In"
@@ -92,7 +97,8 @@
                          Style="{StaticResource FieldBox}"
                          Height="36"
                          Text="{Binding LoginCode, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="Enter your Student ID, Faculty ID, or Admin Code" />
+                          ToolTip="Enter your Student ID, Faculty ID, or Admin Code"
+                          AutomationProperties.HelpText="Enter your Student ID, Faculty ID, or Admin Code" />
 
                 <TextBlock Text="Password"
                            Foreground="{StaticResource BrandTextBrush}"
@@ -102,6 +108,7 @@
                 <PasswordBox x:Name="PasswordBox"
                              Style="{StaticResource FieldBox}"
                              Height="36"
+                              ToolTip="Enter your password"
                              local:PasswordBoxBinding.BoundPassword="{Binding Password, Mode=TwoWay}" />
 
                 <TextBlock Text="{Binding ErrorMessage}"
