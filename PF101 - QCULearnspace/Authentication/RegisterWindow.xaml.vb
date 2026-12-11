@@ -1,4 +1,7 @@
 Imports System.Windows
+Imports System.IO
+Imports System.Windows.Media
+Imports System.Windows.Media.Imaging
 
 Partial Public Class RegisterWindow
     Inherits Window
@@ -14,9 +17,40 @@ Partial Public Class RegisterWindow
 
     Private Sub New()
         InitializeComponent()
+        LoadBrandImages()
         _viewModel = New RegisterViewModel(ApplicationServices.Current.Authentication)
         DataContext = _viewModel
         AddHandler _viewModel.CloseRequested, AddressOf CloseDialog
+    End Sub
+
+    Private Sub LoadBrandImages()
+        Dim assetsFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assetski")
+        Dim backgroundPath = Path.Combine(assetsFolder, "QCULS_BG.png")
+        Dim logoPath = Path.Combine(assetsFolder, "QcuLS_LOGO.png")
+
+        Try
+            If File.Exists(backgroundPath) Then
+                Dim backgroundImage As New BitmapImage()
+                backgroundImage.BeginInit()
+                backgroundImage.CacheOption = BitmapCacheOption.OnLoad
+                backgroundImage.UriSource = New Uri(backgroundPath, UriKind.Absolute)
+                backgroundImage.EndInit()
+                Dim backgroundBrush As New ImageBrush(backgroundImage) With {.Stretch = Stretch.UniformToFill}
+                BrandPanel.Background = backgroundBrush
+            End If
+
+            If File.Exists(logoPath) Then
+                Dim logoImage As New BitmapImage()
+                logoImage.BeginInit()
+                logoImage.CacheOption = BitmapCacheOption.OnLoad
+                logoImage.UriSource = New Uri(logoPath, UriKind.Absolute)
+                logoImage.EndInit()
+                RegisterLogo.Source = logoImage
+                RegisterLogo.Visibility = Visibility.Visible
+                LogoFallback.Visibility = Visibility.Collapsed
+            End If
+        Catch
+        End Try
     End Sub
 
     Public Shared Function ShowSingleInstance() As RegisterWindow

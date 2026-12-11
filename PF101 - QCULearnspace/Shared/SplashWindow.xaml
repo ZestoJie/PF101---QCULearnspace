@@ -78,28 +78,28 @@
 
                     <TextBlock Text="QCU LearnSpace"
                                Foreground="White"
-                               FontSize="30"
+                          FontSize="36"
                                FontWeight="Bold"
                                HorizontalAlignment="Center"
-                               Margin="0,26,0,0" />
+                                Margin="0,24,0,0" />
 
-                    <Border Width="72"
+                    <Border Width="90"
                             Height="3"
                             Background="#F5AA00"
                             HorizontalAlignment="Center"
                             Margin="0,18,0,18" />
 
-                    <TextBlock Text="Connect, Learn, Grow"
+                    <TextBlock Text="Connect. Learn. Grow."
                                Foreground="#F5AA00"
-                               FontSize="20"
+                                FontSize="25"
                                FontWeight="SemiBold"
                                HorizontalAlignment="Center" />
 
                     <TextBlock Text="Preparing your learning space..."
                                Foreground="#C8CBE2"
-                               FontSize="12"
+                                FontSize="14"
                                HorizontalAlignment="Center"
-                               Margin="0,22,0,0" />
+                                Margin="0,24,0,0" />
                 </StackPanel>
             </Grid>
         </Grid>

@@ -6,15 +6,21 @@ Imports System.Windows.Input
 Partial Public Class ClassDetailsWindow
     Inherits UserControl
 
-    Private ReadOnly _viewModel As ClassDetailsViewModel
+    Private ReadOnly _viewModel As ClassDetailsViewModels
 
     Public Sub New(courseId As Integer,
                    Optional selectedActivityId As Integer? = Nothing,
                    Optional initialTabIndex As Integer? = Nothing)
         InitializeComponent()
-        _viewModel = New ClassDetailsViewModel(courseId,
-                                               ApplicationServices.Current.Database,
-                                               ApplicationServices.Current.Session,
+        Dim services = ApplicationServices.Current
+        Dim repository As IClassDetailsRepository = New ClassDetailsRepository(services.Database)
+        _viewModel = New ClassDetailsViewModels(courseId,
+                                               services.Session,
+                                               repository,
+                                               New SubmissionFileService(repository),
+                                               New QuizService(services.Database),
+                                               New FilePreviewService(),
+                                               New ClassDetailsFilterService(),
                                                selectedActivityId,
                                                initialTabIndex)
         DataContext = _viewModel

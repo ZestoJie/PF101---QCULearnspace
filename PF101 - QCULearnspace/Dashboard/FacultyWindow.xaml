@@ -43,8 +43,8 @@
             <Setter Property="BorderBrush" Value="#E1E4EF"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Margin" Value="5"/>
-            <Setter Property="Padding" Value="12"/>
+            <Setter Property="Margin" Value="8"/>
+            <Setter Property="Padding" Value="18"/>
             <Setter Property="Effect">
                 <Setter.Value>
                     <DropShadowEffect Color="#555555"
@@ -89,42 +89,59 @@
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
 
-                <StackPanel Margin="14,10,14,15">
+                <StackPanel Margin="24,18,24,24">
 
 
                     <!-- ====================================== -->
                     <!-- WELCOME BANNER -->
                     <!-- ====================================== -->
                     <Border x:Name="WelcomeBanner"
-        Height="78"
-        CornerRadius="14"
-        Margin="4,0,4,9"
-        ClipToBounds="True"
-        Background="#080D48">
+                            Height="150"
+                            CornerRadius="18"
+                            Margin="8,0,8,18"
+                            ClipToBounds="True">
+                        <Border.Background>
+                            <ImageBrush ImageSource="/Assetski/QCUAcad.jpg"
+                                        Stretch="UniformToFill"
+                                        AlignmentX="Center"
+                                        AlignmentY="Center" />
+                        </Border.Background>
 
-                        <!-- This border now has exactly the same rounding -->
-                        <Border CornerRadius="14"
-            Background="#80080D48"
-            ClipToBounds="True">
+                        <Grid>
+                            <Border CornerRadius="18"
+                                    Background="#99101040" />
 
-                            <StackPanel VerticalAlignment="Center"
-                    Margin="15,10">
-                                <TextBlock Text="{Binding WelcomeText}"
-                       FontSize="24"
-                       FontWeight="Bold"
-                       Foreground="White" />
+                            <Grid Margin="36,24">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
 
-                                <TextBlock Text="Here's your teaching overview for today"
-                       FontSize="14"
-                       Foreground="White"
-                       Margin="0,4,0,0" />
-                            </StackPanel>
-                        </Border>
+                                <StackPanel Grid.Column="0"
+                                            VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding WelcomeText}"
+                                               FontSize="32"
+                                               FontWeight="Bold"
+                                               Foreground="White" />
+                                    <TextBlock Text="Here's your teaching overview for today"
+                                               FontSize="16"
+                                               Foreground="White"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+
+                                <TextBlock Grid.Column="1"
+                                           Text="✦"
+                                           FontSize="40"
+                                           Foreground="#FFB900"
+                                           VerticalAlignment="Center"
+                                           Margin="20,0,16,0" />
+                            </Grid>
+                        </Grid>
                     </Border>
                     <TextBlock Text="{Binding ErrorMessage}"
                                Foreground="#A93226"
                                TextWrapping="Wrap"
-                               Margin="4,0,4,8" />
+                               Margin="8,0,8,12" />
 
 
                     <!-- ====================================== -->
@@ -132,30 +149,30 @@
                     <!-- ====================================== -->
 
                     <UniformGrid Columns="4"
-                                 Margin="0,0,0,8">
+                                 Margin="0,0,0,14">
 
                         <!-- MY CLASSES -->
                         <Border Style="{StaticResource CardStyle}"
-                                Height="65">
+                                MinHeight="100">
 
                             <StackPanel VerticalAlignment="Center">
 
                                 <StackPanel Orientation="Horizontal">
 
                                     <TextBlock Text="▤"
-                                               FontSize="25"
+                                               FontSize="30"
                                                Foreground="#263B78"
                                                Margin="0,0,8,0"/>
 
                                     <TextBlock Text="{Binding ClassesCount}"
-                                               FontSize="21"
+                                               FontSize="26"
                                                FontWeight="Bold"
                                                Foreground="#202968"/>
 
                                 </StackPanel>
 
                                 <TextBlock Text="My Classes"
-                                           FontSize="10"
+                                           FontSize="13"
                                            Foreground="#465687"/>
 
                             </StackPanel>
@@ -165,26 +182,26 @@
 
                         <!-- TOTAL STUDENTS -->
                         <Border Style="{StaticResource CardStyle}"
-                                Height="65">
+                                MinHeight="100">
 
                             <StackPanel VerticalAlignment="Center">
 
                                 <StackPanel Orientation="Horizontal">
 
                                     <TextBlock Text="⚙"
-                                               FontSize="18"
+                                               FontSize="24"
                                                Foreground="#263B78"
                                                Margin="0,0,8,0"/>
 
                                     <TextBlock Text="{Binding TotalStudentsCount}"
-                                               FontSize="21"
+                                               FontSize="26"
                                                FontWeight="Bold"
                                                Foreground="#202968"/>
 
                                 </StackPanel>
 
                                 <TextBlock Text="Total Students"
-                                           FontSize="10"
+                                           FontSize="13"
                                            Foreground="#465687"/>
 
                             </StackPanel>
@@ -194,26 +211,26 @@
 
                         <!-- ACTIVE ASSIGNMENTS -->
                         <Border Style="{StaticResource CardStyle}"
-                                Height="65">
+                                MinHeight="100">
 
                             <StackPanel VerticalAlignment="Center">
 
                                 <StackPanel Orientation="Horizontal">
 
                                     <TextBlock Text="▤"
-                                               FontSize="18"
+                                               FontSize="24"
                                                Foreground="#263B78"
                                                Margin="0,0,8,0"/>
 
                                     <TextBlock Text="{Binding ActiveAssignmentsCount}"
-                                               FontSize="21"
+                                               FontSize="26"
                                                FontWeight="Bold"
                                                Foreground="#202968"/>
 
                                 </StackPanel>
 
                                 <TextBlock Text="Active Assignments"
-                                           FontSize="10"
+                                           FontSize="13"
                                            Foreground="#465687"/>
 
                             </StackPanel>
@@ -223,26 +240,26 @@
 
                         <!-- PENDING SUBMISSIONS -->
                         <Border Style="{StaticResource CardStyle}"
-                                Height="65">
+                                MinHeight="100">
 
                             <StackPanel VerticalAlignment="Center">
 
                                 <StackPanel Orientation="Horizontal">
 
                                     <TextBlock Text="⚙"
-                                               FontSize="18"
+                                               FontSize="24"
                                                Foreground="#263B78"
                                                Margin="0,0,8,0"/>
 
                                     <TextBlock Text="{Binding PendingSubmissionsCount}"
-                                               FontSize="21"
+                                               FontSize="26"
                                                FontWeight="Bold"
                                                Foreground="#202968"/>
 
                                 </StackPanel>
 
                                 <TextBlock Text="Pending Submissions"
-                                           FontSize="10"
+                                           FontSize="13"
                                            Foreground="#465687"/>
 
                             </StackPanel>
@@ -258,9 +275,14 @@
 
                     <Grid>
 
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.7*"/>
-                            <ColumnDefinition Width="0.85*"/>
+                            <ColumnDefinition Width="1.35*"/>
+                            <ColumnDefinition Width="0.9*"/>
                         </Grid.ColumnDefinitions>
 
 
@@ -268,10 +290,10 @@
                         <!-- MY CLASSES -->
                         <!-- ====================================== -->
 
-                        <Border Grid.Column="0"
+                        <Border Grid.Row="0"
+                                Grid.Column="0"
                                 Style="{StaticResource CardStyle}"
-                                MinHeight="240"
-                                Padding="12" Margin="5,5,5,0">
+                                MinHeight="300">
 
                             <StackPanel>
 
@@ -290,7 +312,7 @@
                                                    Margin="0,0,8,0"/>
 
                                         <TextBlock Text="My Classes"
-                                                   FontSize="14"
+                                                   FontSize="18"
                                                    FontWeight="Bold"
                                                    Foreground="#263B78"
                                                    VerticalAlignment="Center"/>
@@ -326,36 +348,36 @@
                                                     Cursor="Hand"
                                                     Command="{Binding DataContext.OpenClassCommand, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"
                                                     CommandParameter="{Binding}">
-                                            <Border Background="White"
+                                                <Border Background="White"
                                                     CornerRadius="10"
                                                     Padding="12"
                                                     Margin="5">
-                                                <Border.Effect>
-                                                    <DropShadowEffect Color="Black"
+                                                    <Border.Effect>
+                                                        <DropShadowEffect Color="Black"
                                                                       BlurRadius="9"
                                                                       ShadowDepth="3"
                                                                       Opacity="0.18" />
-                                                </Border.Effect>
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding Code}"
+                                                    </Border.Effect>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Code}"
                                                                FontSize="10"
                                                                Foreground="#53618A" />
-                                                    <TextBlock Text="{Binding Title}"
+                                                        <TextBlock Text="{Binding Title}"
                                                                FontSize="13"
                                                                FontWeight="Bold"
                                                                Foreground="#263B78"
                                                                TextWrapping="Wrap"
                                                                Margin="0,4,0,0" />
-                                                    <TextBlock Text="{Binding Section}"
+                                                        <TextBlock Text="{Binding Section}"
                                                                FontSize="10"
                                                                Foreground="#53618A"
                                                                Margin="0,4,0,0" />
-                                                    <TextBlock Text="{Binding Students, StringFormat={}{0} students}"
+                                                        <TextBlock Text="{Binding Students, StringFormat={}{0} students}"
                                                                FontSize="10"
                                                                Foreground="#53618A"
                                                                Margin="0,10,0,0" />
-                                                </StackPanel>
-                                            </Border>
+                                                    </StackPanel>
+                                                </Border>
                                             </Button>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -375,20 +397,19 @@
                         <!-- RECENT ANNOUNCEMENTS -->
                         <!-- ====================================== -->
 
-                        <Border Grid.Column="1"
+                        <Border Grid.Row="0"
+                                Grid.RowSpan="2"
+                                Grid.Column="1"
                                 Style="{StaticResource CardStyle}"
-                                MinHeight="240"
-                                Padding="12"
-                                Margin="5,5,5,0"
-                                Height="450"
+                                MinHeight="620"
                                 VerticalAlignment="Top">
                             <StackPanel>
                                 <TextBlock Text="Recent Announcements"
-                                           FontSize="14"
+                                           FontSize="18"
                                            FontWeight="Bold"
                                            Foreground="#263B78"
                                            Margin="0,0,0,10" />
-                                <ScrollViewer MaxHeight="380"
+                                <ScrollViewer Height="500"
                                               VerticalScrollBarVisibility="Auto"
                                               HorizontalScrollBarVisibility="Disabled">
                                     <StackPanel>
@@ -403,39 +424,39 @@
                                                             Cursor="Hand"
                                                             Command="{Binding DataContext.OpenAnnouncementCommand, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"
                                                             CommandParameter="{Binding}">
-                                                    <Border Background="White"
+                                                        <Border Background="White"
                                                             CornerRadius="10"
                                                             Padding="10"
                                                             Margin="0,0,0,8">
-                                                        <Border.Effect>
-                                                            <DropShadowEffect Color="Black"
+                                                            <Border.Effect>
+                                                                <DropShadowEffect Color="Black"
                                                                               BlurRadius="8"
                                                                               ShadowDepth="2"
                                                                               Opacity="0.16" />
-                                                        </Border.Effect>
-                                                        <StackPanel>
-                                                            <TextBlock Text="{Binding Title}"
-                                                                       FontSize="11"
+                                                            </Border.Effect>
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Title}"
+                                                              FontSize="13"
                                                                        FontWeight="Bold"
                                                                        Foreground="#263B78"
                                                                        TextWrapping="Wrap" />
-                                                            <TextBlock Text="{Binding CourseName}"
-                                                                       FontSize="9"
+                                                                <TextBlock Text="{Binding CourseName}"
+                                                                       FontSize="11"
                                                                        Foreground="#53618A"
                                                                        Margin="0,3,0,0" />
-                                                            <TextBlock Text="{Binding Content}"
-                                                                       FontSize="9"
+                                                                <TextBlock Text="{Binding Content}"
+                                                                       FontSize="11"
                                                                        Foreground="#53618A"
                                                                        TextWrapping="Wrap"
                                                                        TextTrimming="CharacterEllipsis"
                                                                        MaxHeight="42"
                                                                        Margin="0,5,0,0" />
-                                                            <TextBlock Text="{Binding CreatedAt, StringFormat='{}{0:MMM d, yyyy}'}"
-                                                                       FontSize="8"
+                                                                <TextBlock Text="{Binding CreatedAt, StringFormat='{}{0:MMM d, yyyy}'}"
+                                                                       FontSize="10"
                                                                        Foreground="#7A8398"
                                                                        Margin="0,5,0,0" />
-                                                        </StackPanel>
-                                                    </Border>
+                                                            </StackPanel>
+                                                        </Border>
                                                     </Button>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
@@ -450,6 +471,44 @@
                             </StackPanel>
                         </Border>
 
+                        <Border Grid.Row="1"
+                                Grid.Column="0"
+                                Style="{StaticResource CardStyle}"
+                                MinHeight="300">
+                            <StackPanel>
+                                <TextBlock Text="Recent Submissions"
+                                           FontSize="18"
+                                           FontWeight="Bold"
+                                           Foreground="#263B78"
+                                           Margin="0,0,0,14" />
+                                <DataGrid ItemsSource="{Binding RecentSubmissions}"
+                                          Visibility="{Binding RecentSubmissionsVisibility}"
+                                          AutoGenerateColumns="False"
+                                          CanUserAddRows="False"
+                                          CanUserDeleteRows="False"
+                                          IsReadOnly="True"
+                                          HeadersVisibility="Column"
+                                          GridLinesVisibility="Horizontal"
+                                          Background="White"
+                                          BorderThickness="0"
+                                          MinHeight="220">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Student" Binding="{Binding Student}" Width="1.2*" />
+                                        <DataGridTextColumn Header="Assignment" Binding="{Binding Assignment}" Width="1.3*" />
+                                        <DataGridTextColumn Header="Course" Binding="{Binding Course}" Width="0.8*" />
+                                        <DataGridTextColumn Header="Submitted" Binding="{Binding Submitted, StringFormat={}{0:MMM d}}" Width="0.8*" />
+                                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="0.8*" />
+                                        <DataGridTextColumn Header="Grade" Binding="{Binding Grade}" Width="0.7*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <TextBlock Text="No submissions have been received yet."
+                                           Visibility="{Binding NoSubmissionsVisibility}"
+                                           Foreground="#53618A"
+                                           TextWrapping="Wrap"
+                                           Margin="4,12,4,4" />
+                            </StackPanel>
+                        </Border>
+
                     </Grid>
 
                 </StackPanel>
@@ -461,3 +520,5 @@
     </Grid>
 
 </UserControl>
+
+
