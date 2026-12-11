@@ -6,7 +6,8 @@ Public Class ClassDetailsEditorViewModel
 
     Private _materialTitle As String
     Private _materialDescription As String
-    Private _materialPath As String
+    Private _materialFileName As String
+    Private _materialFileData As Byte()
     Private _announcementTitle As String
     Private _announcementContent As String
     Private _activityTitle As String
@@ -18,10 +19,12 @@ Public Class ClassDetailsEditorViewModel
     Private _activityDueMinute As String = "59"
     Private _activityDuePeriod As String = "PM"
     Private _activityMaxScore As String = "100"
-    Private _activityAttachmentPath As String
+    Private _activityAttachmentName As String
+    Private _activityAttachmentData As Byte()
     Private _submissionTitle As String
     Private _submissionClass As String
-    Private _submissionFilePath As String
+    Private _submissionFileName As String
+    Private _submissionFileData As Byte()
     Private _submissionContent As String
     Private _gradeScore As String
     Private _submissionRemarks As String
@@ -44,20 +47,29 @@ Public Class ClassDetailsEditorViewModel
         End Set
     End Property
 
-    Public Property MaterialPath As String
-        Get
-            Return _materialPath
-        End Get
-        Set(value As String)
-            If SetProperty(_materialPath, value) Then OnPropertyChanged(NameOf(MaterialFileName))
-        End Set
-    End Property
-
     Public ReadOnly Property MaterialFileName As String
         Get
-            Return If(String.IsNullOrWhiteSpace(MaterialPath), String.Empty, Path.GetFileName(MaterialPath))
+            Return If(_materialFileName, String.Empty)
         End Get
     End Property
+
+    Public ReadOnly Property MaterialFileData As Byte()
+        Get
+            Return _materialFileData
+        End Get
+    End Property
+
+    Public Sub SelectMaterialFile(path As String)
+        _materialFileData = File.ReadAllBytes(path)
+        _materialFileName = IO.Path.GetFileName(path)
+        OnPropertyChanged(NameOf(MaterialFileName))
+    End Sub
+
+    Public Sub ClearMaterialFile()
+        _materialFileData = Nothing
+        _materialFileName = String.Empty
+        OnPropertyChanged(NameOf(MaterialFileName))
+    End Sub
 
     Public Property AnnouncementTitle As String
         Get
@@ -158,14 +170,34 @@ Public Class ClassDetailsEditorViewModel
         End Set
     End Property
 
-    Public Property ActivityAttachmentPath As String
+    Public ReadOnly Property ActivityAttachmentName As String
         Get
-            Return _activityAttachmentPath
+            Return If(_activityAttachmentName, String.Empty)
         End Get
-        Set(value As String)
-            SetProperty(_activityAttachmentPath, value)
-        End Set
     End Property
+
+    Public ReadOnly Property ActivityAttachmentData As Byte()
+        Get
+            Return _activityAttachmentData
+        End Get
+    End Property
+
+    Public Sub SelectActivityAttachment(path As String)
+        Dim fileData = File.ReadAllBytes(path)
+        If fileData.LongLength > 16 * 1024 * 1024 - 1 Then
+            Throw New ArgumentException("Activity attachments must be smaller than 16 MB.")
+        End If
+
+        _activityAttachmentData = fileData
+        _activityAttachmentName = IO.Path.GetFileName(path)
+        OnPropertyChanged(NameOf(ActivityAttachmentName))
+    End Sub
+
+    Public Sub ClearActivityAttachment()
+        _activityAttachmentData = Nothing
+        _activityAttachmentName = String.Empty
+        OnPropertyChanged(NameOf(ActivityAttachmentName))
+    End Sub
 
     Public ReadOnly Property ActivityDueHours As IEnumerable(Of String)
         Get
@@ -209,14 +241,29 @@ Public Class ClassDetailsEditorViewModel
         End Set
     End Property
 
-    Public Property SubmissionFilePath As String
+    Public ReadOnly Property SubmissionFileName As String
         Get
-            Return _submissionFilePath
+            Return If(_submissionFileName, String.Empty)
         End Get
-        Set(value As String)
-            SetProperty(_submissionFilePath, value)
-        End Set
     End Property
+
+    Public ReadOnly Property SubmissionFileData As Byte()
+        Get
+            Return _submissionFileData
+        End Get
+    End Property
+
+    Public Sub SelectSubmissionFile(path As String)
+        _submissionFileData = File.ReadAllBytes(path)
+        _submissionFileName = IO.Path.GetFileName(path)
+        OnPropertyChanged(NameOf(SubmissionFileName))
+    End Sub
+
+    Public Sub ClearSubmissionFile()
+        _submissionFileData = Nothing
+        _submissionFileName = String.Empty
+        OnPropertyChanged(NameOf(SubmissionFileName))
+    End Sub
 
     Public Property SubmissionContent As String
         Get

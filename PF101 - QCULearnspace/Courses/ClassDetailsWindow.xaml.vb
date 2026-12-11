@@ -34,17 +34,29 @@ Partial Public Class ClassDetailsWindow
 
     Private Sub BrowseMaterial_Click(sender As Object, e As RoutedEventArgs)
         Dim dialog As New OpenFileDialog()
-        If dialog.ShowDialog() = True Then _viewModel.MaterialPath = dialog.FileName
+        If dialog.ShowDialog() = True Then
+            Try
+                _viewModel.SelectMaterialFile(dialog.FileName)
+            Catch ex As Exception
+                MessageBox.Show(ex.Message, "Material Upload Error", MessageBoxButton.OK, MessageBoxImage.Warning)
+            End Try
+        End If
     End Sub
 
     Private Sub BrowseActivityAttachment_Click(sender As Object, e As RoutedEventArgs)
         Dim dialog As New OpenFileDialog()
-        If dialog.ShowDialog() = True Then _viewModel.ActivityAttachmentPath = dialog.FileName
+        If dialog.ShowDialog() = True Then
+            Try
+                _viewModel.SelectActivityAttachment(dialog.FileName)
+            Catch ex As Exception
+                MessageBox.Show(ex.Message, "Attachment Upload Error", MessageBoxButton.OK, MessageBoxImage.Warning)
+            End Try
+        End If
     End Sub
 
     Private Sub BrowseSubmission_Click(sender As Object, e As RoutedEventArgs)
         Dim dialog As New OpenFileDialog()
-        If dialog.ShowDialog() = True Then _viewModel.SubmissionFilePath = dialog.FileName
+        If dialog.ShowDialog() = True Then _viewModel.SelectSubmissionFile(dialog.FileName)
     End Sub
 
     Private Sub MaterialSearchBox_TextChanged(sender As Object, e As TextChangedEventArgs)

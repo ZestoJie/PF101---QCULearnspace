@@ -25,14 +25,7 @@ Public NotInheritable Class SubmissionFileService
         If submissionFile Is Nothing Then Throw New ArgumentNullException(NameOf(submissionFile))
 
         If submissionFile.Data Is Nothing OrElse submissionFile.Data.Length = 0 Then
-            If String.IsNullOrWhiteSpace(submissionFile.StoragePath) OrElse Not IO.File.Exists(submissionFile.StoragePath) Then
-                Throw New InvalidOperationException("The submitted file is no longer available.")
-            End If
-
-            Process.Start(New ProcessStartInfo(IO.Path.GetFullPath(submissionFile.StoragePath)) With {
-                .UseShellExecute = True
-            })
-            Return
+            Throw New InvalidOperationException("The submitted file is no longer available.")
         End If
 
         Dim folder = IO.Path.Combine(IO.Path.GetTempPath(), "QCULearnspace", "Submissions")

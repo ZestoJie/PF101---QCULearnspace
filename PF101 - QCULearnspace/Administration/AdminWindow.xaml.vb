@@ -463,10 +463,10 @@ Partial Public Class AdminWindow
     ' =========================================================================
     Private Sub LoadAdminHeaderPhoto()
         Try
-            Dim photoPath = _viewModel.GetAdminProfile().ProfilePhotoPath
-            If String.IsNullOrWhiteSpace(photoPath) OrElse Not File.Exists(photoPath) Then Return
+            Dim user = ApplicationServices.Current.Session.CurrentUser
+            If user Is Nothing Then Return
 
-            Dim photo = ProfilePhotoStore.Load(File.ReadAllBytes(photoPath))
+            Dim photo = ProfilePhotoStore.Load(user.UserId, ApplicationServices.Current.Database)
             If photo IsNot Nothing Then
                 ApplicationServices.Current.Session.SetProfilePhoto(photo)
             End If
@@ -503,16 +503,11 @@ Partial Public Class AdminWindow
             ProfCampusLabel.Text = profile.Campus.ToUpper()
             ProfCampusBox.Text = profile.Campus
 
-            If Not String.IsNullOrWhiteSpace(profile.ProfilePhotoPath) AndAlso File.Exists(profile.ProfilePhotoPath) Then
-                Dim bitmap As New BitmapImage()
-                bitmap.BeginInit()
-                bitmap.CacheOption = BitmapCacheOption.OnLoad
-                bitmap.UriSource = New Uri(profile.ProfilePhotoPath, UriKind.Absolute)
-                bitmap.EndInit()
-                ProfileImageBrush.ImageSource = bitmap
-            Else
-                ProfileImageBrush.ImageSource = Nothing
+            Dim profilePhoto = ProfilePhotoStore.Load(profile.ProfilePhotoData)
+            If profilePhoto Is Nothing AndAlso ApplicationServices.Current.Session.CurrentUser IsNot Nothing Then
+                profilePhoto = ApplicationServices.Current.Session.CurrentUser.ProfilePhoto
             End If
+            ProfileImageBrush.ImageSource = profilePhoto
 
             SetProfileEditMode(False)
         Catch ex As Exception

@@ -72,7 +72,7 @@ Partial Public Class UniversalHeader
             AddHandler user.PropertyChanged, AddressOf User_PropertyChanged
 
             If user.ProfilePhoto Is Nothing Then
-                user.ProfilePhoto = ProfilePhotoStore.Load(user.UserId)
+                user.ProfilePhoto = ProfilePhotoStore.Load(user.UserId, ApplicationServices.Current.Database)
             End If
         End If
 

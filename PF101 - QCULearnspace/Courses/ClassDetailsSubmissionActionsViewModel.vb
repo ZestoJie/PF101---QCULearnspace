@@ -1,5 +1,4 @@
 Imports System.Data
-Imports System.IO
 
 Public Class ClassDetailsSubmissionActionsViewModel
     Inherits ViewModelBase
@@ -89,34 +88,21 @@ Public Class ClassDetailsSubmissionActionsViewModel
                 Throw New ArgumentException("Select an assignment first.")
             End If
 
-            If String.IsNullOrWhiteSpace(_editor.SubmissionFilePath) AndAlso
+            If (_editor.SubmissionFileData Is Nothing OrElse _editor.SubmissionFileData.Length = 0) AndAlso
                String.IsNullOrWhiteSpace(_editor.SubmissionContent) Then
                 Throw New ArgumentException("Attach a file or enter submission content.")
-            End If
-
-            Dim submittedFileBytes As Byte() = Nothing
-            Dim submittedFileName As String = Nothing
-            If Not String.IsNullOrWhiteSpace(_editor.SubmissionFilePath) Then
-                Dim fullPath = Path.GetFullPath(_editor.SubmissionFilePath.Trim())
-                If Not File.Exists(fullPath) Then
-                    Throw New FileNotFoundException("The selected submission file could not be found.", fullPath)
-                End If
-
-                submittedFileBytes = File.ReadAllBytes(fullPath)
-                submittedFileName = Path.GetFileName(fullPath)
             End If
 
             _repository.SubmitAssignment(
                 _courseId,
                 selectedActivity.Value,
                 _session.CurrentUser.UserId,
-                _editor.SubmissionFilePath,
-                submittedFileName,
-                submittedFileBytes,
+                _editor.SubmissionFileName,
+                _editor.SubmissionFileData,
                 _editor.SubmissionContent)
 
             _showToast("Assignment submitted successfully.")
-            _editor.SubmissionFilePath = String.Empty
+            _editor.ClearSubmissionFile()
             _editor.SubmissionContent = String.Empty
             _reloadClass()
             _showPopup(String.Empty)
@@ -134,14 +120,14 @@ Public Class ClassDetailsSubmissionActionsViewModel
             If String.IsNullOrWhiteSpace(_editor.SubmissionClass) Then
                 Throw New ArgumentException("Enter a class.")
             End If
-            If String.IsNullOrWhiteSpace(_editor.SubmissionFilePath) Then
+            If _editor.SubmissionFileData Is Nothing OrElse _editor.SubmissionFileData.Length = 0 Then
                 Throw New ArgumentException("Insert a submission.")
             End If
 
             _showToast("Submission created successfully.")
             _editor.SubmissionTitle = String.Empty
             _editor.SubmissionClass = String.Empty
-            _editor.SubmissionFilePath = String.Empty
+            _editor.ClearSubmissionFile()
             _showPopup(String.Empty)
         Catch ex As Exception
             _setStatusMessage(ex.Message)

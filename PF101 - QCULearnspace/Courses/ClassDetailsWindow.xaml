@@ -2092,7 +2092,7 @@
                                         Height="40" />
 
                                 <TextBox Style="{StaticResource PopupField}"
-                                         Text="{Binding ActivityAttachmentPath, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding ActivityAttachmentName, Mode=OneWay}" />
                             </DockPanel>
 
                             <TextBlock Text="{Binding StatusMessage}"
@@ -2264,7 +2264,7 @@
                                         CornerRadius="6">
                                     <DockPanel>
                                         <TextBox Style="{StaticResource PopupField}"
-                                                 Text="{Binding SubmissionFilePath, UpdateSourceTrigger=PropertyChanged}"
+                                                 Text="{Binding SubmissionFileName, Mode=OneWay}"
                                                  ToolTip="Choose the file to submit" />
                                     </DockPanel>
                                 </Border>
@@ -2487,7 +2487,7 @@
                                            FontWeight="SemiBold"
                                            Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource PopupField}"
-                                         Text="{Binding SubmissionFilePath, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding SubmissionFileName, Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
 

@@ -318,23 +318,7 @@ Public Class ProfileViewModel
                 Return
             End If
 
-            Dim photoFolder = GetPhotoFolder()
-            Directory.CreateDirectory(photoFolder)
-
-            Dim extension = Path.GetExtension(dialog.FileName).ToLowerInvariant()
-            Dim destination = Path.Combine(
-                photoFolder,
-                "profile-" & user.UserId.ToString() & extension)
-
-            ' Remove any previous photo format for this user.
-            For Each oldPhoto In Directory.GetFiles(
-                photoFolder,
-                "profile-" & user.UserId.ToString() & ".*")
-
-                File.Delete(oldPhoto)
-            Next
-
-            File.WriteAllBytes(destination, imageBytes)
+            ProfilePhotoStore.Save(user.UserId, imageBytes, _connectionFactory)
 
             ProfilePhoto = selectedPhoto
             _session.SetProfilePhoto(selectedPhoto)
@@ -345,7 +329,7 @@ Public Class ProfileViewModel
     End Sub
 
     Private Sub LoadProfilePhoto(userId As Integer)
-        Dim photo = ProfilePhotoStore.Load(userId)
+        Dim photo = ProfilePhotoStore.Load(userId, _connectionFactory)
         If photo Is Nothing AndAlso
            _session.CurrentUser IsNot Nothing AndAlso
            _session.CurrentUser.UserId = userId Then
@@ -354,8 +338,4 @@ Public Class ProfileViewModel
 
         ProfilePhoto = photo
     End Sub
-
-    Private Function GetPhotoFolder() As String
-        Return ProfilePhotoStore.GetPhotoFolder()
-    End Function
 End Class

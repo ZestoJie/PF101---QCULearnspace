@@ -53,7 +53,7 @@ Public Class AdminViewModel
             {"contact_number", "VARCHAR(30) NULL"},
             {"position_title", "VARCHAR(100) NULL"},
             {"campus", "VARCHAR(100) NULL"},
-            {"profile_photo_path", "VARCHAR(500) NULL"}
+            {"profile_photo_data", "MEDIUMBLOB NULL"}
         }
 
         For Each kvp In userColumns
@@ -64,6 +64,12 @@ Public Class AdminViewModel
                 ExecuteNonQuery($"ALTER TABLE `users` ADD COLUMN `{kvp.Key}` {kvp.Value}")
             End If
         Next
+
+        Dim photoColumnExists As Integer = Convert.ToInt32(QueryScalar(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'profile_photo_data'"))
+        If photoColumnExists = 0 Then
+            ExecuteNonQuery("ALTER TABLE `users` ADD COLUMN `profile_photo_data` MEDIUMBLOB NULL")
+        End If
 
         Dim courseActiveExists As Integer = Convert.ToInt32(QueryScalar(
             "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'courses' AND COLUMN_NAME = 'is_active'"))
@@ -331,7 +337,7 @@ Public Class AdminViewModel
             "SELECT login_code, first_name, middle_name, last_name, " &
             "COALESCE(email, '') AS email, COALESCE(contact_number, '') AS contact_number, " &
             "COALESCE(department, 'Administrative Office') AS department, COALESCE(position_title, 'Administrator') AS position_title, " &
-            "COALESCE(campus, 'SAN BARTOLOME') AS campus, COALESCE(profile_photo_path, '') AS profile_photo_path " &
+            "COALESCE(campus, 'SAN BARTOLOME') AS campus, profile_photo_data " &
             "FROM users WHERE user_id = @uid LIMIT 1",
             New MySqlParameter("@uid", CurrentUserId))
 
@@ -358,7 +364,7 @@ Public Class AdminViewModel
             .Department = r("department").ToString(),
             .PositionTitle = r("position_title").ToString(),
             .Campus = r("campus").ToString(),
-            .ProfilePhotoPath = r("profile_photo_path").ToString()
+            .ProfilePhotoData = If(IsDBNull(r("profile_photo_data")), Nothing, DirectCast(r("profile_photo_data"), Byte()))
         }
     End Function
 
@@ -384,37 +390,29 @@ Public Class AdminViewModel
             New MySqlParameter("@uid", CurrentUserId))
     End Sub
 
-    Public Function SaveAdminPhoto(sourceFilePath As String) As String
+    Public Sub SaveAdminPhoto(sourceFilePath As String)
         If String.IsNullOrWhiteSpace(sourceFilePath) OrElse Not File.Exists(sourceFilePath) Then
             Throw New FileNotFoundException("Selected image file was not found.")
         End If
 
         Dim imageBytes = File.ReadAllBytes(sourceFilePath)
+        If imageBytes.Length > 10 * 1024 * 1024 Then
+            Throw New ArgumentException("Choose an image smaller than 10 MB.")
+        End If
+
         Dim selectedPhoto = ProfilePhotoStore.Load(imageBytes)
         If selectedPhoto Is Nothing Then
             Throw New InvalidDataException("Selected image file is not a valid image.")
         End If
 
-        Dim photosDir = ProfilePhotoStore.GetPhotoFolder()
-        Directory.CreateDirectory(photosDir)
-
-        Dim extension = Path.GetExtension(sourceFilePath).ToLowerInvariant()
-        Dim destPath = Path.Combine(photosDir, $"profile-{CurrentUserId}{extension}")
-        For Each oldPhoto In Directory.GetFiles(photosDir, $"profile-{CurrentUserId}.*")
-            File.Delete(oldPhoto)
-        Next
-        File.WriteAllBytes(destPath, imageBytes)
-
         ExecuteNonQueryRequireRow(
-            "UPDATE users SET profile_photo_path = @photo, updated_at = NOW() WHERE user_id = @uid",
+            "UPDATE users SET profile_photo_data = @photo, updated_at = NOW() WHERE user_id = @uid",
             "Administrator profile record was not found.",
-            New MySqlParameter("@photo", destPath),
+            New MySqlParameter("@photo", MySqlDbType.MediumBlob) With {.Value = imageBytes},
             New MySqlParameter("@uid", CurrentUserId))
 
         _session.SetProfilePhoto(selectedPhoto)
-
-        Return destPath
-    End Function
+    End Sub
 
     ' =========================================================================
     ' DATABASE & PBKDF2 HELPERS
@@ -503,5 +501,5 @@ Public Class AdminProfileData
     Public Property Department As String
     Public Property PositionTitle As String
     Public Property Campus As String
-    Public Property ProfilePhotoPath As String
+    Public Property ProfilePhotoData As Byte()
 End Class

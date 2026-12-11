@@ -57,22 +57,28 @@ Public Class ClassDetailsActivityViewModel
         Return SelectedStudentSubmissionRow()
     End Function
 
-    Public ReadOnly Property SelectedActivityAttachmentPath As String
+    Public ReadOnly Property SelectedActivityAttachmentName As String
         Get
             If Not SelectedActivityId.HasValue OrElse _activities Is Nothing Then Return String.Empty
             For Each row As DataRow In _activities.Rows
                 If Not row.IsNull("ID") AndAlso Convert.ToInt32(row("ID")) = SelectedActivityId.Value Then
-                    Return If(row.IsNull("AttachmentPath"), String.Empty, Convert.ToString(row("AttachmentPath")))
+                    Dim name = If(row.IsNull("AttachmentName"), String.Empty, Convert.ToString(row("AttachmentName")))
+                    Return If(String.IsNullOrWhiteSpace(name), "No attachment provided", name)
                 End If
             Next
             Return String.Empty
         End Get
     End Property
 
-    Public ReadOnly Property SelectedActivityAttachmentName As String
+    Public ReadOnly Property SelectedActivityAttachmentData As Byte()
         Get
-            Dim path = SelectedActivityAttachmentPath
-            Return If(String.IsNullOrWhiteSpace(path), "No attachment provided", IO.Path.GetFileName(path))
+            If Not SelectedActivityId.HasValue OrElse _activities Is Nothing Then Return Nothing
+            For Each row As DataRow In _activities.Rows
+                If Not row.IsNull("ID") AndAlso Convert.ToInt32(row("ID")) = SelectedActivityId.Value Then
+                    Return If(row.IsNull("AttachmentData"), Nothing, DirectCast(row("AttachmentData"), Byte()))
+                End If
+            Next
+            Return Nothing
         End Get
     End Property
 
@@ -122,14 +128,6 @@ Public Class ClassDetailsActivityViewModel
         End Get
     End Property
 
-    Public ReadOnly Property SelectedActivitySubmissionFilePath As String
-        Get
-            Dim submission = SelectedStudentSubmissionRow()
-            If submission Is Nothing OrElse submission.IsNull("File Path") Then Return String.Empty
-            Return Convert.ToString(submission("File Path"))
-        End Get
-    End Property
-
     Public ReadOnly Property SelectedActivitySubmissionFileName As String
         Get
             Dim submission = SelectedStudentSubmissionRow()
@@ -138,8 +136,7 @@ Public Class ClassDetailsActivityViewModel
                Not String.IsNullOrWhiteSpace(Convert.ToString(submission("FileName"))) Then
                 Return Path.GetFileName(Convert.ToString(submission("FileName")))
             End If
-            Dim filePath = SelectedActivitySubmissionFilePath
-            Return If(String.IsNullOrWhiteSpace(filePath), "No file attached", Path.GetFileName(filePath))
+            Return "No file attached"
         End Get
     End Property
 
@@ -251,13 +248,12 @@ Public Class ClassDetailsActivityViewModel
     End Function
 
     Private Sub NotifySelectionProperties()
-        OnPropertyChanged(NameOf(SelectedActivityAttachmentPath))
         OnPropertyChanged(NameOf(SelectedActivityAttachmentName))
+        OnPropertyChanged(NameOf(SelectedActivityAttachmentData))
         OnPropertyChanged(NameOf(SelectedActivityNeedsSubmission))
         OnPropertyChanged(NameOf(SelectedActivitySubmissionStatus))
         OnPropertyChanged(NameOf(SelectedActivityGrade))
         OnPropertyChanged(NameOf(SelectedActivitySubmittedAt))
-        OnPropertyChanged(NameOf(SelectedActivitySubmissionFilePath))
         OnPropertyChanged(NameOf(SelectedActivitySubmissionFileName))
         OnPropertyChanged(NameOf(SelectedActivityHasSubmittedFile))
         OnPropertyChanged(NameOf(SelectedActivitySubmissionContent))

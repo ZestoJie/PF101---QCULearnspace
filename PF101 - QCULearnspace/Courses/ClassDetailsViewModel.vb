@@ -231,8 +231,6 @@ Public Class ClassDetailsViewModels
             Sub(parameter) GradeSubmission(TryCast(parameter, DataRowView)),
             Function(parameter) _canManageCourse)
 
-        OpenActivityAttachmentCommand = New RelayCommand(
-            Sub(parameter) CourseFilePreviewViewModel.OpenFile(TryCast(parameter, String)))
         PreviewCourseFileCommand = New RelayCommand(
             Sub(parameter) PreviewCourseFile(TryCast(parameter, DataRowView)),
             Function(parameter) TypeOf parameter Is DataRowView)
@@ -276,11 +274,11 @@ Public Class ClassDetailsViewModels
             Sub(parameter) SubmissionPreviewViewModel.ClosePreview())
 
         OpenSelectedActivityAttachmentCommand = New RelayCommand(
-            Sub(parameter) CourseFilePreviewViewModel.OpenFile(SelectedActivityAttachmentPath),
-            Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivityAttachmentPath))
+            Sub(parameter) CourseFilePreviewViewModel.OpenFile(SelectedActivityAttachmentName, SelectedActivityAttachmentData),
+            Function(parameter) SelectedActivityAttachmentData IsNot Nothing AndAlso SelectedActivityAttachmentData.Length > 0)
         PreviewSelectedActivityAttachmentCommand = New RelayCommand(
-            Sub(parameter) CourseFilePreviewViewModel.Preview(SelectedActivityAttachmentPath),
-            Function(parameter) Not String.IsNullOrWhiteSpace(SelectedActivityAttachmentPath))
+            Sub(parameter) CourseFilePreviewViewModel.Preview(SelectedActivityAttachmentName, SelectedActivityAttachmentData),
+            Function(parameter) SelectedActivityAttachmentData IsNot Nothing AndAlso SelectedActivityAttachmentData.Length > 0)
 
         OpenSelectedSubmissionFileCommand = New RelayCommand(
             Sub(parameter) OpenSelectedStudentSubmissionFile(),
@@ -359,20 +357,15 @@ Public Class ClassDetailsViewModels
         End Set
     End Property
 
-    Public Property MaterialPath As String
-        Get
-            Return EditorViewModel.MaterialPath
-        End Get
-        Set(value As String)
-            EditorViewModel.MaterialPath = value
-        End Set
-    End Property
-
     Public ReadOnly Property MaterialFileName As String
         Get
             Return EditorViewModel.MaterialFileName
         End Get
     End Property
+
+    Public Sub SelectMaterialFile(path As String)
+        EditorViewModel.SelectMaterialFile(path)
+    End Sub
 
     Public Property AnnouncementTitle As String
         Get
@@ -450,7 +443,7 @@ Public Class ClassDetailsViewModels
                                                                OpenSelectedSubmissionFileCommand.NotifyCanExecuteChanged()
 
                                                                If ActivityDetailsViewModel.IsStudentContext() AndAlso value.HasValue Then
-                                                                   EditorViewModel.SubmissionFilePath = String.Empty
+                                                                   ClearSubmissionFile()
                                                                    EditorViewModel.SubmissionContent = String.Empty
                                                                    ShowPopup("submit")
                                                                End If
@@ -458,9 +451,9 @@ Public Class ClassDetailsViewModels
         End Set
     End Property
 
-    Public ReadOnly Property SelectedActivityAttachmentPath As String
+    Public ReadOnly Property SelectedActivityAttachmentData As Byte()
         Get
-            Return ActivityDetailsViewModel.SelectedActivityAttachmentPath
+            Return ActivityDetailsViewModel.SelectedActivityAttachmentData
         End Get
     End Property
 
@@ -494,12 +487,6 @@ Public Class ClassDetailsViewModels
         End Get
     End Property
 
-    Public ReadOnly Property SelectedActivitySubmissionFilePath As String
-        Get
-            Return ActivityDetailsViewModel.SelectedActivitySubmissionFilePath
-        End Get
-    End Property
-
     Public ReadOnly Property SelectedActivitySubmissionFileName As String
         Get
             Return ActivityDetailsViewModel.SelectedActivitySubmissionFileName
@@ -518,14 +505,21 @@ Public Class ClassDetailsViewModels
         End Get
     End Property
 
-    Public Property SubmissionFilePath As String
+    Public ReadOnly Property SubmissionFileName As String
         Get
-            Return EditorViewModel.SubmissionFilePath
+            Return EditorViewModel.SubmissionFileName
         End Get
-        Set(value As String)
-            EditorViewModel.SubmissionFilePath = value
-        End Set
     End Property
+
+    Public Sub SelectSubmissionFile(path As String)
+        EditorViewModel.SelectSubmissionFile(path)
+        OnPropertyChanged(NameOf(SubmissionFileName))
+    End Sub
+
+    Public Sub ClearSubmissionFile()
+        EditorViewModel.ClearSubmissionFile()
+        OnPropertyChanged(NameOf(SubmissionFileName))
+    End Sub
 
     Public Property SubmissionContent As String
         Get
@@ -645,7 +639,6 @@ Public Class ClassDetailsViewModels
     Public ReadOnly Property OpenCreateSubmissionPopupCommand As RelayCommand
     Public ReadOnly Property CreateSubmissionCommand As RelayCommand
     Public ReadOnly Property GradeSubmissionCommand As RelayCommand
-    Public ReadOnly Property OpenActivityAttachmentCommand As RelayCommand
     Public ReadOnly Property PreviewCourseFileCommand As RelayCommand
     Public ReadOnly Property OpenActivityDetailsCommand As RelayCommand
     Public ReadOnly Property DownloadCourseFileCommand As RelayCommand
@@ -697,7 +690,7 @@ Public Class ClassDetailsViewModels
     Private Sub BeginResubmission()
         If Not _isStudent OrElse SelectedActivitySubmissionVisibility <> Visibility.Visible Then Return
 
-        EditorViewModel.SubmissionFilePath = String.Empty
+                                                                   EditorViewModel.ClearSubmissionFile()
         EditorViewModel.SubmissionContent = String.Empty
         ActivityDetailsViewModel.BeginResubmission()
         StatusMessage = String.Empty
@@ -897,14 +890,15 @@ Public Class ClassDetailsViewModels
         End Set
     End Property
 
-    Public Property ActivityAttachmentPath As String
+    Public ReadOnly Property ActivityAttachmentName As String
         Get
-            Return EditorViewModel.ActivityAttachmentPath
+            Return EditorViewModel.ActivityAttachmentName
         End Get
-        Set(value As String)
-            EditorViewModel.ActivityAttachmentPath = value
-        End Set
     End Property
+
+    Public Sub SelectActivityAttachment(path As String)
+        EditorViewModel.SelectActivityAttachment(path)
+    End Sub
 
     Public Property SelectedTabIndex As Integer
         Get

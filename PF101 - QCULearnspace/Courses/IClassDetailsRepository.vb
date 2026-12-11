@@ -11,7 +11,7 @@ Public Interface IClassDetailsRepository
     Function LoadStudentSubmissionFile(courseId As Integer,
                                        submissionId As Integer,
                                        userId As Integer) As SubmissionFile
-    Sub AddMaterial(courseId As Integer, uploadedBy As Integer, title As String, description As String, filePath As String)
+    Sub AddMaterial(courseId As Integer, uploadedBy As Integer, title As String, description As String, fileName As String, fileData As Byte())
     Sub PostAnnouncement(courseId As Integer, userId As Integer, title As String, content As String)
     Sub CreateActivity(courseId As Integer,
                        userId As Integer,
@@ -20,12 +20,12 @@ Public Interface IClassDetailsRepository
                        activityType As String,
                        dueDate As DateTime,
                        maxScore As Decimal,
-                       attachmentPath As String)
+                       attachmentName As String,
+                       attachmentData As Byte())
     Sub UpdateCourseImage(courseId As Integer, userId As Integer, imageBytes As Byte())
     Sub SubmitAssignment(courseId As Integer,
                          activityId As Integer,
                          userId As Integer,
-                         filePath As String,
                          fileName As String,
                          fileData As Byte(),
                          content As String)

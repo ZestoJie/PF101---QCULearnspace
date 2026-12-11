@@ -1,37 +1,54 @@
 Imports System.IO
-Imports System.Linq
 Imports System.Windows.Media
 Imports System.Windows.Media.Imaging
+Imports MySql.Data.MySqlClient
 
 Public NotInheritable Class ProfilePhotoStore
     Private Sub New()
     End Sub
 
-    Public Shared Function Load(userId As Integer) As ImageSource
+    Public Shared Function Load(userId As Integer, connectionFactory As IDbConnectionFactory) As ImageSource
+        If userId <= 0 OrElse connectionFactory Is Nothing Then Return Nothing
+
         Try
-            Dim photoFolder = GetPhotoFolder()
-            If Not Directory.Exists(photoFolder) Then Return Nothing
+            Dim imageBytes As Byte() = Nothing
+            Using connection = connectionFactory.CreateConnection()
+                connection.Open()
+                Using command As New MySqlCommand(
+                    "SELECT profile_photo_data FROM users WHERE user_id = @user_id LIMIT 1",
+                    connection)
+                    command.Parameters.AddWithValue("@user_id", userId)
+                    Using reader = command.ExecuteReader()
+                        If Not reader.Read() Then Return Nothing
+                        If Not reader.IsDBNull(0) Then imageBytes = DirectCast(reader("profile_photo_data"), Byte())
+                    End Using
+                End Using
+            End Using
 
-            Dim photoPath = Directory.GetFiles(
-                photoFolder,
-                "profile-" & userId.ToString() & ".*").
-                OrderByDescending(Function(path) File.GetLastWriteTimeUtc(path)).
-                FirstOrDefault()
-
-            If String.IsNullOrWhiteSpace(photoPath) Then Return Nothing
-
-            Dim bitmap As New BitmapImage()
-            bitmap.BeginInit()
-            bitmap.CacheOption = BitmapCacheOption.OnLoad
-            bitmap.DecodePixelWidth = 400
-            bitmap.UriSource = New Uri(photoPath, UriKind.Absolute)
-            bitmap.EndInit()
-            bitmap.Freeze()
-            Return bitmap
+            Dim photo = Load(imageBytes)
+            If photo IsNot Nothing Then Return photo
         Catch
-            Return Nothing
         End Try
+
+        Return Nothing
     End Function
+
+    Public Shared Sub Save(userId As Integer, imageBytes As Byte(), connectionFactory As IDbConnectionFactory)
+        If userId <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(userId))
+        If imageBytes Is Nothing OrElse imageBytes.Length = 0 Then Throw New ArgumentException("Photo data is required.", NameOf(imageBytes))
+        If connectionFactory Is Nothing Then Throw New ArgumentNullException(NameOf(connectionFactory))
+
+        Using connection = connectionFactory.CreateConnection()
+            connection.Open()
+            Using command As New MySqlCommand(
+                "UPDATE users SET profile_photo_data = @photo, updated_at = NOW() WHERE user_id = @user_id",
+                connection)
+                command.Parameters.Add("@photo", MySqlDbType.MediumBlob).Value = imageBytes
+                command.Parameters.AddWithValue("@user_id", userId)
+                If command.ExecuteNonQuery() = 0 Then Throw New InvalidOperationException("The profile record was not found.")
+            End Using
+        End Using
+    End Sub
 
     Public Shared Function Load(imageBytes As Byte()) As ImageSource
         If imageBytes Is Nothing OrElse imageBytes.Length = 0 Then Return Nothing
@@ -52,10 +69,4 @@ Public NotInheritable Class ProfilePhotoStore
         End Try
     End Function
 
-    Public Shared Function GetPhotoFolder() As String
-        Return Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "QCULearnSpace",
-            "ProfilePhotos")
-    End Function
 End Class

@@ -75,12 +75,15 @@ Public NotInheritable Class ClassDetailsRepository
                 "SELECT lm.material_id AS RecordId, 'material' AS RecordType, lm.is_active AS IsActive, " &
                 "IF(lm.is_active = 1, 'Archive', 'Restore') AS ArchiveAction, " &
                 "lm.title AS Title, lm.description AS Description, lm.file_type AS Type, " &
-                "lm.uploaded_at AS Date, lm.file_path AS FilePath, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS 'Uploaded By' " &
+                "lm.uploaded_at AS Date, COALESCE(lm.file_name, '') AS FileName, " &
+                "lm.file_data AS FileData, " &
+                "CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS 'Uploaded By' " &
                 "FROM learning_materials lm INNER JOIN users u ON u.user_id = lm.uploaded_by " &
                 "WHERE lm.course_id = @course_id AND lm.is_active = " & activeFlag.ToString() & " ORDER BY lm.uploaded_at DESC")
-            If Not materials.Columns.Contains("FileName") Then materials.Columns.Add("FileName", GetType(String))
             For Each materialRow As DataRow In materials.Rows
-                materialRow("FileName") = IO.Path.GetFileName(Convert.ToString(materialRow("FilePath")))
+                If Not materialRow.IsNull("FileName") Then
+                    materialRow("FileName") = IO.Path.GetFileName(Convert.ToString(materialRow("FileName")))
+                End If
             Next
 
             Dim announcements = GetTable(connection, courseId,
@@ -92,15 +95,11 @@ Public NotInheritable Class ClassDetailsRepository
                 "SELECT activity_id AS ID, activity_id AS RecordId, 'activity' AS RecordType, is_active AS IsActive, " &
                 "IF(is_active = 1, 'Archive', 'Restore') AS ArchiveAction, title AS Title, " &
                 "description AS Description, type AS Type, due_date AS 'Due Date', " &
-                "CONCAT(max_score, '%') AS 'Max Score', attachment_path AS AttachmentPath, " &
+                "CONCAT(max_score, '%') AS 'Max Score', attachment_name AS AttachmentName, blobs AS AttachmentData, " &
                 "EXISTS (SELECT 1 FROM submissions s WHERE s.activity_id = activities.activity_id " &
                 "AND s.user_id = @user_id AND s.is_active = 1 " &
                 "AND (s.is_submitted = 1 OR s.submitted_at IS NOT NULL OR LOWER(COALESCE(s.status, '')) IN ('submitted', 'graded', 'late'))) AS IsCompleted " &
                 "FROM activities WHERE course_id = @course_id AND is_active = " & activeFlag.ToString() & " ORDER BY due_date", userId)
-            If Not activities.Columns.Contains("FileName") Then activities.Columns.Add("FileName", GetType(String))
-            For Each activityRow As DataRow In activities.Rows
-                activityRow("FileName") = IO.Path.GetFileName(Convert.ToString(activityRow("AttachmentPath")))
-            Next
 
             Dim submissionAssignmentChoices = GetTable(connection, courseId,
                 "SELECT activity_id AS ID, title AS Title FROM activities " &
@@ -116,10 +115,10 @@ Public NotInheritable Class ClassDetailsRepository
             If isInstructor Then
                 submissions = GetTable(connection, courseId,
                     "SELECT s.submission_id AS SubmissionId, s.activity_id AS ActivityId, s.user_id AS UserId, " &
-                    "COALESCE(NULLIF(s.file_name, ''), s.file_path, '') AS FileName, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS Student, " &
+                    "COALESCE(s.file_name, '') AS FileName, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS Student, " &
                     "a.title AS Assignment, s.submitted_at AS 'Submitted At', s.status AS Status, " &
                     "CASE WHEN s.grade IS NULL THEN '--' ELSE CONCAT(ROUND(s.grade / NULLIF(a.max_score, 0) * 100, 2), '%') END AS Grade, " &
-                    "s.file_path AS 'File Path', s.content AS Content, " &
+                    "s.content AS Content, " &
                     "s.remarks AS Remarks, s.is_active AS IsActive, " &
                     "IF(s.is_active = 1, 'Archive', 'Restore') AS ArchiveAction, 'submission' AS RecordType, " &
                     "s.submission_id AS RecordId " &
@@ -137,10 +136,10 @@ Public NotInheritable Class ClassDetailsRepository
             Else
                 submissions = GetTable(connection, courseId,
                     "SELECT s.submission_id AS SubmissionId, s.activity_id AS ActivityId, " &
-                    "a.title AS Assignment, COALESCE(NULLIF(s.file_name, ''), s.file_path, '') AS FileName, " &
+                    "a.title AS Assignment, COALESCE(s.file_name, '') AS FileName, " &
                     "s.submitted_at AS 'Submitted At', s.status AS Status, " &
                     "CASE WHEN s.grade IS NULL THEN '--' ELSE CONCAT(ROUND(s.grade / NULLIF(a.max_score, 0) * 100, 2), '%') END AS Grade, " &
-                    "s.file_path AS 'File Path', s.content AS Content, " &
+                    "s.content AS Content, " &
                     "s.remarks AS Remarks " &
                     "FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id " &
                     "WHERE a.course_id = @course_id AND a.is_active = 1 AND s.user_id = @user_id AND s.is_active = 1 " &
@@ -159,16 +158,17 @@ Public NotInheritable Class ClassDetailsRepository
         Return LoadSubmissionFile(courseId, submissionId, Nothing, True)
     End Function
 
-    Public Sub AddMaterial(courseId As Integer, uploadedBy As Integer, title As String, description As String, filePath As String) _
+    Public Sub AddMaterial(courseId As Integer, uploadedBy As Integer, title As String, description As String, fileName As String, fileData As Byte()) _
         Implements IClassDetailsRepository.AddMaterial
         ExecuteCourseCommand(courseId,
-            "INSERT INTO learning_materials (course_id, uploaded_by, title, description, file_path, file_type, uploaded_at) " &
-            "VALUES (@course_id, @user_id, @title, @description, @path, @type, NOW())",
+            "INSERT INTO learning_materials (course_id, uploaded_by, title, description, file_name, file_data, file_type, uploaded_at) " &
+            "VALUES (@course_id, @user_id, @title, @description, @file_name, @file_data, @type, NOW())",
             New MySqlParameter("@user_id", uploadedBy),
             New MySqlParameter("@title", title),
             New MySqlParameter("@description", description),
-            New MySqlParameter("@path", filePath),
-            New MySqlParameter("@type", IO.Path.GetExtension(filePath)))
+            New MySqlParameter("@file_name", IO.Path.GetFileName(fileName)),
+            New MySqlParameter("@file_data", MySqlDbType.LongBlob) With {.Value = fileData},
+            New MySqlParameter("@type", IO.Path.GetExtension(fileName)))
     End Sub
 
     Public Sub PostAnnouncement(courseId As Integer, userId As Integer, title As String, content As String) _
@@ -188,18 +188,20 @@ Public NotInheritable Class ClassDetailsRepository
                               activityType As String,
                               dueDate As DateTime,
                               maxScore As Decimal,
-                              attachmentPath As String) _
+                              attachmentName As String,
+                              attachmentData As Byte()) _
         Implements IClassDetailsRepository.CreateActivity
         ExecuteCourseCommand(courseId,
-            "INSERT INTO activities (course_id, created_by, title, description, type, due_date, max_score, attachment_path, created_at) " &
-            "VALUES (@course_id, @user_id, @title, @description, @type, @due_date, @max_score, @attachment_path, NOW())",
+            "INSERT INTO activities (course_id, created_by, title, description, type, due_date, max_score, attachment_name, blobs, created_at) " &
+            "VALUES (@course_id, @user_id, @title, @description, @type, @due_date, @max_score, @attachment_name, @attachment_data, NOW())",
             New MySqlParameter("@user_id", userId),
             New MySqlParameter("@title", title),
             New MySqlParameter("@description", description),
             New MySqlParameter("@type", activityType),
             New MySqlParameter("@due_date", dueDate),
             New MySqlParameter("@max_score", maxScore),
-            New MySqlParameter("@attachment_path", If(String.IsNullOrWhiteSpace(attachmentPath), CType(DBNull.Value, Object), attachmentPath.Trim())))
+            New MySqlParameter("@attachment_name", If(String.IsNullOrWhiteSpace(attachmentName), CType(DBNull.Value, Object), IO.Path.GetFileName(attachmentName))),
+            New MySqlParameter("@attachment_data", MySqlDbType.MediumBlob) With {.Value = If(attachmentData Is Nothing, CType(DBNull.Value, Object), attachmentData)})
     End Sub
 
     Public Sub UpdateCourseImage(courseId As Integer, userId As Integer, imageBytes As Byte()) _
@@ -248,7 +250,6 @@ Public NotInheritable Class ClassDetailsRepository
     Public Sub SubmitAssignment(courseId As Integer,
                                 activityId As Integer,
                                 userId As Integer,
-                                filePath As String,
                                 fileName As String,
                                 fileData As Byte(),
                                 content As String) _
@@ -269,13 +270,12 @@ Public NotInheritable Class ClassDetailsRepository
             End Using
 
             Using command As New MySqlCommand(
-                "INSERT INTO submissions (activity_id, user_id, file_path, file_name, file_data, content, submitted_at, status, is_submitted, is_active) " &
-                "VALUES (@activity_id, @user_id, @file_path, @file_name, @file_data, @content, NOW(), 'submitted', 1, 1) " &
-                "ON DUPLICATE KEY UPDATE file_path = @file_path, file_name = @file_name, file_data = @file_data, content = @content, " &
+                "INSERT INTO submissions (activity_id, user_id, file_name, file_data, content, submitted_at, status, is_submitted, is_active) " &
+                "VALUES (@activity_id, @user_id, @file_name, @file_data, @content, NOW(), 'submitted', 1, 1) " &
+                "ON DUPLICATE KEY UPDATE file_name = @file_name, file_data = @file_data, content = @content, " &
                 "submitted_at = NOW(), grade = NULL, status = 'submitted', is_submitted = 1, is_active = 1, remarks = NULL", connection)
                 command.Parameters.AddWithValue("@activity_id", activityId)
                 command.Parameters.AddWithValue("@user_id", userId)
-                command.Parameters.AddWithValue("@file_path", If(filePath, String.Empty).Trim())
                 command.Parameters.AddWithValue("@file_name", If(fileName, CType(DBNull.Value, Object)))
                 command.Parameters.Add("@file_data", MySqlDbType.LongBlob).Value = If(fileData Is Nothing, CType(DBNull.Value, Object), fileData)
                 command.Parameters.AddWithValue("@content", If(content, String.Empty).Trim())
@@ -331,10 +331,10 @@ Public NotInheritable Class ClassDetailsRepository
     Private Function LoadSubmissionFile(courseId As Integer,
                                         submissionId As Integer,
                                         userId As Integer?,
-                                        loadPathFallback As Boolean) As SubmissionFile
+                                        provideDefaultName As Boolean) As SubmissionFile
         Using connection = _connectionFactory.CreateConnection()
             connection.Open()
-            Dim sql = "SELECT s.file_name, s.file_data, s.file_path FROM submissions s " &
+            Dim sql = "SELECT s.file_name, s.file_data FROM submissions s " &
                       "INNER JOIN activities a ON a.activity_id = s.activity_id " &
                       "WHERE s.submission_id = @submission_id AND a.course_id = @course_id"
             If userId.HasValue Then sql &= " AND s.user_id = @user_id"
@@ -345,31 +345,15 @@ Public NotInheritable Class ClassDetailsRepository
                 If userId.HasValue Then command.Parameters.AddWithValue("@user_id", userId.Value)
 
                 Dim fileName As String = String.Empty
-                Dim filePath As String = String.Empty
                 Dim fileData As Byte() = Nothing
                 Using reader = command.ExecuteReader()
                     If Not reader.Read() Then Throw New InvalidOperationException("The submitted file is no longer available.")
                     fileName = If(reader.IsDBNull(0), String.Empty, IO.Path.GetFileName(reader.GetString(0)))
                     fileData = If(reader.IsDBNull(1), Nothing, DirectCast(reader("file_data"), Byte()))
-                    filePath = If(reader.IsDBNull(2), String.Empty, reader.GetString(2))
                 End Using
 
-                If Not String.IsNullOrWhiteSpace(filePath) AndAlso
-                   String.IsNullOrWhiteSpace(IO.Path.GetExtension(fileName)) Then
-                    fileName = IO.Path.GetFileName(filePath.Trim())
-                End If
-
-                If loadPathFallback AndAlso (fileData Is Nothing OrElse fileData.Length = 0) AndAlso
-                   Not String.IsNullOrWhiteSpace(filePath) Then
-                    Dim fullPath = IO.Path.GetFullPath(filePath.Trim())
-                    If IO.File.Exists(fullPath) Then
-                        fileData = IO.File.ReadAllBytes(fullPath)
-                        If String.IsNullOrWhiteSpace(fileName) Then fileName = IO.Path.GetFileName(fullPath)
-                    End If
-                End If
-
-                If loadPathFallback AndAlso String.IsNullOrWhiteSpace(fileName) Then fileName = "submission"
-                Return New SubmissionFile(fileName, fileData, filePath)
+                If provideDefaultName AndAlso String.IsNullOrWhiteSpace(fileName) Then fileName = "submission"
+                Return New SubmissionFile(fileName, fileData)
             End Using
         End Using
     End Function

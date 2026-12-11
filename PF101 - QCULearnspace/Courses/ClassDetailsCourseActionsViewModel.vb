@@ -68,7 +68,8 @@ Public Class ClassDetailsCourseActionsViewModel
             _ensureInstructorOwnsClass()
 
             If String.IsNullOrWhiteSpace(_editor.MaterialTitle) OrElse
-               String.IsNullOrWhiteSpace(_editor.MaterialPath) Then
+               _editor.MaterialFileData Is Nothing OrElse
+               String.IsNullOrWhiteSpace(_editor.MaterialFileName) Then
                 Throw New ArgumentException("Enter a title and select a material file.")
             End If
 
@@ -81,12 +82,13 @@ Public Class ClassDetailsCourseActionsViewModel
                 instructorId.Value,
                 _editor.MaterialTitle.Trim(),
                 If(_editor.MaterialDescription, String.Empty).Trim(),
-                _editor.MaterialPath.Trim())
+                _editor.MaterialFileName,
+                _editor.MaterialFileData)
 
             _showToast("Learning material added to this class.")
             _editor.MaterialTitle = String.Empty
             _editor.MaterialDescription = String.Empty
-            _editor.MaterialPath = String.Empty
+            _editor.ClearMaterialFile()
             _reloadClass()
             _showPopup(String.Empty)
         Catch ex As Exception
@@ -160,7 +162,8 @@ Public Class ClassDetailsCourseActionsViewModel
                 If(String.IsNullOrWhiteSpace(_editor.ActivityType), "assignment", _editor.ActivityType.Trim()),
                 dueDate,
                 maxScore,
-                _editor.ActivityAttachmentPath)
+                _editor.ActivityAttachmentName,
+                _editor.ActivityAttachmentData)
 
             _showToast("Assignment added to this class.")
             _editor.ActivityTitle = String.Empty
@@ -170,7 +173,7 @@ Public Class ClassDetailsCourseActionsViewModel
             _editor.ActivityDueMinute = "59"
             _editor.ActivityDuePeriod = "PM"
             _editor.ActivityMaxScore = "100"
-            _editor.ActivityAttachmentPath = String.Empty
+            _editor.ClearActivityAttachment()
             _reloadClass()
             _showPopup(String.Empty)
         Catch ex As Exception
