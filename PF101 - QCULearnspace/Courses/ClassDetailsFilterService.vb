@@ -44,7 +44,7 @@ Public NotInheritable Class ClassDetailsFilterService
         If search.Length > 0 Then
             filters.Add(If(isInstructor,
                            $"Convert([Student], 'System.String') LIKE '%{search}%'",
-                           $"Convert([Assignment], 'System.String') LIKE '%{search}%'") )
+                           $"Convert([Assignment], 'System.String') LIKE '%{search}%'"))
         End If
 
         If isInstructor AndAlso activityId > 0 Then filters.Add("ActivityId = " & activityId.ToString(Globalization.CultureInfo.InvariantCulture))
