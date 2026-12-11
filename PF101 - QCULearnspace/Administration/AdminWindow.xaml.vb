@@ -31,6 +31,7 @@ Partial Public Class AdminWindow
             If StatusText IsNot Nothing Then StatusText.Text = "Database schema check: " & ex.Message
         End Try
 
+        LoadAdminHeaderPhoto()
         ShowPanel(DashboardPanel, NavDashboard, "Dashboard", "QCU LearnSpace - ADMIN")
         LoadDashboard()
     End Sub
@@ -460,6 +461,19 @@ Partial Public Class AdminWindow
     ' =========================================================================
     ' 5. PROFILE & PHOTO UPLOAD LOGIC
     ' =========================================================================
+    Private Sub LoadAdminHeaderPhoto()
+        Try
+            Dim photoPath = _viewModel.GetAdminProfile().ProfilePhotoPath
+            If String.IsNullOrWhiteSpace(photoPath) OrElse Not File.Exists(photoPath) Then Return
+
+            Dim photo = ProfilePhotoStore.Load(File.ReadAllBytes(photoPath))
+            If photo IsNot Nothing Then
+                ApplicationServices.Current.Session.SetProfilePhoto(photo)
+            End If
+        Catch
+        End Try
+    End Sub
+
     Private Sub LoadProfileView()
         Try
             Dim profile = _viewModel.GetAdminProfile()

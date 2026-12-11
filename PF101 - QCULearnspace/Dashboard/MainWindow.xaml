@@ -75,22 +75,28 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <Border Grid.Row="0" CornerRadius="16" Padding="28,20" Margin="0,0,0,22" MinHeight="110" ClipToBounds="True" RenderOptions.BitmapScalingMode="HighQuality">
+                        <Border Grid.Row="0" Height="150" CornerRadius="18" Margin="8,0,8,18" ClipToBounds="True" RenderOptions.BitmapScalingMode="HighQuality">
                             <Border.Background>
-                                <ImageBrush ImageSource="/Assetski/QCUAcad.jpg"
+                                <ImageBrush ImageSource="pack://siteoforigin:,,,/Assetski/QCULS_BG.png"
                                             Stretch="UniformToFill"
                                             AlignmentX="Center"
                                             AlignmentY="Center" />
                             </Border.Background>
                             <Grid>
-                                <Border Background="#99080D4B" CornerRadius="16" />
-                                <StackPanel>
-                                    <TextBlock FontSize="27" FontWeight="Bold" Foreground="White">
+                                <Border Background="#99101040" CornerRadius="18" />
+                                <Grid Margin="36,24">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock FontSize="32" FontWeight="Bold" Foreground="White">
                                         <Run Text="Welcome, "/><Run Text="{Binding UserName}"/><Run Text="!"/>
                                     </TextBlock>
-                                    <TextBlock Text="Here's what's happening in your class" Foreground="#DDE7FF" FontSize="13" Margin="0,7,0,0"/>
-                                </StackPanel>
-                                <TextBlock Text="✦" Foreground="#FFB800" FontSize="34" Opacity="0.8" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                                    <TextBlock Text="Here's what's happening in your class" Foreground="White" FontSize="16" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="✦" FontSize="40" Foreground="#FFB900" VerticalAlignment="Center" Margin="20,0,16,0"/>
+                                </Grid>
                             </Grid>
                         </Border>
 

@@ -164,7 +164,17 @@
                 <!-- Brand Header -->
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,22,18,26">
                     <Border Width="48" Height="48" CornerRadius="24" Background="White" BorderBrush="#FBB407" BorderThickness="2.5">
-                        <TextBlock Text="QCU" Foreground="{StaticResource BrandNavyBrush}" FontWeight="ExtraBold" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Grid>
+                            <TextBlock Text="QCU" Foreground="{StaticResource BrandNavyBrush}" FontWeight="ExtraBold" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Image Source="pack://siteoforigin:,,,/Assetski/QcuLS_LOGO.png"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   ClipToBounds="True">
+                                <Image.Clip>
+                                    <EllipseGeometry Center="24,24" RadiusX="24" RadiusY="24" />
+                                </Image.Clip>
+                            </Image>
+                        </Grid>
                     </Border>
                     <StackPanel VerticalAlignment="Center" Margin="11,0,0,0">
                         <TextBlock Text="QCU" Foreground="White" FontWeight="Bold" FontSize="15" />
@@ -210,19 +220,26 @@
                     <Grid x:Name="DashboardPanel">
                         <StackPanel>
                             <!-- Welcome Banner -->
-                            <Border CornerRadius="12" Padding="26,24" Margin="0,0,0,20" ClipToBounds="True">
+                            <Border Height="150" CornerRadius="18" Margin="8,0,8,18" ClipToBounds="True">
                                 <Border.Background>
-                                    <ImageBrush ImageSource="/Assetski/QCUAcad.jpg"
+                                    <ImageBrush ImageSource="pack://siteoforigin:,,,/Assetski/QCULS_BG.png"
                                                 Stretch="UniformToFill"
                                                 AlignmentX="Center"
                                                 AlignmentY="Center" />
                                 </Border.Background>
                                 <Grid>
-                                    <Border Background="#99080D4B" CornerRadius="12" />
-                                    <StackPanel>
-                                        <TextBlock x:Name="WelcomeBannerText" Text="Welcome, Admin!" Foreground="White" FontSize="26" FontWeight="Bold" />
-                                        <TextBlock Text="Here's what's happening across QCU LearnSpace" Foreground="#DCE4FF" FontSize="13" Margin="0,4,0,0" />
-                                    </StackPanel>
+                                    <Border Background="#99101040" CornerRadius="18" />
+                                    <Grid Margin="36,24">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="WelcomeBannerText" Text="Welcome, Admin!" Foreground="White" FontSize="32" FontWeight="Bold" />
+                                            <TextBlock Text="Here's what's happening across QCU LearnSpace" Foreground="White" FontSize="16" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="✦" FontSize="40" Foreground="#FFB900" VerticalAlignment="Center" Margin="20,0,16,0" />
+                                    </Grid>
                                 </Grid>
                             </Border>
 

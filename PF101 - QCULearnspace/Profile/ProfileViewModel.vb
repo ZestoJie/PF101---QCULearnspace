@@ -345,7 +345,14 @@ Public Class ProfileViewModel
     End Sub
 
     Private Sub LoadProfilePhoto(userId As Integer)
-        ProfilePhoto = ProfilePhotoStore.Load(userId)
+        Dim photo = ProfilePhotoStore.Load(userId)
+        If photo Is Nothing AndAlso
+           _session.CurrentUser IsNot Nothing AndAlso
+           _session.CurrentUser.UserId = userId Then
+            photo = _session.CurrentUser.ProfilePhoto
+        End If
+
+        ProfilePhoto = photo
     End Sub
 
     Private Function GetPhotoFolder() As String

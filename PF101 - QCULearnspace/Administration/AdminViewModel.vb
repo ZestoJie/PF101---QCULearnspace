@@ -389,21 +389,29 @@ Public Class AdminViewModel
             Throw New FileNotFoundException("Selected image file was not found.")
         End If
 
-        Dim photosDir As String = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ProfilePhotos")
-        If Not Directory.Exists(photosDir) Then
-            Directory.CreateDirectory(photosDir)
+        Dim imageBytes = File.ReadAllBytes(sourceFilePath)
+        Dim selectedPhoto = ProfilePhotoStore.Load(imageBytes)
+        If selectedPhoto Is Nothing Then
+            Throw New InvalidDataException("Selected image file is not a valid image.")
         End If
 
-        Dim ext As String = Path.GetExtension(sourceFilePath)
-        Dim destFileName As String = $"admin_{CurrentUserId}_{DateTime.Now:yyyyMMddHHmmss}{ext}"
-        Dim destPath As String = Path.Combine(photosDir, destFileName)
-        File.Copy(sourceFilePath, destPath, True)
+        Dim photosDir = ProfilePhotoStore.GetPhotoFolder()
+        Directory.CreateDirectory(photosDir)
+
+        Dim extension = Path.GetExtension(sourceFilePath).ToLowerInvariant()
+        Dim destPath = Path.Combine(photosDir, $"profile-{CurrentUserId}{extension}")
+        For Each oldPhoto In Directory.GetFiles(photosDir, $"profile-{CurrentUserId}.*")
+            File.Delete(oldPhoto)
+        Next
+        File.WriteAllBytes(destPath, imageBytes)
 
         ExecuteNonQueryRequireRow(
             "UPDATE users SET profile_photo_path = @photo, updated_at = NOW() WHERE user_id = @uid",
             "Administrator profile record was not found.",
             New MySqlParameter("@photo", destPath),
             New MySqlParameter("@uid", CurrentUserId))
+
+        _session.SetProfilePhoto(selectedPhoto)
 
         Return destPath
     End Function
