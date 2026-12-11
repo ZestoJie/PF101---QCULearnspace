@@ -8,6 +8,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="NewFolder\**" />
+    <EmbeddedResource Remove="NewFolder\**" />
+    <None Remove="NewFolder\**" />
+    <Page Remove="NewFolder\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Import Include="System.Windows" />
     <Import Include="System.Windows.Controls" />
     <Import Include="System.Windows.Data" />
@@ -34,10 +41,18 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="Assets\SplashLogo.png" Condition="Exists('Assets\SplashLogo.png')" CopyToOutputDirectory="PreserveNewest" />
+    <Resource Include="Assetski\QCUGate.jpg" />
+    <Resource Include="Assetski\QCUAcad.jpg" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="NewFolder\" />
+    <None Update="Assetski\QCULS_BG.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Assetski\QcuLS_LOGO.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Assets\SplashLogo.png" Condition="Exists('Assets\SplashLogo.png')" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

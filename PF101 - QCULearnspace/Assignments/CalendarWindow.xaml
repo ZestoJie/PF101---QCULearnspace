@@ -2,6 +2,11 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PF101___QCULearnspace"
+             UseLayoutRounding="True"
+             SnapsToDevicePixels="True"
+             TextOptions.TextFormattingMode="Display"
+             TextOptions.TextRenderingMode="ClearType"
+             RenderOptions.BitmapScalingMode="HighQuality"
              Background="{StaticResource BrandBackgroundBrush}">
     <Grid>
         <Grid.ColumnDefinitions>
@@ -193,9 +198,9 @@
                                                                         <DataTrigger Binding="{Binding IsAnnouncement}" Value="True">
                                                                             <Setter Property="Background" Value="#FFF1C2" />
                                                                         </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding IsQuiz}" Value="True">
-                                                                        <Setter Property="Background" Value="#E9D5FF" />
-                                                                    </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding IsQuiz}" Value="True">
+                                                                            <Setter Property="Background" Value="#E9D5FF" />
+                                                                        </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
                                                             </Button.Style>
@@ -234,35 +239,34 @@
                         </Border.Effect>
 
                         <StackPanel>
-                             <Grid Margin="4,0,0,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
+                            <Grid Margin="0,0,0,12">
                                 <TextBlock Text="Upcoming Events"
                                            FontSize="18"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource BrandNavyBrush}"
+                                           HorizontalAlignment="Center"
                                            VerticalAlignment="Center" />
-                                <ComboBox Grid.Column="1"
-                                           Width="148"
-                                          Height="32"
-                                          ItemsSource="{Binding EventFilters}"
-                                          SelectedItem="{Binding SelectedEventFilter, Mode=TwoWay}"
-                                           VerticalContentAlignment="Center"
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           Foreground="{StaticResource BrandNavyBrush}">
-                                     <ComboBox.ItemContainerStyle>
-                                         <Style TargetType="ComboBoxItem">
-                                             <Setter Property="FontSize" Value="12" />
-                                             <Setter Property="FontWeight" Value="SemiBold" />
-                                             <Setter Property="Padding" Value="10,6" />
-                                             <Setter Property="HorizontalContentAlignment" Value="Left" />
-                                         </Style>
-                                     </ComboBox.ItemContainerStyle>
-                                 </ComboBox>
                             </Grid>
+
+                            <ComboBox Height="32"
+                                      Width="150"
+                                      HorizontalAlignment="Center"
+                                      Margin="0,0,0,10"
+                                      ItemsSource="{Binding EventFilters}"
+                                      SelectedItem="{Binding SelectedEventFilter, Mode=TwoWay}"
+                                      VerticalContentAlignment="Center"
+                                      FontSize="12"
+                                      FontWeight="SemiBold"
+                                      Foreground="{StaticResource BrandNavyBrush}">
+                                <ComboBox.ItemContainerStyle>
+                                    <Style TargetType="ComboBoxItem">
+                                        <Setter Property="FontSize" Value="12" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="Padding" Value="10,6" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Left" />
+                                    </Style>
+                                </ComboBox.ItemContainerStyle>
+                            </ComboBox>
 
                             <ScrollViewer MaxHeight="360"
                                           VerticalScrollBarVisibility="Auto"
@@ -270,7 +274,7 @@
                                 <ItemsControl ItemsSource="{Binding FilteredActivities}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                         <Button Command="{Binding DataContext.NavigateToActivityCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                                            <Button Command="{Binding DataContext.NavigateToActivityCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
                                                 CommandParameter="{Binding}"
                                                 ToolTip="Click to go to this date; double-click to open the class section"
                                                  Background="#F8FAFD"
@@ -280,136 +284,137 @@
                                                  Padding="10"
                                                  Margin="0,0,0,8"
                                                 Cursor="Hand">
-                                            <Button.InputBindings>
-                                                <MouseBinding MouseAction="LeftDoubleClick"
+                                                <Button.InputBindings>
+                                                    <MouseBinding MouseAction="LeftDoubleClick"
                                                               Command="{Binding DataContext.OpenActivityClassCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
                                                               CommandParameter="{Binding}" />
-                                            </Button.InputBindings>
-                                            <Button.Template>
-                                                <ControlTemplate TargetType="Button">
-                                                     <Border Background="{TemplateBinding Background}"
+                                                </Button.InputBindings>
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border Background="{TemplateBinding Background}"
                                                              BorderBrush="{TemplateBinding BorderBrush}"
                                                              BorderThickness="{TemplateBinding BorderThickness}"
                                                              CornerRadius="10"
                                                             Padding="{TemplateBinding Padding}">
-                                                        <ContentPresenter HorizontalAlignment="Stretch" />
-                                                    </Border>
-                                                </ControlTemplate>
-                                            </Button.Template>
-                                             <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                     <ColumnDefinition Width="48" />
-                                                    <ColumnDefinition Width="*" />
-                                                     <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
+                                                            <ContentPresenter HorizontalAlignment="Stretch" />
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="48" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
 
-                                                <Border CornerRadius="8"
+                                                    <Border CornerRadius="8"
                                                          Width="44"
                                                           Height="48"
                                                         VerticalAlignment="Top">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="#C9DDF7" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsCompleted}" Value="True">
-                                                                    <Setter Property="Background" Value="#D9F2DF" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding IsAnnouncement}" Value="True">
-                                                                    <Setter Property="Background" Value="#FFF1C2" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding IsQuiz}" Value="True">
-                                                                    <Setter Property="Background" Value="#E9D5FF" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                    <StackPanel VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding DueDate, StringFormat='{}{0:MMM}'}"
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="#C9DDF7" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                                                                        <Setter Property="Background" Value="#D9F2DF" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsAnnouncement}" Value="True">
+                                                                        <Setter Property="Background" Value="#FFF1C2" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsQuiz}" Value="True">
+                                                                        <Setter Property="Background" Value="#E9D5FF" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding DueDate, StringFormat='{}{0:MMM}'}"
                                                                    FontSize="11"
                                                                    FontWeight="Bold"
                                                                    Foreground="{StaticResource BrandNavyBrush}"
                                                                    HorizontalAlignment="Center" />
-                                                        <TextBlock Text="{Binding DueDate, StringFormat='{}{0:dd}'}"
+                                                            <TextBlock Text="{Binding DueDate, StringFormat='{}{0:dd}'}"
                                                                    FontSize="16"
                                                                    FontWeight="Bold"
                                                                    Foreground="{StaticResource BrandNavyBrush}"
                                                                    HorizontalAlignment="Center" />
-                                                    </StackPanel>
-                                                </Border>
+                                                        </StackPanel>
+                                                    </Border>
 
-                                                  <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Title}"
+                                                    <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Title}"
                                                                 FontSize="14"
                                                                FontWeight="Bold"
                                                                Foreground="{StaticResource BrandTextBrush}"
                                                                TextWrapping="Wrap" />
 
-                                                    <TextBlock Text="{Binding CourseName}"
+                                                        <TextBlock Text="{Binding CourseName}"
                                                                FontSize="11"
                                                                Foreground="{StaticResource BrandMutedTextBrush}"
                                                                TextWrapping="Wrap"
                                                                Margin="0,2,0,0" />
 
-                                                     <TextBlock Text="{Binding Description}"
+                                                        <TextBlock Text="{Binding Description}"
                                                                 FontSize="11"
                                                                 Foreground="#4B5565"
                                                                 TextWrapping="Wrap"
                                                                 MaxHeight="34"
                                                                 Margin="0,4,0,0" />
 
-                                                    <TextBlock Text="{Binding TimeText}"
+                                                        <TextBlock Text="{Binding TimeText}"
                                                                FontSize="11"
                                                                Foreground="{StaticResource BrandNavyBrush}"
                                                                Margin="0,2,0,0" />
-                                                </StackPanel>
+                                                    </StackPanel>
 
-                                                  <StackPanel Grid.Column="2"
+                                                    <StackPanel Grid.Column="2"
                                                               VerticalAlignment="Center"
                                                               HorizontalAlignment="Right">
-                                                     <TextBlock Text="{Binding ActivityType}"
+                                                        <TextBlock Text="{Binding ActivityType}"
                                                                 FontSize="10"
                                                                 FontWeight="SemiBold"
                                                                 Foreground="{StaticResource BrandNavyBrush}"
                                                                 HorizontalAlignment="Right" />
-                                                     <TextBlock Text="Completed"
+                                                        <TextBlock Text="Completed"
                                                                 FontSize="10"
                                                                 Foreground="#287A3E"
                                                                 HorizontalAlignment="Right"
                                                                 Margin="0,4,0,0">
-                                                         <TextBlock.Style>
-                                                             <Style TargetType="TextBlock">
-                                                                 <Setter Property="Visibility" Value="Collapsed" />
-                                                                 <Style.Triggers>
-                                                                     <DataTrigger Binding="{Binding IsCompleted}" Value="True">
-                                                                         <Setter Property="Visibility" Value="Visible" />
-                                                                     </DataTrigger>
-                                                                 </Style.Triggers>
-                                                             </Style>
-                                                         </TextBlock.Style>
-                                                     </TextBlock>
-                                                     <TextBlock Text="Pending"
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <TextBlock Text="Pending"
                                                                 FontSize="10"
                                                                 Foreground="#8A5A00"
                                                                 HorizontalAlignment="Right"
                                                                 Margin="0,4,0,0">
-                                                         <TextBlock.Style>
-                                                             <Style TargetType="TextBlock">
-                                                                 <Setter Property="Visibility" Value="Visible" />
-                                                                 <Style.Triggers>
-                                                                     <DataTrigger Binding="{Binding IsCompleted}" Value="True">
-                                                                         <Setter Property="Visibility" Value="Collapsed" />
-                                                                     </DataTrigger>
-                                                                 </Style.Triggers>
-                                                             </Style>
-                                                         </TextBlock.Style>
-                                                     </TextBlock>
-                                                  </StackPanel>
-                                            </Grid>
-                                        </Button>
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Button>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </ScrollViewer>
+
                         </StackPanel>
                     </Border>
 
