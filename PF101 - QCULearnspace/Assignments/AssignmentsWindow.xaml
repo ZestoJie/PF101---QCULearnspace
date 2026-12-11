@@ -96,6 +96,7 @@
                                 <DataGridTextColumn Header="Class" Binding="{Binding CourseName}" Width="*" />
                                 <DataGridTextColumn Header="Due" Binding="{Binding DueDateText}" Width="150" />
                                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="170" />
+                                <DataGridTextColumn Header="Grade" Binding="{Binding Grade}" Width="100" />
                                 <DataGridTemplateColumn Header="Actions" Width="150">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -165,7 +166,7 @@
                             <TextBlock Text="{Binding SelectedAssignment.Status}" />
                             <TextBlock Text="Submitted" FontWeight="SemiBold" Margin="0,6,0,0" />
                             <TextBlock Text="{Binding SelectedAssignment.SubmittedAt}" />
-                            <TextBlock Text="Score" FontWeight="SemiBold" Margin="0,6,0,0" />
+                            <TextBlock Text="Grade" FontWeight="SemiBold" Margin="0,6,0,0" />
                             <TextBlock Text="{Binding SelectedAssignment.Grade}" />
                             <TextBlock Text="Submission file" FontWeight="SemiBold" Margin="0,6,0,0" />
                             <TextBlock Text="{Binding SelectedAssignment.SubmissionFileName}" TextWrapping="Wrap" />
