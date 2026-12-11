@@ -690,7 +690,7 @@ Public Class ClassDetailsViewModels
     Private Sub BeginResubmission()
         If Not _isStudent OrElse SelectedActivitySubmissionVisibility <> Visibility.Visible Then Return
 
-                                                                   EditorViewModel.ClearSubmissionFile()
+        EditorViewModel.ClearSubmissionFile()
         EditorViewModel.SubmissionContent = String.Empty
         ActivityDetailsViewModel.BeginResubmission()
         StatusMessage = String.Empty
