@@ -154,7 +154,13 @@
 
         <!-- ================= SIDEBAR NAVIGATION ================= -->
         <Border x:Name="SidebarPanel" Grid.Column="0" Background="{StaticResource BrandNavyBrush}">
-            <DockPanel>
+            <Grid>
+                <Image Source="/Assetski/QCUGate.jpg"
+                       Stretch="UniformToFill"
+                       IsHitTestVisible="False" />
+                <Border Background="#99080C4A"
+                        IsHitTestVisible="False" />
+                <DockPanel>
                 <!-- Brand Header -->
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,22,18,26">
                     <Border Width="48" Height="48" CornerRadius="24" Background="White" BorderBrush="#FBB407" BorderThickness="2.5">
@@ -179,7 +185,8 @@
                     <Button x:Name="NavClasses" Content="&#x1F4DA;   Class Manage" Style="{StaticResource SidebarButton}" Click="Classes_Click" />
                     <Button x:Name="NavProfile" Content="&#x1F464;   Profile" Style="{StaticResource SidebarButton}" Click="Profile_Click" />
                 </StackPanel>
-            </DockPanel>
+                </DockPanel>
+            </Grid>
         </Border>
 
         <!-- ================= MAIN WORKSPACE AREA ================= -->
@@ -203,17 +210,20 @@
                     <Grid x:Name="DashboardPanel">
                         <StackPanel>
                             <!-- Welcome Banner -->
-                            <Border CornerRadius="12" Padding="26,24" Margin="0,0,0,20">
+                            <Border CornerRadius="12" Padding="26,24" Margin="0,0,0,20" ClipToBounds="True">
                                 <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                        <GradientStop Color="#101B54" Offset="0.0" />
-                                        <GradientStop Color="#22369E" Offset="1.0" />
-                                    </LinearGradientBrush>
+                                    <ImageBrush ImageSource="/Assetski/QCUAcad.jpg"
+                                                Stretch="UniformToFill"
+                                                AlignmentX="Center"
+                                                AlignmentY="Center" />
                                 </Border.Background>
-                                <StackPanel>
-                                    <TextBlock x:Name="WelcomeBannerText" Text="Welcome, Admin!" Foreground="White" FontSize="26" FontWeight="Bold" />
-                                    <TextBlock Text="Here's what's happening across QCU LearnSpace" Foreground="#DCE4FF" FontSize="13" Margin="0,4,0,0" />
-                                </StackPanel>
+                                <Grid>
+                                    <Border Background="#99080D4B" CornerRadius="12" />
+                                    <StackPanel>
+                                        <TextBlock x:Name="WelcomeBannerText" Text="Welcome, Admin!" Foreground="White" FontSize="26" FontWeight="Bold" />
+                                        <TextBlock Text="Here's what's happening across QCU LearnSpace" Foreground="#DCE4FF" FontSize="13" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Grid>
                             </Border>
 
                             <!-- 4 Stat Cards Row -->
