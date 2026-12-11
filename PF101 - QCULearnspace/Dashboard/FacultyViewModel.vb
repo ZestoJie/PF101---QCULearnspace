@@ -165,7 +165,10 @@ Public Class FacultyViewModel
 
     Public ReadOnly Property NoSubmissionsVisibility As Visibility
         Get
-            Return If(_recentSubmissions Is Nothing OrElse _recentSubmissions.Rows.Count = 0, Visibility.Visible, Visibility.Collapsed)
+            Return If(String.IsNullOrWhiteSpace(ErrorMessage) AndAlso
+                      (_recentSubmissions Is Nothing OrElse _recentSubmissions.Rows.Count = 0),
+                      Visibility.Visible,
+                      Visibility.Collapsed)
         End Get
     End Property
 
@@ -183,7 +186,8 @@ Public Class FacultyViewModel
                                    "WHERE c.instructor_id = @user_id AND a.is_active = 1 ORDER BY a.created_at DESC LIMIT 5",
                                    New MySqlParameter("@user_id", user.UserId))
             _recentSubmissions = Query("SELECT s.submission_id AS ID, CONCAT_WS(' ', u.first_name, NULLIF(u.middle_name, ''), u.last_name) AS Student, a.title AS Assignment, c.course_code AS Course, " &
-                                       "s.submitted_at AS Submitted, s.status AS Status " &
+                                       "s.submitted_at AS Submitted, s.status AS Status, " &
+                                       "CASE WHEN s.grade IS NULL THEN '--' ELSE CONCAT(ROUND(s.grade / NULLIF(a.max_score, 0) * 100, 2), '%') END AS Grade " &
                                        "FROM submissions s INNER JOIN activities a ON a.activity_id = s.activity_id " &
                                        "INNER JOIN users u ON u.user_id = s.user_id INNER JOIN courses c ON c.course_id = a.course_id " &
                                        "WHERE c.instructor_id = @user_id ORDER BY s.submitted_at DESC LIMIT 10",
@@ -207,6 +211,7 @@ Public Class FacultyViewModel
             ErrorMessage = ex.Message
             OnPropertyChanged(NameOf(NoClassesVisibility))
             OnPropertyChanged(NameOf(NoAnnouncementsVisibility))
+            OnPropertyChanged(NameOf(NoSubmissionsVisibility))
         End Try
     End Sub
 

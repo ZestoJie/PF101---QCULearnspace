@@ -216,7 +216,7 @@ Public Class ClassDetailsCourseActionsViewModel
             _ensureInstructorOwnsClass()
             Dim dialog As New OpenFileDialog With {
                 .Title = "Choose a course photo",
-                .Filter = "Image files|*.png;*.jpg;*.jpeg;*.bmp"
+                .Filter = "Image files|*.png;*.jpg;*.jpeg;*.jpe;*.bmp"
             }
             If dialog.ShowDialog() <> True Then Return
 

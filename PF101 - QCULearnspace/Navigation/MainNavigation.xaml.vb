@@ -1,6 +1,7 @@
 Imports System.IO
 Imports System.Windows
 Imports System.Windows.Controls
+Imports System.Windows.Media
 Imports System.Windows.Media.Imaging
 
 Partial Public Class MainNavigation
@@ -38,6 +39,7 @@ Partial Public Class MainNavigation
     End Sub
 
     Private Sub MainNavigation_Loaded(sender As Object, e As RoutedEventArgs)
+        LoadSidebarBackground()
         LoadSidebarLogo()
 
         Dim user = ApplicationServices.Current.Session.CurrentUser
@@ -61,6 +63,34 @@ Partial Public Class MainNavigation
                Visibility.Collapsed)
 
         UpdateSelection()
+    End Sub
+
+    Private Sub LoadSidebarBackground()
+        Dim sidebarBackground = TryCast(FindName("SidebarBackground"), Image)
+        If sidebarBackground Is Nothing Then
+            Return
+        End If
+
+        Dim backgroundPath = Path.Combine(
+            AppDomain.CurrentDomain.BaseDirectory,
+            "Assetski",
+            "QCUGate.jpg")
+
+        If Not File.Exists(backgroundPath) Then
+            Return
+        End If
+
+        Try
+            Dim bitmap As New BitmapImage()
+            bitmap.BeginInit()
+            bitmap.CacheOption = BitmapCacheOption.OnLoad
+            bitmap.UriSource = New Uri(backgroundPath, UriKind.Absolute)
+            bitmap.EndInit()
+
+            sidebarBackground.Source = bitmap
+        Catch
+            sidebarBackground.Source = Nothing
+        End Try
     End Sub
 
     Private Sub LoadSidebarLogo()

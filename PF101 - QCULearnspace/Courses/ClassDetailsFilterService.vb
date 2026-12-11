@@ -32,13 +32,34 @@ Public NotInheritable Class ClassDetailsFilterService
         Return String.Join(" AND ", filters)
     End Function
 
-    Public Function BuildSubmissionFilter(searchText As String, isInstructor As Boolean) As String _
+    Public Function BuildSubmissionFilter(searchText As String,
+                                          isInstructor As Boolean,
+                                          activityId As Integer,
+                                          showUngraded As Boolean,
+                                          showGraded As Boolean) As String _
         Implements IClassDetailsFilterService.BuildSubmissionFilter
         Dim search = EscapeSearch(searchText)
-        If search.Length = 0 Then Return String.Empty
-        Return If(isInstructor,
-                  $"Convert([Student], 'System.String') LIKE '%{search}%'",
-                  $"Convert([Assignment], 'System.String') LIKE '%{search}%'")
+        Dim filters As New List(Of String)()
+
+        If search.Length > 0 Then
+            filters.Add(If(isInstructor,
+                           $"Convert([Student], 'System.String') LIKE '%{search}%'",
+                           $"Convert([Assignment], 'System.String') LIKE '%{search}%'"))
+        End If
+
+        If isInstructor AndAlso activityId > 0 Then filters.Add("ActivityId = " & activityId.ToString(Globalization.CultureInfo.InvariantCulture))
+
+        If isInstructor Then
+            If showUngraded AndAlso Not showGraded Then
+                filters.Add("([Status] IS NULL OR [Status] <> 'graded')")
+            ElseIf showGraded AndAlso Not showUngraded Then
+                filters.Add("[Status] = 'graded'")
+            ElseIf Not showUngraded AndAlso Not showGraded Then
+                filters.Add("[SubmissionId] < 0")
+            End If
+        End If
+
+        Return String.Join(" AND ", filters)
     End Function
 
     Public Function BuildStudentFilter(searchText As String) As String _

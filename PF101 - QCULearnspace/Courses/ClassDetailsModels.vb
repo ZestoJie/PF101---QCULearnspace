@@ -47,12 +47,22 @@ Public Class QuizQuestionDraft
         Public Property ResultText As String
         Public Property HasResult As Boolean
         Public Property IsActive As Boolean
-        Public ReadOnly Property ArchiveAction As String
-            Get
-                Return If(IsActive, "Archive", "Restore")
-            End Get
-        End Property
-        Public Property ButtonBackground As Brush
+    Public ReadOnly Property ResultVisibility As Visibility
+        Get
+            Return If(HasResult, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+    Public ReadOnly Property TakeQuizVisibility As Visibility
+        Get
+            Return If(HasResult, Visibility.Collapsed, Visibility.Visible)
+        End Get
+    End Property
+    Public ReadOnly Property ArchiveAction As String
+        Get
+            Return If(IsActive, "Archive", "Restore")
+        End Get
+    End Property
+    Public Property ButtonBackground As Brush
         Public Property ButtonForeground As Brush
         Public Property Questions As ObservableCollection(Of QuizAnswerItem)
 

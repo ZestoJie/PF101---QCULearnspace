@@ -2,13 +2,18 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Border Width="215">
-        <Border.Background>
-            <ImageBrush ImageSource="/Assetski/QCUGate.jpg" Stretch="UniformToFill" />
-        </Border.Background>
+    <Border x:Name="SidebarPanel"
+            Width="215"
+            Background="{StaticResource BrandNavyBrush}">
 
         <Grid>
-            <Border Background="#99080D4B" />
+            <Image x:Name="SidebarBackground"
+                   Stretch="UniformToFill"
+                   IsHitTestVisible="False" />
+
+            <Border Background="#99080C4A"
+                    IsHitTestVisible="False" />
+
             <DockPanel LastChildFill="True">
 
             <!-- Header -->

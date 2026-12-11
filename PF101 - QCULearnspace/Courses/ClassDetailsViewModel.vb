@@ -156,7 +156,7 @@ Public Class ClassDetailsViewModels
             _submissionFileService,
             EditorViewModel,
             Function() _isStudent,
-            Function() selectedActivityId,
+            Function() ActivityDetailsViewModel.SelectedActivityId,
             AddressOf ActivityDetailsViewModel.GetSelectedStudentSubmissionRow,
             AddressOf EnsureInstructorOwnsClass,
             AddressOf LoadClass,
@@ -305,6 +305,8 @@ Public Class ClassDetailsViewModels
             Sub(parameter) ShowPopup("submit"),
             Function(parameter) _isStudent AndAlso selectedActivityId.HasValue)
 
+        BeginResubmissionCommand = New RelayCommand(Sub(parameter) BeginResubmission())
+
         OpenGradePopupCommand = New RelayCommand(
             Sub(parameter) SubmissionReviewViewModel.OpenGradePopup(TryCast(parameter, DataRowView)),
             Function(parameter) _canManageCourse)
@@ -326,6 +328,7 @@ Public Class ClassDetailsViewModels
             End If
 
             SelectedActivityId = Convert.ToInt32(row("ID"))
+            ActivityDetailsViewModel.ResetResubmission()
             ShowPopup("submit")
         Catch ex As Exception
             StatusMessage = ex.Message
@@ -663,6 +666,7 @@ Public Class ClassDetailsViewModels
     Public ReadOnly Property OpenAnnouncementPopupCommand As RelayCommand
     Public ReadOnly Property OpenAssignmentPopupCommand As RelayCommand
     Public ReadOnly Property OpenSubmitPopupCommand As RelayCommand
+    Public ReadOnly Property BeginResubmissionCommand As RelayCommand
     Public ReadOnly Property OpenGradePopupCommand As RelayCommand
     Public ReadOnly Property OpenActivitySubmissionsCommand As RelayCommand
     Public ReadOnly Property CloseActivitySubmissionsCommand As RelayCommand
@@ -688,6 +692,15 @@ Public Class ClassDetailsViewModels
 
     Private Sub SubmitAssignment()
         SubmissionActionsViewModel.SubmitAssignment()
+    End Sub
+
+    Private Sub BeginResubmission()
+        If Not _isStudent OrElse SelectedActivitySubmissionVisibility <> Visibility.Visible Then Return
+
+        EditorViewModel.SubmissionFilePath = String.Empty
+        EditorViewModel.SubmissionContent = String.Empty
+        ActivityDetailsViewModel.BeginResubmission()
+        StatusMessage = String.Empty
     End Sub
 
     Private Sub LoadClass()
@@ -773,6 +786,12 @@ Public Class ClassDetailsViewModels
     Public ReadOnly Property SelectedActivitySubmissionRemarks As String
         Get
             Return ActivityDetailsViewModel.SelectedActivitySubmissionRemarks
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivityInstructorRemarksVisibility As Visibility
+        Get
+            Return ActivityDetailsViewModel.SelectedActivityInstructorRemarksVisibility
         End Get
     End Property
 
@@ -1006,6 +1025,39 @@ Public Class ClassDetailsViewModels
         End Set
     End Property
 
+    Public Property SelectedSubmissionAssignmentId As Integer
+        Get
+            Return FiltersViewModel.SelectedSubmissionAssignmentId
+        End Get
+        Set(value As Integer)
+            FiltersViewModel.SelectedSubmissionAssignmentId = value
+        End Set
+    End Property
+
+    Public Property ShowUngradedSubmissions As Boolean
+        Get
+            Return FiltersViewModel.ShowUngradedSubmissions
+        End Get
+        Set(value As Boolean)
+            FiltersViewModel.ShowUngradedSubmissions = value
+        End Set
+    End Property
+
+    Public Property ShowGradedSubmissions As Boolean
+        Get
+            Return FiltersViewModel.ShowGradedSubmissions
+        End Get
+        Set(value As Boolean)
+            FiltersViewModel.ShowGradedSubmissions = value
+        End Set
+    End Property
+
+    Public ReadOnly Property SubmissionAssignmentChoices As DataView
+        Get
+            Return CourseDataViewModel.SubmissionAssignmentChoices
+        End Get
+    End Property
+
     Public Property SubmissionClass As String
         Get
             Return EditorViewModel.SubmissionClass
@@ -1042,6 +1094,18 @@ Public Class ClassDetailsViewModels
     Public ReadOnly Property SelectedActivitySubmissionVisibility As Visibility
         Get
             Return ActivityDetailsViewModel.SelectedActivitySubmissionVisibility
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivitySubmissionFormVisibility As Visibility
+        Get
+            Return ActivityDetailsViewModel.SelectedActivitySubmissionFormVisibility
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivityResubmitVisibility As Visibility
+        Get
+            Return ActivityDetailsViewModel.SelectedActivityResubmitVisibility
         End Get
     End Property
 

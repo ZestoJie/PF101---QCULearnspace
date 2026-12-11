@@ -127,7 +127,7 @@ Public NotInheritable Class QuizService
                         Using reader = command.ExecuteReader()
                             If reader.Read() Then
                                 card.HasResult = True
-                                card.ResultText = "Score: " & reader.GetInt32(0).ToString() & " / " & reader.GetInt32(1).ToString()
+                                card.ResultText = reader.GetInt32(0).ToString() & "/" & reader.GetInt32(1).ToString()
                             End If
                         End Using
                     End Using

@@ -40,6 +40,18 @@
             <Setter Property="Foreground" Value="#C38300" />
         </Style>
 
+        <Style x:Key="SectionEmptyText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#667085" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="20" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
         <Style x:Key="PopupPrimaryButton" TargetType="Button">
             <Setter Property="Background" Value="#F5AA00" />
             <Setter Property="Foreground" Value="#1A1A1A" />
@@ -74,7 +86,7 @@
         <Style x:Key="AssignmentStatusButton" TargetType="Button">
             <Setter Property="Background" Value="#FFB900" />
             <Setter Property="Foreground" Value="#080D4B" />
-            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontSize" Value="16" />
             <Setter Property="Height" Value="38" />
             <Setter Property="MinWidth" Value="112" />
             <Setter Property="Padding" Value="16,0" />
@@ -84,7 +96,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="8">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center" />
                         </Border>
@@ -366,7 +379,7 @@
                             <Style TargetType="TabItem">
                                 <Setter Property="Foreground" Value="#26366B" />
                                 <Setter Property="FontWeight" Value="Bold" />
-                                <Setter Property="FontSize" Value="14" />
+                                <Setter Property="FontSize" Value="16" />
                                 <Setter Property="Padding" Value="12,11" />
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                 <Setter Property="Margin" Value="0" />
@@ -381,6 +394,7 @@
                                                     BorderBrush="{TemplateBinding BorderBrush}"
                                                     BorderThickness="{TemplateBinding BorderThickness}"
                                                     Padding="{TemplateBinding Padding}"
+                                                    CornerRadius="8"
                                                     SnapsToDevicePixels="True">
                                                 <ContentPresenter ContentSource="Header"
                                                                   HorizontalAlignment="Center"
@@ -501,8 +515,9 @@
                                                 Background="#D7DEEC"
                                                 Margin="0,8,0,10" />
 
-                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                            <ItemsControl ItemsSource="{Binding Activities}">
+                                        <Grid>
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl x:Name="UpcomingActivitiesItems" ItemsSource="{Binding Activities}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Margin="0,0,0,12">
@@ -523,7 +538,20 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
-                                        </ScrollViewer>
+                                            </ScrollViewer>
+                                            <TextBlock Text="No upcoming activities yet.">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource SectionEmptyText}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Items.Count, ElementName=UpcomingActivitiesItems}" Value="0">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Grid>
                                     </DockPanel>
                                 </Border>
                             </Grid>
@@ -590,7 +618,8 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <DataGrid Grid.Row="1"
+                            <DataGrid x:Name="MaterialsGrid"
+                                          Grid.Row="1"
                                           ItemsSource="{Binding Materials}"
                                           AutoGenerateColumns="False"
                                           IsReadOnly="True"
@@ -621,16 +650,29 @@
                                              </DataGridTemplateColumn.CellStyle>
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <UniformGrid Columns="3">
+                                                    <StackPanel Orientation="Horizontal"
+                                                                HorizontalAlignment="Center">
                                                         <Button Content="Preview" Style="{StaticResource TableActionGrayButton}" Command="{Binding DataContext.PreviewCourseFileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
                                                         <Button Content="{Binding ArchiveAction}" Style="{StaticResource TableActionButton}" Command="{Binding DataContext.ArchiveCourseRecordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                                                         <Button Content="Download" Style="{StaticResource TableActionGoldButton}" Command="{Binding DataContext.DownloadCourseFileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
-                                                    </UniformGrid>
+                                                    </StackPanel>
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
+                                <TextBlock Grid.Row="1" Text="No materials are available yet.">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SectionEmptyText}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, ElementName=MaterialsGrid}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
 
                             </Grid>
                         </TabItem>
@@ -764,7 +806,6 @@
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
                                         <CheckBox Content="Archived" IsChecked="{Binding ShowArchivedRecords, Mode=TwoWay}" Visibility="{Binding InstructorVisibility}" VerticalAlignment="Center" Margin="0,0,12,0" />
                                         <Button Content="+ Create assignment" Style="{StaticResource GoldButton}" Command="{Binding OpenAssignmentPopupCommand}" Visibility="{Binding InstructorVisibility}" />
-                                        <Button Content="Submit assignment" Style="{StaticResource GoldButton}" Command="{Binding OpenSubmitPopupCommand}" Visibility="{Binding SubmitButtonVisibility}" Margin="8,0,0,0" />
                                     </StackPanel>
                                 </Grid>
 
@@ -787,7 +828,8 @@
                                             CommandParameter="Completed" />
                                 </StackPanel>
 
-                                <DataGrid Grid.Row="2"
+                                <DataGrid x:Name="AssignmentsGrid"
+                                          Grid.Row="2"
                                           ItemsSource="{Binding Activities}"
                                           AutoGenerateColumns="False"
                                           IsReadOnly="True"
@@ -822,7 +864,8 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                       <UniformGrid Columns="2">
-                                                         <Button Content="Details" Style="{StaticResource TableActionGrayButton}" Background="#26000000" Command="{Binding DataContext.OpenActivityDetailsCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
+                                                          <Button Content="Details and Submission" Style="{StaticResource TableActionGrayButton}" Background="#26000000" Command="{Binding DataContext.OpenActivityDetailsCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" Visibility="{Binding DataContext.StudentVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                                                          <Button Content="Details" Style="{StaticResource TableActionGrayButton}" Background="#26000000" Command="{Binding DataContext.OpenActivityDetailsCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                                                          <Button Content="{Binding ArchiveAction}" Style="{StaticResource TableActionButton}" Background="Transparent" Command="{Binding DataContext.ArchiveCourseRecordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                                                          <Button Content="Download" Style="{StaticResource TableActionGoldButton}" Background="Transparent" Command="{Binding DataContext.DownloadCourseFileCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
                                                          <Button Content="Submissions" Style="{StaticResource TableActionButton}" Background="#26000000" Foreground="#2E7D32" Command="{Binding DataContext.OpenActivitySubmissionsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Visibility="{Binding DataContext.InstructorVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
@@ -832,6 +875,18 @@
                                         </DataGridTemplateColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
+                                <TextBlock Grid.Row="2" Text="No assignments match the current view.">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SectionEmptyText}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, ElementName=AssignmentsGrid}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </Grid>
                         </TabItem>
 
@@ -844,6 +899,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
                                 <Grid Grid.Row="0" Margin="0,0,0,12">
@@ -986,13 +1042,13 @@
                                                                 VerticalAlignment="Center">
                                                         <Button Content="Scores"
                                                                 Style="{StaticResource TableActionGoldButton}"
-                                                                Command="{Binding DataContext.ShowQuizScoresCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                                                Command="{Binding DataContext.QuizViewModel.ShowQuizScoresCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
                                                                 CommandParameter="{Binding}"
                                                                 FontSize="15"
                                                                 Padding="8,4" />
                                                         <Button Content="{Binding ArchiveAction}"
                                                                 Style="{StaticResource TableActionButton}"
-                                                                Command="{Binding DataContext.ArchiveQuizCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                                                Command="{Binding DataContext.QuizViewModel.ArchiveQuizCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
                                                                 CommandParameter="{Binding}"
                                                                 FontSize="15"
                                                                 Padding="8,4" />
@@ -1040,12 +1096,22 @@
                                                            </Grid.ColumnDefinitions>
                                                            <StackPanel Grid.Column="0" Margin="0,0,18,0" VerticalAlignment="Center">
                                                                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" TextWrapping="Wrap" />
-                                                               <TextBlock Text="{Binding Details}" FontSize="12" Foreground="#667085" Margin="0,4,0,0" />
-                                                               <TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" Margin="0,2,0,0" />
+                                                               <TextBlock Text="{Binding Details}" FontSize="12" Foreground="#667085" Margin="0,5,0,0" TextWrapping="Wrap" />
                                                            </StackPanel>
-                                                           <Border Grid.Column="1" Background="#EAF2FF" CornerRadius="8" Padding="12,7" VerticalAlignment="Center">
-                                                               <TextBlock Text="Take Quiz" Foreground="{StaticResource BrandNavyBrush}" FontSize="13" FontWeight="SemiBold" />
-                                                           </Border>
+                                                           <Grid Grid.Column="1" MinWidth="110" VerticalAlignment="Center">
+                                                               <Border Background="#EAF2FF" CornerRadius="8" Padding="12,7" HorizontalAlignment="Right" Visibility="{Binding TakeQuizVisibility}">
+                                                                   <TextBlock Text="Take Quiz" Foreground="{StaticResource BrandNavyBrush}" FontSize="13" FontWeight="SemiBold" />
+                                                               </Border>
+                                                               <TextBlock Text="{Binding ResultText}"
+                                                                          Visibility="{Binding ResultVisibility}"
+                                                                          FontWeight="Bold"
+                                                                          Foreground="#16803C"
+                                                                          FontSize="16"
+                                                                          HorizontalAlignment="Right"
+                                                                          VerticalAlignment="Center"
+                                                                          TextAlignment="Right"
+                                                                          TextWrapping="NoWrap" />
+                                                           </Grid>
                                                        </Grid>
                                                    </ToggleButton>
                                                    <Border Grid.Row="1" Background="#F7F9FD" CornerRadius="8" Padding="14" Margin="0,0,0,12">
@@ -1056,6 +1122,9 @@
                                                                    <DataTrigger Binding="{Binding IsChecked, ElementName=QuizToggle}" Value="True">
                                                                        <Setter Property="Visibility" Value="Visible" />
                                                                    </DataTrigger>
+                                                               <DataTrigger Binding="{Binding HasResult}" Value="True">
+                                                                   <Setter Property="Visibility" Value="Collapsed" />
+                                                               </DataTrigger>
                                                                </Style.Triggers>
                                                            </Style>
                                                        </Border.Style>
@@ -1089,7 +1158,7 @@
                                                           </ItemsControl>
                                                           <Button Content="Submit quiz"
                                                                   Visibility="{Binding SubmitVisibility}"
-                                                                  Command="{Binding DataContext.SubmitQuizCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                                                  Command="{Binding DataContext.QuizViewModel.SubmitQuizCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
                                                                   CommandParameter="{Binding}"
                                                                   HorizontalAlignment="Right"
                                                                   Margin="0,10,0,0"
@@ -1102,11 +1171,21 @@
                                          </ListView.ItemTemplate>
                                      </ListView>
                                  </Border>
+                                <TextBlock Grid.Row="1"
+                                           Text="No quizzes are available yet."
+                                           Style="{StaticResource SectionEmptyText}"
+                                           Visibility="{Binding NoQuizzesVisibility}" />
+                                <TextBlock Grid.Row="2"
+                                           Text="{Binding StatusMessage}"
+                                           Foreground="#C0392B"
+                                           TextWrapping="Wrap"
+                                           Margin="4,8,4,0" />
                             </Grid>
                         </TabItem>
 
                         <!-- SUBMISSIONS TAB: STUDENT AND FACULTY -->
-                        <TabItem Header="Submissions">
+                        <TabItem Header="Submissions"
+                                 Visibility="{Binding InstructorVisibility}">
                             <Grid Margin="10">
 
                                 <!-- STUDENT POV -->
@@ -1176,6 +1255,10 @@
                                                   CanUserAddRows="False"
                                                   CanUserResizeRows="False"
                                                   HeadersVisibility="Column"
+                                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                                  ScrollViewer.CanContentScroll="True"
+                                                  EnableRowVirtualization="True"
                                                   GridLinesVisibility="None"
                                                   RowHeaderWidth="0"
                                                    AlternationCount="2"
@@ -1310,28 +1393,40 @@
                                         <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                                             <CheckBox Content="Archived" IsChecked="{Binding ShowArchivedRecords, Mode=TwoWay}"
                                                       VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,0,4" />
-                                            <Button Height="34" Content="+ Create Submission"
-                                                    Command="{Binding OpenCreateSubmissionPopupCommand}"
-                                                    Style="{StaticResource GoldButton}" />
                                         </StackPanel>
 
                                         <StackPanel Grid.Row="1"
                                                     Grid.ColumnSpan="2"
                                                     Orientation="Horizontal"
                                                     VerticalAlignment="Center"
-                                                    Margin="2,8,0,0"
-                                                    Visibility="{Binding AssignmentSubmissionFilterVisibility}">
+                                                    Margin="2,8,0,0">
                                             <TextBlock Text="Showing submitted work for: "
                                                        Foreground="#1E246B"
                                                        FontWeight="SemiBold"
                                                        VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding AssignmentSubmissionTitle}"
-                                                       Foreground="#1E246B"
-                                                       VerticalAlignment="Center" />
-                                            <Button Content="Show all submissions"
-                                                    Command="{Binding ClearActivitySubmissionFilterCommand}"
-                                                    Margin="12,0,0,0"
-                                                    Padding="8,3" />
+                                            <ComboBox ItemsSource="{Binding SubmissionAssignmentChoices}"
+                                                      DisplayMemberPath="Title"
+                                                      SelectedValuePath="ID"
+                                                      SelectedValue="{Binding SelectedSubmissionAssignmentId, Mode=TwoWay}"
+                                                      Width="240"
+                                                      Height="32"
+                                                      MaxDropDownHeight="240"
+                                                      BorderBrush="#CDD3E1"
+                                                      BorderThickness="1"
+                                                      FocusVisualStyle="{x:Null}"
+                                                      Margin="8,0,0,0"
+                                                      Padding="8,3"
+                                                      VerticalContentAlignment="Center"
+                                                      ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                      ScrollViewer.CanContentScroll="True" />
+                                            <CheckBox Content="Ungraded"
+                                                      IsChecked="{Binding ShowUngradedSubmissions, Mode=TwoWay}"
+                                                      VerticalAlignment="Center"
+                                                      Margin="16,0,0,0" />
+                                            <CheckBox Content="Graded"
+                                                      IsChecked="{Binding ShowGradedSubmissions, Mode=TwoWay}"
+                                                      VerticalAlignment="Center"
+                                                      Margin="12,0,0,0" />
                                         </StackPanel>
                                     </Grid>
 
@@ -1342,12 +1437,17 @@
                                             BorderThickness="1"
                                             Background="White">
 
-                                        <DataGrid ItemsSource="{Binding Submissions}"
+                                        <DataGrid x:Name="InstructorSubmissionsGrid"
+                                                  ItemsSource="{Binding Submissions}"
                                                   AutoGenerateColumns="False"
                                                   IsReadOnly="True"
                                                   CanUserAddRows="False"
                                                   CanUserResizeRows="False"
                                                   HeadersVisibility="Column"
+                                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                                  ScrollViewer.CanContentScroll="True"
+                                                  EnableRowVirtualization="True"
                                                   GridLinesVisibility="None"
                                                   RowHeaderWidth="0"
                                                   Background="White"
@@ -1458,6 +1558,18 @@
                                             </DataGrid.Columns>
                                         </DataGrid>
                                     </Border>
+                                    <TextBlock Grid.Row="1" Text="No submissions are available yet.">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SectionEmptyText}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Items.Count, ElementName=InstructorSubmissionsGrid}" Value="0">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </Grid>
                             </Grid>
                         </TabItem>
@@ -1509,12 +1621,17 @@
                                         BorderBrush="#E1E6EF"
                                         BorderThickness="1"
                                         Background="White">
-                                    <DataGrid ItemsSource="{Binding Students}"
+                                    <DataGrid x:Name="StudentsGrid"
+                                              ItemsSource="{Binding Students}"
                                               AutoGenerateColumns="False"
                                               IsReadOnly="True"
                                               CanUserAddRows="False"
                                               CanUserResizeRows="False"
                                               HeadersVisibility="Column"
+                                              ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                              ScrollViewer.CanContentScroll="True"
+                                              EnableRowVirtualization="True"
                                               GridLinesVisibility="Horizontal"
                                               RowHeaderWidth="0"
                                               Background="White"
@@ -1567,6 +1684,18 @@
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </Border>
+                                <TextBlock Grid.Row="1" Text="No students are enrolled in this class yet.">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SectionEmptyText}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, ElementName=StudentsGrid}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </Grid>
                         </TabItem>
 
@@ -1936,7 +2065,8 @@
                                                Margin="0,0,0,8" />
                                     <TextBox Style="{StaticResource PopupField}"
                                              Text="{Binding ActivityMaxScore, UpdateSourceTrigger=PropertyChanged}"
-                                             MaxLength="3" />
+                                             MaxLength="3"
+                                             ToolTip="Maximum score percentage (1–100). Defaults to 100%." />
                                 </StackPanel>
                             </Grid>
 
@@ -2035,6 +2165,23 @@
                                        Foreground="{StaticResource BrandMutedTextBrush}"
                                        Margin="0,6,0,0" />
 
+                            <Border Background="#FFF8E7"
+                                    BorderBrush="#F1D38A"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12"
+                                    Margin="0,12,0,0"
+                                    Visibility="{Binding SelectedActivityInstructorRemarksVisibility}">
+                                <StackPanel>
+                                    <TextBlock Text="Instructor remarks"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource BrandNavyBrush}" />
+                                    <TextBlock Text="{Binding SelectedActivitySubmissionRemarks}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+
                             <Border Background="#F7F9FD"
                                     BorderBrush="#D5DEEC"
                                     BorderThickness="1"
@@ -2087,20 +2234,21 @@
                                                Margin="0,10,0,2" />
                                     <TextBlock Text="{Binding SelectedActivitySubmissionContent}"
                                                TextWrapping="Wrap" />
-                                    <TextBlock Text="Instructor remarks"
-                                               FontWeight="SemiBold"
-                                               Margin="0,10,0,2" />
-                                    <TextBlock Text="{Binding SelectedActivitySubmissionRemarks}"
-                                               TextWrapping="Wrap" />
+                                    <Button Content="Resubmit"
+                                            Command="{Binding BeginResubmissionCommand}"
+                                            HorizontalAlignment="Left"
+                                            Margin="0,12,0,0"
+                                            Style="{StaticResource PopupPrimaryButton}"
+                                            Visibility="{Binding SelectedActivityResubmitVisibility}" />
                                 </StackPanel>
                             </Border>
 
+                            <StackPanel Visibility="{Binding SelectedActivitySubmissionFormVisibility}">
                             <TextBlock Text="Attach Your File (optional if you add a comment)"
                                        FontWeight="SemiBold"
-                                       Margin="0,14,0,8"
-                                       Visibility="{Binding StudentVisibility}" />
+                                       Margin="0,14,0,8" />
 
-                            <DockPanel Visibility="{Binding StudentVisibility}">
+                            <DockPanel>
                                 <Button DockPanel.Dock="Right"
                                         Content="Browse"
                                         Click="BrowseSubmission_Click"
@@ -2124,16 +2272,14 @@
 
                             <TextBlock Text="Comment (optional if you attach a file)"
                                        FontWeight="SemiBold"
-                                       Margin="0,14,0,8"
-                                       Visibility="{Binding StudentVisibility}" />
+                                       Margin="0,14,0,8" />
 
                             <TextBox Style="{StaticResource PopupField}"
                                      Height="90"
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      VerticalContentAlignment="Top"
-                                     Text="{Binding SubmissionContent, UpdateSourceTrigger=PropertyChanged}"
-                                     Visibility="{Binding StudentVisibility}">
+                                     Text="{Binding SubmissionContent, UpdateSourceTrigger=PropertyChanged}">
                                 <TextBox.Resources>
                                     <Style TargetType="TextBox">
                                         <Setter Property="Template">
@@ -2168,8 +2314,8 @@
                             <TextBlock Text="* Attach a file or enter a comment to submit."
                                        Foreground="#C0392B"
                                        FontSize="12"
-                                       Margin="0,6,0,0"
-                                       Visibility="{Binding StudentVisibility}" />
+                                       Margin="0,6,0,0" />
+                            </StackPanel>
 
                             <TextBlock Text="{Binding StatusMessage}"
                                        Foreground="#B45309"
@@ -2194,7 +2340,7 @@
                                 <Button Content="Submit"
                                         Style="{StaticResource PopupPrimaryButton}"
                                         Command="{Binding SubmitAssignmentCommand}"
-                                        Visibility="{Binding StudentVisibility}" />
+                                        Visibility="{Binding SelectedActivitySubmissionFormVisibility}" />
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
@@ -2589,9 +2735,10 @@
                     <Grid.DataContext>
                         <Binding Path="DataContext.QuizViewModel" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
                     </Grid.DataContext>
-                    <Border Width="760"
+                    <Border Width="1000"
+                            Height="560"
                             MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}"
-                            MaxHeight="620"
+                            MaxHeight="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Grid}}"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Background="White"
@@ -2623,13 +2770,19 @@
                                           VerticalContentAlignment="Center" />
                             </Grid>
 
-                            <DataGrid Grid.Row="1"
+                                <DataGrid x:Name="QuizScoresGrid"
+                                          Grid.Row="1"
                                       ItemsSource="{Binding SelectedQuizScores.DefaultView}"
                                       AutoGenerateColumns="False"
                                       IsReadOnly="True"
                                       CanUserAddRows="False"
                                       HeadersVisibility="Column"
                                       GridLinesVisibility="All"
+                                      ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                      EnableRowVirtualization="True"
+                                      FontSize="16"
+                                      RowHeight="44"
+                                      ColumnHeaderHeight="44"
                                       RowBackground="#F8FAFD"
                                       AlternatingRowBackground="#EEF3FA">
                                 <DataGrid.Columns>
@@ -2639,6 +2792,18 @@
                                     <DataGridTextColumn Header="Submitted" Binding="{Binding [Submitted At], StringFormat='{}{0:MMM d, yyyy h:mm tt}'}" Width="1.5*" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <TextBlock Grid.Row="1" Text="No students have submitted this quiz yet.">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource SectionEmptyText}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Items.Count, ElementName=QuizScoresGrid}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
 
                             <StackPanel Grid.Row="2"
                                         Orientation="Horizontal"

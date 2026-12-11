@@ -102,6 +102,15 @@ Public NotInheritable Class ClassDetailsRepository
                 activityRow("FileName") = IO.Path.GetFileName(Convert.ToString(activityRow("AttachmentPath")))
             Next
 
+            Dim submissionAssignmentChoices = GetTable(connection, courseId,
+                "SELECT activity_id AS ID, title AS Title FROM activities " &
+                "WHERE course_id = @course_id AND is_active = 1 AND LOWER(type) = 'assignment' " &
+                "ORDER BY due_date")
+            Dim allSubmissionsRow = submissionAssignmentChoices.NewRow()
+            allSubmissionsRow("ID") = 0
+            allSubmissionsRow("Title") = "All submissions"
+            submissionAssignmentChoices.Rows.InsertAt(allSubmissionsRow, 0)
+
             Dim submissions As DataTable
             Dim students As DataTable = Nothing
             If isInstructor Then
@@ -139,7 +148,8 @@ Public NotInheritable Class ClassDetailsRepository
                     "ORDER BY s.submitted_at DESC", userId)
             End If
 
-            Return New ClassDetailsSnapshot(instructors, materials, announcements, activities, submissions, students)
+            Return New ClassDetailsSnapshot(instructors, materials, announcements, activities,
+                                            submissionAssignmentChoices, submissions, students)
         End Using
     End Function
 
@@ -343,6 +353,11 @@ Public NotInheritable Class ClassDetailsRepository
                     fileData = If(reader.IsDBNull(1), Nothing, DirectCast(reader("file_data"), Byte()))
                     filePath = If(reader.IsDBNull(2), String.Empty, reader.GetString(2))
                 End Using
+
+                If Not String.IsNullOrWhiteSpace(filePath) AndAlso
+                   String.IsNullOrWhiteSpace(IO.Path.GetExtension(fileName)) Then
+                    fileName = IO.Path.GetFileName(filePath.Trim())
+                End If
 
                 If loadPathFallback AndAlso (fileData Is Nothing OrElse fileData.Length = 0) AndAlso
                    Not String.IsNullOrWhiteSpace(filePath) Then

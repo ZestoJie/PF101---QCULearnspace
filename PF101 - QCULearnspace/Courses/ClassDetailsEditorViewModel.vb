@@ -17,7 +17,7 @@ Public Class ClassDetailsEditorViewModel
     Private _activityDueHour As String = "11"
     Private _activityDueMinute As String = "59"
     Private _activityDuePeriod As String = "PM"
-    Private _activityMaxScore As String
+    Private _activityMaxScore As String = "100"
     Private _activityAttachmentPath As String
     Private _submissionTitle As String
     Private _submissionClass As String

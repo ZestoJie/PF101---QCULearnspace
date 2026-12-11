@@ -16,6 +16,9 @@ Public Class ClassDetailsFiltersViewModel
     Private _studentSearchText As String
     Private _studentSortField As String = "Last Name"
     Private _submissionSearchText As String
+    Private _selectedSubmissionAssignmentId As Integer
+    Private _showUngradedSubmissions As Boolean = True
+    Private _showGradedSubmissions As Boolean
     Private _gradeSearchText As String
 
     Public Sub New(filterService As IClassDetailsFilterService)
@@ -29,6 +32,33 @@ Public Class ClassDetailsFiltersViewModel
         End Get
         Set(value As String)
             If SetProperty(_materialSearchText, value) Then ApplyMaterialFilter()
+        End Set
+    End Property
+
+    Public Property ShowUngradedSubmissions As Boolean
+        Get
+            Return _showUngradedSubmissions
+        End Get
+        Set(value As Boolean)
+            If SetProperty(_showUngradedSubmissions, value) Then ApplySubmissionFilter()
+        End Set
+    End Property
+
+    Public Property ShowGradedSubmissions As Boolean
+        Get
+            Return _showGradedSubmissions
+        End Get
+        Set(value As Boolean)
+            If SetProperty(_showGradedSubmissions, value) Then ApplySubmissionFilter()
+        End Set
+    End Property
+
+    Public Property SelectedSubmissionAssignmentId As Integer
+        Get
+            Return _selectedSubmissionAssignmentId
+        End Get
+        Set(value As Integer)
+            If SetProperty(_selectedSubmissionAssignmentId, value) Then ApplySubmissionFilter()
         End Set
     End Property
 
@@ -132,7 +162,12 @@ Public Class ClassDetailsFiltersViewModel
 
     Private Sub ApplySubmissionFilter()
         If _submissions Is Nothing Then Return
-        _submissions.DefaultView.RowFilter = _filterService.BuildSubmissionFilter(SubmissionSearchText, _isInstructor)
+        _submissions.DefaultView.RowFilter = _filterService.BuildSubmissionFilter(
+            SubmissionSearchText,
+            _isInstructor,
+            SelectedSubmissionAssignmentId,
+            ShowUngradedSubmissions,
+            ShowGradedSubmissions)
     End Sub
 
     Private Sub ApplyGradeFilter()

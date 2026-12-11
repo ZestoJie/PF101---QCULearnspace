@@ -39,6 +39,7 @@ Public Class QuizViewModel
         _quizzes = New ObservableCollection(Of QuizCard)()
 
         AddHandler _quizQuestions.CollectionChanged, Sub(sender, args) AddQuizQuestionCommand.NotifyCanExecuteChanged()
+        AddHandler _quizzes.CollectionChanged, Sub(sender, args) OnPropertyChanged(NameOf(NoQuizzesVisibility))
 
         OpenCreateQuizPopupCommand = New RelayCommand(Sub(parameter) OpenCreateQuizPopup(), Function(parameter) _canManageCourse)
         CloseCreateQuizPopupCommand = New RelayCommand(Sub(parameter) CloseCreateQuizPopup())
@@ -147,6 +148,12 @@ Public Class QuizViewModel
         End Get
     End Property
 
+    Public ReadOnly Property NoQuizzesVisibility As Visibility
+        Get
+            Return If(_quizzes.Count = 0, Visibility.Visible, Visibility.Collapsed)
+        End Get
+    End Property
+
     Public Property SelectedQuizScores As DataTable
         Get
             Return _selectedQuizScores
@@ -211,6 +218,7 @@ Public Class QuizViewModel
             _quizzes.Add(card)
         Next
         OnPropertyChanged(NameOf(Quizzes))
+        OnPropertyChanged(NameOf(NoQuizzesVisibility))
     End Sub
 
     Public Sub SetCreateQuizPopupVisibility(isVisible As Boolean)
@@ -318,8 +326,8 @@ Public Class QuizViewModel
                 Throw New ArgumentException("Answer every question before submitting.")
             End If
 
-            Dim finalScore = _quizService.SubmitQuiz(_session.CurrentUser.UserId, quiz)
-            RaiseEvent ToastRequested("Quiz submitted. Score: " & finalScore.ToString() & " / " & quiz.Questions.Count.ToString())
+            _quizService.SubmitQuiz(_session.CurrentUser.UserId, quiz)
+            RaiseEvent ToastRequested("Quiz submitted.")
             RaiseEvent RefreshRequested(Me, EventArgs.Empty)
         Catch ex As Exception
             StatusMessage = ex.Message

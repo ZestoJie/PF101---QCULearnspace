@@ -6,7 +6,7 @@ Imports System.Windows.Media.Imaging
 Public NotInheritable Class FilePreviewService
     Implements IFilePreviewService
 
-    Private Shared ReadOnly ImageExtensions As String() = {".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff"}
+    Private Shared ReadOnly ImageExtensions As String() = {".png", ".jpg", ".jpeg", ".jpe", ".bmp", ".gif", ".tif", ".tiff"}
     Private Shared ReadOnly CourseTextExtensions As String() = {".txt", ".csv", ".json", ".xml", ".md", ".sql", ".cs", ".vb", ".xaml", ".py", ".js", ".html", ".htm", ".css", ".log", ".yml", ".yaml"}
     Private Shared ReadOnly SubmissionTextExtensions As String() = {
         ".txt", ".csv", ".json", ".xml", ".md", ".sql", ".cs", ".vb", ".xaml",
@@ -56,7 +56,10 @@ Public NotInheritable Class FilePreviewService
         Implements IFilePreviewService.PreviewSubmissionFile
         If submissionFile Is Nothing Then Throw New ArgumentNullException(NameOf(submissionFile))
 
-        Dim extension = System.IO.Path.GetExtension(submissionFile.FileName).ToLowerInvariant()
+        Dim extension = System.IO.Path.GetExtension(If(submissionFile.FileName, String.Empty)).ToLowerInvariant()
+        If String.IsNullOrWhiteSpace(extension) Then
+            extension = System.IO.Path.GetExtension(If(submissionFile.StoragePath, String.Empty)).ToLowerInvariant()
+        End If
         Dim image As ImageSource = Nothing
         Dim text = String.Empty
         Dim message = String.Empty

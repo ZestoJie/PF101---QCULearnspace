@@ -20,6 +20,7 @@ Public Class ClassDetailsCourseDataViewModel
     Private _materials As DataTable
     Private _announcements As DataTable
     Private _activities As DataTable
+    Private _submissionAssignmentChoices As DataTable
     Private _submissions As DataTable
     Private _students As DataTable
     Private _instructors As DataTable
@@ -135,6 +136,12 @@ Public Class ClassDetailsCourseDataViewModel
         End Get
     End Property
 
+    Public ReadOnly Property SubmissionAssignmentChoices As DataView
+        Get
+            Return If(_submissionAssignmentChoices Is Nothing, Nothing, _submissionAssignmentChoices.DefaultView)
+        End Get
+    End Property
+
     Public ReadOnly Property Students As DataView
         Get
             Return If(_students Is Nothing, Nothing, _students.DefaultView)
@@ -165,6 +172,12 @@ Public Class ClassDetailsCourseDataViewModel
         End Get
     End Property
 
+    Friend ReadOnly Property SubmissionAssignmentChoicesTable As DataTable
+        Get
+            Return _submissionAssignmentChoices
+        End Get
+    End Property
+
     Friend ReadOnly Property StudentsTable As DataTable
         Get
             Return _students
@@ -183,11 +196,11 @@ Public Class ClassDetailsCourseDataViewModel
             End If
 
             Dim course = _repository.LoadCourseDetails(_courseId, user.UserId, isInstructor)
-            CourseMeta = course.CourseCode
-            CourseTitle = course.Title
-            InviteCode = course.InviteCode
-            Description = course.Description
-            Instructor = "Instructor: " & course.InstructorName
+            CourseMeta = If(String.IsNullOrWhiteSpace(course.CourseCode), "Course code not available yet.", course.CourseCode)
+            CourseTitle = If(String.IsNullOrWhiteSpace(course.Title), "Course name not available yet.", course.Title)
+            InviteCode = If(String.IsNullOrWhiteSpace(course.InviteCode), "Class code not available yet.", course.InviteCode)
+            Description = If(String.IsNullOrWhiteSpace(course.Description), "No course description has been added yet.", course.Description)
+            Instructor = If(String.IsNullOrWhiteSpace(course.InstructorName), "Instructor not assigned yet.", "Instructor: " & course.InstructorName)
             CourseIcon = _filePreviewService.CreateImage(course.ImageBytes)
             _courseInstructorId = course.InstructorId
             If SetProperty(_canManageCourse, isInstructor, NameOf(CanManageCourse)) Then OnPropertyChanged(NameOf(CanManageCourse))
@@ -198,12 +211,14 @@ Public Class ClassDetailsCourseDataViewModel
             _materials = snapshot.Materials
             _announcements = snapshot.Announcements
             _activities = snapshot.Activities
+            _submissionAssignmentChoices = snapshot.SubmissionAssignmentChoices
             _submissions = snapshot.Submissions
             _students = snapshot.Students
             OnPropertyChanged(NameOf(InstructorChoices))
             OnPropertyChanged(NameOf(Materials))
             OnPropertyChanged(NameOf(Announcements))
             OnPropertyChanged(NameOf(Activities))
+            OnPropertyChanged(NameOf(SubmissionAssignmentChoices))
             OnPropertyChanged(NameOf(Submissions))
             OnPropertyChanged(NameOf(Students))
             ErrorMessage = String.Empty

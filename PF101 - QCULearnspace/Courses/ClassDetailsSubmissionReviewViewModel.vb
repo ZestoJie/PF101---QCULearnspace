@@ -74,7 +74,7 @@ Public Class ClassDetailsSubmissionReviewViewModel
             _submissions.SelectGradeSubmission(row)
             _preview.SetDetails(row)
             _notifyGradeFileCommands()
-            _setGradeScore(String.Empty)
+            _setGradeScore("100")
             _setPopupState("grade")
         Catch ex As Exception
             _setStatusMessage(ex.Message)

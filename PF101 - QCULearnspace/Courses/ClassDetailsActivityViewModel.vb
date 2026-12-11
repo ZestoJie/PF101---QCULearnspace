@@ -8,13 +8,17 @@ Public Class ClassDetailsActivityViewModel
     Private _submissions As DataTable
     Private _isStudent As Boolean
     Private _selectedActivityId As Integer?
+    Private _isResubmitting As Boolean
 
     Public Property SelectedActivityId As Integer?
         Get
             Return _selectedActivityId
         End Get
         Set(value As Integer?)
-            If SetProperty(_selectedActivityId, value) Then NotifySelectionProperties()
+            If SetProperty(_selectedActivityId, value) Then
+                _isResubmitting = False
+                NotifySelectionProperties()
+            End If
         End Set
     End Property
 
@@ -33,6 +37,19 @@ Public Class ClassDetailsActivityViewModel
         _activities = activities
         _submissions = submissions
         _isStudent = isStudent
+        _isResubmitting = False
+        NotifySelectionProperties()
+    End Sub
+
+    Public Sub BeginResubmission()
+        If Not _isStudent OrElse Not StudentSubmissionIsComplete(SelectedStudentSubmissionRow()) Then Return
+        _isResubmitting = True
+        NotifySelectionProperties()
+    End Sub
+
+    Public Sub ResetResubmission()
+        If Not _isResubmitting Then Return
+        _isResubmitting = False
         NotifySelectionProperties()
     End Sub
 
@@ -151,9 +168,34 @@ Public Class ClassDetailsActivityViewModel
         End Get
     End Property
 
+    Public ReadOnly Property SelectedActivityInstructorRemarksVisibility As Visibility
+        Get
+            Return If(String.IsNullOrWhiteSpace(SelectedActivitySubmissionRemarks), Visibility.Collapsed, Visibility.Visible)
+        End Get
+    End Property
+
     Public ReadOnly Property SelectedActivitySubmissionVisibility As Visibility
         Get
-            Return If(StudentSubmissionIsComplete(SelectedStudentSubmissionRow()), Visibility.Visible, Visibility.Collapsed)
+            Return If(StudentSubmissionIsComplete(SelectedStudentSubmissionRow()) AndAlso Not _isResubmitting,
+                      Visibility.Visible,
+                      Visibility.Collapsed)
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivitySubmissionFormVisibility As Visibility
+        Get
+            Dim hasSubmission = StudentSubmissionIsComplete(SelectedStudentSubmissionRow())
+            Return If(_isStudent AndAlso SelectedActivityId.HasValue AndAlso (Not hasSubmission OrElse _isResubmitting),
+                      Visibility.Visible,
+                      Visibility.Collapsed)
+        End Get
+    End Property
+
+    Public ReadOnly Property SelectedActivityResubmitVisibility As Visibility
+        Get
+            Return If(_isStudent AndAlso StudentSubmissionIsComplete(SelectedStudentSubmissionRow()) AndAlso Not _isResubmitting,
+                      Visibility.Visible,
+                      Visibility.Collapsed)
         End Get
     End Property
 
@@ -220,7 +262,10 @@ Public Class ClassDetailsActivityViewModel
         OnPropertyChanged(NameOf(SelectedActivityHasSubmittedFile))
         OnPropertyChanged(NameOf(SelectedActivitySubmissionContent))
         OnPropertyChanged(NameOf(SelectedActivitySubmissionRemarks))
+        OnPropertyChanged(NameOf(SelectedActivityInstructorRemarksVisibility))
         OnPropertyChanged(NameOf(SelectedActivitySubmissionVisibility))
+        OnPropertyChanged(NameOf(SelectedActivitySubmissionFormVisibility))
+        OnPropertyChanged(NameOf(SelectedActivityResubmitVisibility))
         OnPropertyChanged(NameOf(SelectedActivityTitle))
         OnPropertyChanged(NameOf(SelectedActivityDescription))
         OnPropertyChanged(NameOf(SelectedActivityDueDate))
